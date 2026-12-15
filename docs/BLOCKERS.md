@@ -11,14 +11,13 @@ Anything preventing progress, with owner and needed action. A task in
 
 | # | What is needed from you | Detail | State |
 |---|---|---|---|
-| 1 | **Rule on stage-count adoption (Phase 9C).** Keep names-only adoption and amend `planning.md`, or replace the eleven mismatch/Sync tests + five frames and adopt the file's count. | B-014, D-236 | Blocking 9C.7 |
-| 2 | **Look at the unreviewed headless frames** — now **30**, including the new `logs/screenshots/phase-9c-disclosures.png`. Start with `phase-9a-fit-mode.png`, `phase-9a-manual-mode.png`, `phase-9p-time-unit-selector.png`, `phase-9p-time-unit-hours.png`, then the 9C frame. | B-012 | Blocking visual acceptance |
-| 3 | **Run the keyboard-only acceptance pass** in the live app (AGENTS §16.8): Tab/Shift+Tab, Escape, Enter/Space, focus restore, validation. | B-007 | Blocking final UI acceptance |
-| 4 | **Windows dead-state verification** — provide a Windows machine, or rule that green `windows-latest` CI is enough. | B-006 | Blocking cross-platform claim |
-| 5 | **Review and merge six delivered branches.** No PRs were opened by the agent: `feat/foundation-unit-and-authority`, `feat/wait-histogram-bins`, `feat/queue-chart-operating-time`, `feat/theory-tab`, `feat/panel-relevance`, `feat/run-follows-data` (9C, head `bceba46`). | Branch list here | Awaiting your review |
-| 6 | Confirm the daily patient cap with clinic management. | B-001 | Pending |
-| 7 | Confirm the 08:15 AM arrival start with real data. | B-002 | Pending |
-| 8 | Confirm "first distribution" = inter-arrival with the professor. | B-003 | Pending |
+| 1 | **Look at the unreviewed headless frames** — now **30**, including the new `logs/screenshots/phase-9c-disclosures.png`. Start with `phase-9a-fit-mode.png`, `phase-9a-manual-mode.png`, `phase-9p-time-unit-selector.png`, `phase-9p-time-unit-hours.png`, then the 9C frame. | B-012 | Blocking visual acceptance |
+| 2 | **Run the keyboard-only acceptance pass** in the live app (AGENTS §16.8): Tab/Shift+Tab, Escape, Enter/Space, focus restore, validation. | B-007 | Blocking final UI acceptance |
+| 3 | **Windows dead-state verification** — provide a Windows machine, or rule that green `windows-latest` CI is enough. | B-006 | Blocking cross-platform claim |
+| 4 | **Review and merge six delivered branches.** No PRs were opened by the agent: `feat/foundation-unit-and-authority`, `feat/wait-histogram-bins`, `feat/queue-chart-operating-time`, `feat/theory-tab`, `feat/panel-relevance`, `feat/run-follows-data` (9C, head `bceba46`). | Branch list here | Awaiting your review |
+| 5 | Confirm the daily patient cap with clinic management. | B-001 | Pending |
+| 6 | Confirm the 08:15 AM arrival start with real data. | B-002 | Pending |
+| 7 | Confirm "first distribution" = inter-arrival with the professor. | B-003 | Pending |
 
 ## Active
 
@@ -56,17 +55,12 @@ Anything preventing progress, with owner and needed action. A task in
   - Target: Before Milestone 5 (UI)
   - Status: Blocked until a Windows machine is available
 
-## Active — Phase 9C
-
-- **B-014:** Stage-list reconciliation adopts names but not count; owner ruling needed on the brief-vs-tests conflict.
-  - Owner: Taha
-  - Impact: Phase 9C.7 cannot be marked DONE. The owner's brief (D-236) says a load adopts `binding.StageNames` — same count, names and order — while eleven established App tests encode the opposite: a count mismatch must warn and require an explicit *Sync stages to data*. Full count adoption made those eleven tests fail and would delete an owner's stage count on every load.
-  - Current behaviour: on load while `StageListProvenance.Default`, names are adopted **in place** when the file's count already matches; the count is never adopted. All 682 App tests pass. This is a partial implementation of the brief.
-  - Needed action: rule whether (a) keep the narrowed behaviour and amend the brief, or (b) adopt count on load and deliberately replace the eleven mismatch/Sync tests plus the five affected screenshot frames. Option (b) is a semantic change to configuration ownership and needs an explicit owner decision.
-  - Linked: `docs/DECISIONS.md` D-236; `docs/TODO.md` 9C.7; `planning.md` §8 (owner-local, untracked).
-  - Status: blocked on owner ruling
-
 ## Resolved
+
+- **B-014:** Stage-list reconciliation adopted names but not count; owner ruling needed on the brief-vs-tests conflict. **Ruled 2026-12-15: keep names-only adoption; the brief was amended.**
+  - **Ruling:** a load adopts the file's stage **names** in place only when the file's count already equals the configured count; the count is never adopted on load. A count mismatch keeps the established warning and the explicit *Sync stages to data* button (D-114). `planning.md` §8 was amended to match (owner-local, untracked).
+  - **Why:** adopting the count would delete a hand-built configuration and make the mismatch-warning + explicit-Sync contract unreachable on load. The tested behaviour (eleven App tests and five frames) already encodes that contract.
+  - **Closure:** 9C.7 is closed as narrowed; no code, test or frame change. Recorded in D-264 and PRD v1.17.4.
 
 - **B-011:** a Gamma or Uniform stage that could not resolve a mean either built a NaN-mean spec or threw `ArgumentException` out of the coordinator. **Ruling 2026-09-26; fixed and verified.**
   - **The blocker text was wrong about the cause.** It reported the comma list as the broken source. Probing the live panel showed the comma-list rows already passed a concrete rate into `BuildSpec`, so the spec was complete and correct. The real defect was the neighbouring branch: a stage **covered by the loaded file** has `rate` deliberately set to `null` (so the coordinator keeps 7C.5's fitted-rate precedence), and that same `null` was being passed to `BuildSpec` as the spec's mean — leaving `Scale = NaN` and `Min`/`Max = NaN` for a stage whose mean the fit already knew.

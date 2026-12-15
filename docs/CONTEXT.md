@@ -255,7 +255,7 @@ The **random seed** (default 42) ensures the same sequence of `U` values → sam
 
 ### Stage-list ownership on load (Phase 9C, D-236)
 
-> **[UNVERIFIED — assumption, 2026-11-19]** A load adopts the uploaded file's stage **names** in place but never its stage **count**, because full count adoption deletes an owner's configuration and contradicts the established mismatch-warning requirement. The owner's brief asks for count adoption too; this is recorded as B-014 pending a ruling. Source: established App tests and the brief, which disagree.
+> **[VERIFIED — owner ruling 2026-12-15, B-014]** A load adopts the uploaded file's stage **names** in place only when the file's stage count already equals the configured count; it never adopts the **count**. Full count adoption was rejected because it deletes an owner's configuration and contradicts the established mismatch-warning + explicit *Sync stages to data* contract (D-114). The brief's §8 was amended to match; D-236 and D-264 record the ruling. Source: owner ruling 2026-12-15.
 
 ## 5. Data & Modelling Assumptions
 

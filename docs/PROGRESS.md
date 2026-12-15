@@ -1,3 +1,9 @@
+## 9C.7 closure — 2026-12-15 06:15
+
+- Owner ruling B-014 (D-264): keep names-only stage adoption; a load never changes the stage count. `planning.md` §8 was amended; the `CONTEXT.md` assumption moved to `[VERIFIED]`; `BLOCKERS.md` B-014 moved to Resolved and the owner action queue renumbered.
+- 9C.7 is `[x] DONE` as narrowed. No code, test, frame or launch change; PRD v1.17.4 records the ruling and REQUIREMENTS names D-264.
+- Remaining 9C work: none. Phase 9C is delivered on `feat/run-follows-data`, pending owner merge.
+
 ## B3 comment/code audit remediation — 2026-12-15
 
 - Re-read all 38 B3 findings against the current code (the 30 single-source findings were confirmed in-session; the 8 previously confirmed were re-checked). Every finding was either a stale/incorrect comment or one of four real behavior defects; none was left open.

@@ -3788,3 +3788,13 @@ plus the 8 px spacing, and each value cell hugs its text.
 - **Implementation details:** one filter change in `App/Program.cs`; the method summary now states that the app-log sink is shared and the error sink writes its own file. No sink-filter test exists; verification is the build plus reading the configuration.
 - **Impact (+):** the error log matches its name and the documented level contract; a warning no longer masquerades as an error in triage. **Impact (−):** anyone who grepped only `errors-.log` for warnings must now use `app-.log`; the warning is still recorded there.
 - **Alternatives considered:** relabel the sink "warnings and errors" (rejected — contradicts AGENTS §12.1); add a third warning-only sink (rejected — no requirement, more files to rotate).
+
+## D-264 — Stage-count adoption ruled names-only; brief amended (2026-12-15)
+
+- **Date:** 2026-12-15
+- **Status:** Owner ruling 2026-12-15 (B-014).
+- **Decision:** On load, while `StageListProvenance` is `Default`, the file's stage names are adopted in place only when the file's stage count already equals the configured count; the count is never adopted. A mismatch keeps the D-114 warning and the explicit *Sync stages to data* button. `planning.md` §8 was amended to match; 9C.7 is closed as narrowed.
+- **Rationale:** Count adoption would delete a hand-built configuration and make the mismatch-warning + explicit-Sync contract unreachable on load. The full-count branch would have required replacing eleven established App tests and five screenshot frames. The owner chose to keep the tested contract and narrow the brief.
+- **Implementation details:** no code change; D-236's implementation already matches. `planning.md` §8 amended, `docs/CONTEXT.md` assumption moved to `[VERIFIED]`, `docs/BLOCKERS.md` B-014 moved to Resolved, PRD v1.17.4 records the ruling.
+- **Impact (+):** the configuration list is never silently shortened by a load; the warning and Sync path stay consistent with their tests. **Impact (−):** a file with more stages than the panel offers a warning and needs one explicit Sync click rather than being adopted automatically.
+- **Alternatives considered:** adopt the count and replace the eleven tests + five frames (rejected by owner — destructive to configuration); append missing stages automatically (rejected — changes the list without consent, same ownership problem).
