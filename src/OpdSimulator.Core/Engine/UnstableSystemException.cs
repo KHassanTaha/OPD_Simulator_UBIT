@@ -24,7 +24,9 @@ public sealed record UnstableStage(
     /// Whether the cap is what is holding this stage at the rate it was refused
     /// with — i.e. the cap is binding but not enough on its own (D-190).
     /// </summary>
-    public bool IsCapLimited => CapRate is not null && OfferedArrivalRate is not null;
+    public bool IsCapLimited =>
+        CapRate is not null && OfferedArrivalRate is not null
+        && OfferedArrivalRate.Value > CapRate.Value;
 }
 
 /// <summary>

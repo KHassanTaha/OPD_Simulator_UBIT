@@ -7,8 +7,8 @@ using OpdSimulator.Core.Distributions;
 /// A fitted continuous distribution and the diagnostics that describe how well it fits.
 /// </summary>
 /// <remarks>
-/// MathNet's <see cref="IContinuousDistribution"/> interface exposes densities and
-/// sampling but <em>not</em> the CDF (that lives on an internal base class). We
+/// MathNet's <see cref="IContinuousDistribution"/> interface inherits the CDF
+/// from <see cref="IUnivariateDistribution"/> but exposes no inverse CDF. We
 /// therefore capture the CDF and its inverse as delegates at construction time,
 /// where the concrete distribution type is known — the equality-probability
 /// chi-square binning needs exactly those two functions (FR-STAT-3).
@@ -62,7 +62,7 @@ public sealed class FittedDistribution
     /// <summary>Number of samples the fit used.</summary>
     public int SampleSize { get; }
 
-    /// <summary>In-sample log-likelihood (always ≤ 0 for continuous data).</summary>
+    /// <summary>In-sample log-likelihood. Can be positive or +∞ when a density exceeds 1 at a sample (e.g. Gamma shape &lt; 1 near zero).</summary>
     public double LogLikelihood { get; }
 
     /// <summary>Akaike information criterion = 2k − 2·LL; penalises extra parameters.</summary>
@@ -71,7 +71,7 @@ public sealed class FittedDistribution
     /// <summary>
     /// Renders parameters as a compact, human- and export-friendly string.
     /// </summary>
-    /// <returns>e.g. <c>rate = 0.5000</c>.</returns>
+    /// <returns>e.g. <c>rate = 0.5</c>.</returns>
     public string ParametersText()
         => string.Join(", ", Parameters.Select(kvp => $"{kvp.Key} = {kvp.Value:0.###}"));
 
@@ -152,7 +152,7 @@ public sealed class FittedDistribution
                 break;
 
             case DistributionFamily.Lognormal:
-                // The spec carries μ (the service rate) and σ in ARITHMETIC terms, which
+                // The spec carries the arithmetic mean and standard deviation, which
                 // is how the user enters and reads them. MathNet's LogNormal is
                 // parameterised by the parameters of ln X, so the arithmetic σ has to be
                 // converted. This is the same derivation LognormalFitter performs on a
@@ -170,11 +170,11 @@ public sealed class FittedDistribution
                 break;
 
             case DistributionFamily.Gamma:
-                // Shape k is the user's spread; Scale is derived as Mean/k by BuildSpec,
-                // and is recomputed here from the same two numbers so this factory cannot
-                // disagree with the run's own sampler.
+                // Shape k is the user's spread; Scale is derived as Mean/k by BuildSpec.
+                // MathNet's Gamma is rate-parameterised, so the rate is k/Mean — the
+                // same conversion GammaSampler performs (beta = 1/scale).
                 Require(spec.Shape, "shape", spec.Family);
-                var gamma = new Gamma(spec.Shape!.Value, spec.Mean / spec.Shape!.Value);
+                var gamma = new Gamma(spec.Shape!.Value, spec.Shape!.Value / spec.Mean);
                 distribution = gamma;
                 inverseCdf = gamma.InverseCumulativeDistribution;
                 parameters = new Dictionary<string, double>

@@ -56,7 +56,7 @@ public sealed class Patient
     public double WaitTimeMinutes => HasStartedService ? ServiceStartTime!.Value - ArrivalTime : 0;
 
     /// <summary>Total time the patient spent in the system, queue included (minutes).</summary>
-    public double SystemTimeMinutes => HasCompletedService ? ServiceEndTime!.Value - ArrivalTime : 0;
+    public double SystemTimeMinutes => HasCompletedService ? ServiceEndTime!.Value - SystemArrivalTime : 0;
 
     /// <summary>
     /// Marks the moment a server begins serving this patient.

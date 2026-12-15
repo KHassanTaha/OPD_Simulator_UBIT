@@ -41,8 +41,8 @@ internal static class Program
     /// <summary>
     /// Configures the process-wide Serilog pipeline: console sink, a rolling
     /// file sink (7-day retention, AGENTS §12.1) and a separate error-only
-    /// rolling file sink. Both file sinks share the underlying handler so the
-    /// console and file sinks never contend for the app log file.
+    /// rolling file sink. The app-log sink uses shared access so multiple
+    /// processes can write it; the error sink writes its own file.
     /// </summary>
     private static void ConfigureLogging()
     {
@@ -58,7 +58,7 @@ internal static class Program
                 retainedFileCountLimit: 7,
                 shared: true)
             .WriteTo.Logger(fileOnly => fileOnly
-                .Filter.ByIncludingOnly(e => e.Level >= LogEventLevel.Warning)
+                .Filter.ByIncludingOnly(e => e.Level >= LogEventLevel.Error)
                 .WriteTo.File(
                     Path.Combine(logDirectory, "errors-.log"),
                     rollingInterval: RollingInterval.Day,

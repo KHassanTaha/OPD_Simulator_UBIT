@@ -13,7 +13,9 @@ using Serilog.Events;
 /// <c>simulate-params</c> (M/M/c from rates), <c>verify</c> (data validation),
 /// <c>fit</c> (distribution fitting + chi-square, writes JSON for SPSS),
 /// <c>simulate-data</c> (simulate from fitted rates), <c>export</c> (clean CSV),
-/// <c>simulate-network</c> (parameter-driven multi-stage run with the day model).
+/// <c>simulate-network</c> (parameter-driven multi-stage run with the day model),
+/// <c>trace</c> (deterministic event trace) and <c>validate</c> (simulated-vs-
+/// analytical validation report).
 /// </para>
 /// <para>
 /// Exit codes: <c>0</c> success; <c>1</c> refused (unstable system, ρ ≥ 1, or
@@ -35,7 +37,8 @@ public static class Program
         "  fit              fit a distribution + chi-square; writes logs/fit-*.json\n" +
         "  simulate-data    simulation from fitted rates (single stage: --servers sweep; stage-aware data: per-stage counts)\n" +
         "  simulate-network parameter-driven multi-stage run; --days for the clinic calendar, --verbose for pre-run ρᵢ\n" +
-        "  trace          deterministic line-by-line event trace of a run (Milestone 4)\n" +
+        "  trace            deterministic line-by-line event trace of a run (Milestone 4)\n" +
+        "  validate         simulated-vs-analytical validation report (validation_report.txt)\n" +
         "  export           write a validated file to a clean analysis-ready CSV\n" +
         "\n" +
         "Run 'dotnet run --project src/OpdSimulator.Cli -- <command> --help' for command options.";

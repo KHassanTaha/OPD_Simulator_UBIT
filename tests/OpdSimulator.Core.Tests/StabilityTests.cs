@@ -1,5 +1,6 @@
 using OpdSimulator.Core.Distributions;
 using OpdSimulator.Core.Engine;
+using OpdSimulator.Core.Stages;
 using Serilog;
 
 namespace OpdSimulator.Core.Tests;
@@ -57,5 +58,23 @@ public class StabilityTests
     {
         var config = new EngineConfig(6.0, 2.0, serverCount: 3, horizonMinutes: 10, seed: 42);
         Assert.Equal(1.0, config.Rho, 3); // 6 / (3·2) = 1.0
+    }
+
+    [Fact]
+    public void CapConfiguredButNotBinding_RefusalDoesNotBlameTheCap()
+    {
+        // The cap exists but admits more than demand asks for (offered 0.2 < cap 0.5),
+        // so the stage is unstable on its own numbers. Blaming the cap here would send
+        // the user to change a setting that never influenced the refused rate (D-190).
+        var topology = new NetworkTopology(
+            arrivalRate: 0.2,
+            [new StageSpec("Screening", serverCount: 1, serviceRate: 0.15)],
+            exitStageIndex: -1, exitProbability: 0.0,
+            screeningArrivalCap: 0.5, screeningCapStageIndex: 0);
+
+        var ex = Assert.Throws<UnstableSystemException>(() => topology.Validate());
+
+        Assert.Equal(0.2, topology.EffectiveArrivalRate(0), 9); // min(offered, cap) = offered
+        Assert.DoesNotContain("cap", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 }

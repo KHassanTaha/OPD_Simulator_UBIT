@@ -34,14 +34,17 @@ public class PatientTests
     }
 
     [Fact]
-    public void WaitTimeAndSystemTime_ReflectCurrentStageVisit()
+    public void WaitTimeReflectsCurrentStageVisit_SystemTimeReflectsWholeJourney()
     {
         var patient = new Patient(1, arrivalTime: 1.0, stageIndex: 0);
         patient.MarkServiceStarted(3.0);
         patient.MarkServiceCompleted(7.0);
+        patient.AdvanceToStage(stageIndex: 1, arrivalTime: 8.0);
+        patient.MarkServiceStarted(9.0);
+        patient.MarkServiceCompleted(12.0);
 
-        Assert.Equal(2.0, patient.WaitTimeMinutes);
-        Assert.Equal(6.0, patient.SystemTimeMinutes);
+        Assert.Equal(1.0, patient.WaitTimeMinutes);
+        Assert.Equal(11.0, patient.SystemTimeMinutes);
         Assert.Equal(1.0, patient.SystemArrivalTime);
     }
 }

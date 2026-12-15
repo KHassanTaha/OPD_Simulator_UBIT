@@ -154,9 +154,10 @@ public class FittingTests
                 Core.Distributions.DistributionFamily.Gamma, Mean: 6.0, Shape: 3.0),
             100);
 
-        // Gamma(shape 3, scale 2) is the reference. The mean of 6 is reproduced only if
-        // scale = mean/shape was applied, so the CDFs must agree across the range.
-        var reference = new Gamma(3.0, 2.0);
+        // Gamma(shape 3, rate 0.5) is the reference: scale 2, mean 6. The mean of 6
+        // is reproduced only if the rate is shape/mean, so the CDFs must agree.
+        var reference = new Gamma(3.0, 0.5);
+        Assert.Equal(6.0, reference.Mean, 9);
         foreach (double x in new[] { 1.0, 4.0, 6.0, 9.0, 15.0 })
         {
             Assert.Equal(reference.CumulativeDistribution(x), built.Cdf(x), 9);
