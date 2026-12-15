@@ -1,3 +1,8 @@
+## Phase 6 pre-flight — the guide and preset code is absent — 2026-12-15 06:25
+
+- Found while scoping Phase 6: `2a7bd0b` (GUI rebuild) deleted the guide and preset code and tests, but `REQUIREMENTS.md` and the M5 TODO checklist still marked FR-UI-18/19 `[x]` with paths that no longer exist.
+- Corrected both to `[ ]` with rebuild notes (D-265). No code change. Phase 6 rebuilds both in the current shell.
+
 ## 9C.7 closure — 2026-12-15 06:15
 
 - Owner ruling B-014 (D-264): keep names-only stage adoption; a load never changes the stage count. `planning.md` §8 was amended; the `CONTEXT.md` assumption moved to `[VERIFIED]`; `BLOCKERS.md` B-014 moved to Resolved and the owner action queue renumbered.

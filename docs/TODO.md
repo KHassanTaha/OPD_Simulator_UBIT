@@ -225,33 +225,35 @@ Last updated: 2026-12-15
 - [ ] Test: load preset → fields populate, dropdown shows name
 - [ ] Test: load preset with missing data file → fields populate, data field shows inline error
 
-### In-Program Guide (FR-UI-18, AGENTS §17.1)
-- [x] Embed `docs/USER_MANUAL.md` as App resource — 2026-09-14 (EmbeddedResource LogicalName `OpdSimulator.App.Assets.UserManual.md`; no Markdig — custom parser, D-082)
-- [x] `GuideView` (side panel: section list + rendered markdown) — 2026-09-14 (GuidePanel.axaml/.cs overlay in MainWindow)
-- [x] Guide search + filter — 2026-09-14 (GuideViewModel search ranking; GuideTests)
-- [x] F1 hotkey opens; Escape closes; focus returns — 2026-09-14 (MainWindow.KeyBindings F1; Escape; _focusBeforeGuide restore)
-- [x] Contextual "?" icons on every config field with `HelpAnchor` — 2026-09-14 (InfoIcon HelpAnchor: arrival-rate, inter-arrival-distribution, service-distribution, service-rate, servers, horizon, seed, p-exit — all now exist as USER_MANUAL sections)
-- [x] CI test: embedded markdown == repository markdown — 2026-09-14 (GuideTests drift guard reads embedded vs docs file; rebuilt after manual edit)
+### In-Program Guide (FR-UI-18, AGENTS §17.1) — REBUILD REQUIRED
+> Delivered 2026-09-14, then deleted by the GUI rebuild (`2a7bd0b`, 2026-09-15). These rows still said `[x]` until 2026-12-15 (D-265); Phase 6 reimplements the guide in the current shell.
+- [ ] Embed `docs/USER_MANUAL.md` as App resource — removed by `2a7bd0b`; rebuild
+- [ ] `GuideView` (side panel: section list + rendered markdown) — removed by `2a7bd0b`; rebuild
+- [ ] Guide search + filter — removed by `2a7bd0b`; rebuild
+- [ ] F1 hotkey opens; Escape closes; focus returns — removed by `2a7bd0b`; rebuild
+- [ ] Contextual "?" icons on every config field with `HelpAnchor` — removed by `2a7bd0b`; rebuild
+- [ ] CI test: embedded markdown == repository markdown — removed by `2a7bd0b`; rebuild
 
-### Preset System (FR-UI-19, AGENTS §17.2)
-- [x] `Preset` model + `PresetStore` (save/load/list/delete/import/export) — 2026-09-14 (D-083)
-- [x] Preset JSON schema v1 + validator — 2026-09-14 (schemaVersion checked, unknown fields ignored, arrivalParameter canonical-minutes)
-- [x] Presets dropdown + Save + Manage… dialog — 2026-09-14 (ConfigPanel PresetBar + PresetManagerDialog.cs code-behind Window)
-- [x] File name sanitisation — 2026-09-14 (PresetNaming.Sanitize)
-- [x] Path resolution under ApplicationData — 2026-09-14 (`<ApplicationData>/OpdSimulator/presets`)
+### Preset System (FR-UI-19, AGENTS §17.2) — REBUILD REQUIRED
+> Delivered 2026-09-14, then deleted by the GUI rebuild (`2a7bd0b`, 2026-09-15). These rows still said `[x]` until 2026-12-15 (D-265); Phase 6 reimplements the store and manager in the current shell.
+- [ ] `Preset` model + `PresetStore` (save/load/list/delete/import/export) — rebuild
+- [ ] Preset JSON schema v1 + validator — rebuild
+- [ ] Presets dropdown + Save + Manage… dialog — rebuild
+- [ ] File name sanitisation — rebuild
+- [ ] Path resolution under ApplicationData — rebuild
 
 ### Tests
 - [x] `OpdSimulator.App.Tests` project (pure-logic, no Avalonia session): SearchFilter ranking, DataPreviewStore sort cycle + invalid-row preservation, ToastService/ToastLifecycle expiry — 2026-09-14 (20 tests; full suite 196 green, 0 warnings; added to sln + DEV_LAUNCH §6/§8)
-- [x] Preset round-trip: save → reload → every field matches — 2026-09-14 (PresetStoreTests.SaveAndLoad_RoundTripsEveryField)
-- [x] Schema mismatch (v99) → clear error — 2026-09-14 (Load_ + Save_SchemaMismatch_ThrowsClearError)
-- [x] Missing data file on preset load → inline error — 2026-09-14 (store level: preset loads with DataFile intact; inline "reselect data" error is the VM/UI layer, see Startup Behaviour rows)
-- [x] Sanitisation of preset names — 2026-09-14 (PresetNaming.Sanitize tests)
-- [x] Collision prompts (or deterministic error headless) — 2026-09-14 (Rename_/Duplicate_Collision_ThrowsDeterministicError)
-- [x] Path resolution under ApplicationData (not CWD) — 2026-09-14 (PathResolution test)
-- [x] Export → import cycle loads cleanly — 2026-09-14 (Export_ThenImportFromFreshStore_RoundTripsCleanly)
-- [x] Guide: embedded markdown matches repository file — 2026-09-14 (GuideTests drift guard)
-- [x] Guide: renderer produces non-empty output — 2026-09-14 (GuideTests)
-- [x] Guide: search filter returns expected sections — 2026-09-14 (GuideTests ranking)
+- [ ] Preset round-trip: save → reload → every field matches — removed by `2a7bd0b`; rebuild in Phase 6
+- [ ] Schema mismatch (v99) → clear error — removed by `2a7bd0b`; rebuild in Phase 6
+- [ ] Missing data file on preset load → inline error — removed by `2a7bd0b`; rebuild in Phase 6
+- [ ] Sanitisation of preset names — removed by `2a7bd0b`; rebuild in Phase 6
+- [ ] Collision prompts (or deterministic error headless) — removed by `2a7bd0b`; rebuild in Phase 6
+- [ ] Path resolution under ApplicationData (not CWD) — removed by `2a7bd0b`; rebuild in Phase 6
+- [ ] Export → import cycle loads cleanly — removed by `2a7bd0b`; rebuild in Phase 6
+- [ ] Guide: embedded markdown matches repository file — removed by `2a7bd0b`; rebuild in Phase 6
+- [ ] Guide: renderer produces non-empty output — removed by `2a7bd0b`; rebuild in Phase 6
+- [ ] Guide: search filter returns expected sections — removed by `2a7bd0b`; rebuild in Phase 6
 
 ### Docs
 - [ ] Add "Verifying Your Uploaded Data" section to `USER_MANUAL.md`

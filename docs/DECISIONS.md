@@ -3798,3 +3798,12 @@ plus the 8 px spacing, and each value cell hugs its text.
 - **Implementation details:** no code change; D-236's implementation already matches. `planning.md` §8 amended, `docs/CONTEXT.md` assumption moved to `[VERIFIED]`, `docs/BLOCKERS.md` B-014 moved to Resolved, PRD v1.17.4 records the ruling.
 - **Impact (+):** the configuration list is never silently shortened by a load; the warning and Sync path stay consistent with their tests. **Impact (−):** a file with more stages than the panel offers a warning and needs one explicit Sync click rather than being adopted automatically.
 - **Alternatives considered:** adopt the count and replace the eleven tests + five frames (rejected by owner — destructive to configuration); append missing stages automatically (rejected — changes the list without consent, same ownership problem).
+
+## D-265 — The GUI rebuild deleted the guide and preset code; the matrix is corrected (2026-12-15)
+
+- **Date:** 2026-12-15
+- **Decision:** FR-UI-18 and FR-UI-19 return to `[ ]` in `REQUIREMENTS.md`, and the M5 guide/preset checklist plus their deleted tests return to `[ ]` with a rebuild note. Phase 6 reimplements both in the current shell; the pre-rebuild files are not restored.
+- **Rationale:** `2a7bd0b` (2026-09-15, "rebuild App foundation from scratch") deleted `GuidePanel`, `GuideViewModel`, `GuideMarkdown`, `PresetStore`, `Preset`, `PresetConfig`, `PresetNaming`, `PresetManagerDialog`, `GuideTests` and `PresetStoreTests`. The TODO and REQUIREMENTS rows kept `[x]` and dead source paths for three months. The report's "Help placeholder; no preset store" was the only accurate statement.
+- **Implementation details:** docs only. REQUIREMENTS rows now carry `— removed by 2a7bd0b; Phase 6 rebuilds it`; TODO rows are `[ ]` with the same note; no code was restored. The old files target the pre-rebuild shell and reference types that no longer exist.
+- **Impact (+):** the matrix no longer claims code that is absent; Phase 6 scope is explicit. **Impact (−):** two requirements visibly regress from `[x]` to `[ ]`; that is the truthful state, not a new defect.
+- **Alternatives considered:** restore the 2026-09-14 files from history (rejected — they do not compile against the rebuilt shell); leave the matrix and rebuild silently (rejected — traceability would stay false); delete FR-UI-18/19 (rejected — both remain product requirements).
