@@ -160,11 +160,12 @@ documented with exact commands in `docs/DEV_LAUNCH.md` §7 and
 ### Workflow E — read a fit in another unit
 
 1. Load a data file (Workflow B, steps 1–2).
-2. On the **Simulation** tab, in **2 · Model**, set **Distribution fitting
-   unit** → `hours` (or `seconds`, `days`, `sessions`).
+2. On the **Simulation** tab, in **3 · Parameters**, set **Time unit** →
+   `Hours` (or `Seconds`, `Days`, `Sessions`).
 3. Switch to the **Input** tab: the histogram bins, fitted parameters, card
    titles and λ readout all move to the chosen unit; the chi-square verdict
-   stays identical (a unit is a rescale, not a different sample).
+   stays identical (a unit is a rescale, not a different sample). The same
+   selector also governs λ and every μ you type.
 4. The engine's outputs — waits, queues, backlog, the trace clock — remain in
    minutes regardless. The choice is never saved into a preset or a session.
 
@@ -292,7 +293,7 @@ trace.
 | **Data preview** | Read-only, sortable table of the loaded rows; invalid rows are outlined red with the reason in a tooltip. First sheet only. |
 | **Servers** (per stage, when the file records them) | How many servers worked each stage; **Use for simulation →** copies them into the Stages configuration once. Historical utilisation is shown beside with its division. |
 | **Arrival rate (λ)** card | Both λ estimates; the radio picks which drives the run. |
-| **Distribution fit** cards | Histogram + fitted curve + chi-square verdict per series (inter-arrival, each stage's service). The unit comes from the Simulation tab's fitting unit (Workflow E). |
+| **Distribution fit** cards | Histogram + fitted curve + chi-square verdict per series (inter-arrival, each stage's service). Reported in the same unit as the Simulation tab's **Time unit** selector (Workflow E). |
 
 ---
 
@@ -324,7 +325,7 @@ hover tooltip, and — on numeric fields — its unit.
 | Path | Contents |
 |------|----------|
 | `logs/app-*.log` | Full application log (every session). |
-| `logs/errors-*.log` | Recoverable errors only. |
+| `logs/errors-*.log` | Error and fatal events only. |
 | `logs/crash-*.log` | Unhandled exceptions, with full stack trace. |
 | `logs/fit-*.json` | Machine-readable copy of each distribution fit. |
 | `logs/validation-report-*.txt` / `validation_report.txt` | Analytical validation output. |

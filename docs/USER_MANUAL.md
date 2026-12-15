@@ -219,6 +219,19 @@ Two values deliberately do **not** convert: the Gamma shape `k` is unitless,
 and the **arrival spread** stays in minutes. There is no second "distribution
 fitting unit" dropdown. The choice is never saved.
 
+### Per-stage service rate μ (fit default, manual override)
+
+For a stage the loaded file covers, the **fitted** μ is the default the run
+uses. The per-stage μ field stays visible in both source modes; its placeholder
+shows the fitted value in the shape the current parameter mode expects, so a
+blank field means "use the data". Typing a value **while a fitted rate is
+present** makes it an explicit override and the row's label marks it
+`(manual override)`. A value typed before any fit exists is treated as a
+starting value, not an override. On a new file load, your overrides are kept
+and rows you never overrode go back to the fitted default. The ρ summary and
+the run read the same resolved μ, so the label and the number that runs cannot
+disagree.
+
 ### Inter-arrival distribution
 
 The probability distribution fitted to the inter-arrival times of the
@@ -1271,38 +1284,19 @@ A machine-readable copy is written to `logs/fit-YYYYMMDD-HHMMSS.json`.
 
 ### 7.3a Choose the unit a fit is reported in
 
-The **Distribution fitting unit** dropdown lives in the **Simulation** tab's
-**Model** section (Phase 8X; it moved there from the Input tab): **minutes**
-(the default), **seconds**, **hours**, **days** (1 day = 24 hours)
-or **sessions** (1 session = the clinic's 165 operating minutes). One dropdown
-governs the inter-arrival fit and every stage's service fit, and the cards on
-the Input tab underneath redraw in that unit — the histogram's bin labels, the
-fitted parameters and the card titles all move together.
+There is only **one** unit selector now: the **Time unit** in **3 · Parameters**
+(see **Config fields explained → Time unit**). It governs the fit report *and*
+every typed λ/μ and the service spread, so the fitted figures and the values
+you type are always in the same unit.
 
-**What changes and what does not.** The same loaded samples are divided by the
-unit's length before fitting, so the numbers you read change:
-`lambda = 15 per hour` instead of `lambda = 0.25 per minute`, and a service time
-of 3 minutes appears as `0.05 hours`. What does **not** change is the fit
-quality: the chi-square statistic, its degrees of freedom, the p-value and the
-**Reject / Fail to reject** verdict are identical in every unit, because
-changing units rescales the data without changing its shape. If you switch to
-hours and the verdict moves, that is a bug — report it.
-
-**Reading the numbers on screen.** A converted arrival rate says
-*"converted from minutes"* so you can see it was rescaled. The **Parameters**
-section keeps its own **Time unit** for typed lambda/mu; when a fitted mu is
-shown there and either unit is not minutes, the row states both, for example
-`mu = 20/hour = 0.33/min (from data)`.
-
-**What stays in minutes.** The simulation itself, every waiting time, queue
-length, backlog and drain figure, and the event trace's clock remain in
-minutes. The dropdown changes how a **fit** is reported, not how a run is
-measured.
-
-**It is not saved.** Every launch starts at **minutes**, and the choice is not
-written into a preset — so a preset you share cannot silently change the unit
-on someone else's machine. A headless run can choose the same unit with
-`--fit-unit` (see `docs/DEV_LAUNCH.md` §7.3).
+Changing it rescales the numbers you read (`lambda = 15 per hour` instead of
+`0.25 per minute`) but not the fit quality: the chi-square statistic, degrees
+of freedom, p-value and **Reject / Fail to reject** verdict are identical in
+every unit (rescaling the data does not change its shape). The simulation's
+waiting times, queue lengths, backlog, drain and the trace clock stay in
+minutes. The choice resets on launch and is not written into a preset. A
+headless run can choose the same unit with `--fit-unit` (see
+`docs/DEV_LAUNCH.md` §7.3).
 
 ### 7.4 Simulate a whole day from your data
 
