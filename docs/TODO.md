@@ -1,6 +1,6 @@
 # TODO.md
 
-Last updated: 2026-11-18
+Last updated: 2026-12-15
 
 > **Completion rule:** A task that adds/removes a feature is not `[x] DONE`
 > until `DEV_LAUNCH.md` reflects the change (if build/launch affected) and
@@ -13,6 +13,7 @@ Last updated: 2026-11-18
 
 ## Active
 
+- [x] DONE — **B3 comment/code audit remediation — 38 findings** (2026-12-15, owner "fix all 38 gaps found"): re-read all 38 findings; fixed 34 comments/docs and 4 behavior defects — `FittedDistribution.FromSpec` Gamma rate `shape/mean` (D-260), `Patient.SystemTimeMinutes` whole journey via `SystemArrivalTime` (D-261), `UnstableSystemException.IsCapLimited` binding check (D-262), `errors-.log` filter `>= Error` (D-263). Tests: Gamma reference asserts mean 6; `PatientTests` routes two stages; new `StabilityTests` non-binding-cap case and `UnstableStageTests` boundary cases. Gate: dead-state 2026-12-15, Release and Debug build 0/0; **1,058/1,058** green in each (Data 139 / Cli 45 / Core 189 / App 685); launch logged `Application started. Main window created.` at 05:52:14. Commit prepared on `feat/run-follows-data`. A2 NuGet provenance accepted as residual risk, not verified.
 - [-] CANCELLED — **Phase 8Y — queue-length chart** (owner ruling 2026-11-18, D-252): cancelled for now, with no branch and no code. Reason: there is no 8Y brief, acceptance criteria or D-223…D-228 authorship anywhere in the repo or git history; D-241 only assigns the verb "8Y owns the queue-length chart". Restart this task when the owner supplies the written brief.
 
 - [x] DONE — **Phase 9P landing — move the uncommitted 9P work onto `feat/foundation-unit-and-authority` based on `main`, gate, push, and reconcile the persistent docs (owner ruling 2026-11-18, D-251)** (started 2026-11-18 04:47, completed 2026-11-18 05:00, branch `feat/foundation-unit-and-authority`): reconciled the conflict between this file's "own branch" claim and the real git state; keep the pushed 9Q.3 commits isolated on `feat/theory-tab`; run Release and Debug gates on the 9P branch; push it; then hand off to Phase 8Y (owner ruling: 8Y next, then stop for review).
@@ -141,6 +142,8 @@ Last updated: 2026-11-18
 - [x] **Phase order check** (agent note correction) — **SUPERSEDED 2026-09-26.** The row read "the next phase after 7D is 8A, then 8B, 8C, 8D; Phase 6 comes after 8D; the handoff note 'Post-merge: Phase 6' was incorrect." That was correct when written and is now spent: **8A through 8F are complete**, Phase 6 (Help + presets) is still deferred and still correctly sequenced after the 8x block, and the original "Post-merge: Phase 6" note was indeed wrong. **Current order:** 8x complete → **Phase 8 (docs) is the next `[ ]` row** → Phase 6 (Help + presets) and the UI polish backlog after it. Kept as `[x]` rather than deleted because the correction it records is still the reason Phase 6 sits where it does.
 
 ## Upcoming
+
+- [x] **Project report — preliminary academic draft (owner request 2026-12-15)** — 2026-12-15: `report/PROJECT_REPORT.md` rewritten to the owner constraints (Markdown, IEEE, no page/word limit but 19 pages, no contribution split, no branch/review workflow). 13,830 words; 7 Mermaid figures; 24 captioned tables; 21 IEEE references; chapters 1–8; appendices A–D. Added Table 7.2, a four-session clinic run executed 2026-12-15 with the Release CLI at seed 42 (120 served; waits 1.491/1.312/0.000 min; utilisation 44.1/41.2/8.9 %; ρ 0.40/0.40/0.10). Owner inputs remain in Appendix D (semester, submission date, roll numbers, fresh test gate, manual verification, benchmarks, typesetting, AI declaration). No `src/`, `tests/`, `scripts/` or `.csproj` file touched. Mermaid syntax not machine-validated (no `mmdc` on this host).
 
 ## M5 — GUI (see PRD §5.1, AGENTS §16–17)
 

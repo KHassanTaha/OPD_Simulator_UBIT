@@ -3752,3 +3752,39 @@ plus the 8 px spacing, and each value cell hugs its text.
 - **Implementation details:** `DataFitCaption`/`DataFitCaptions` records in `InputAnalysisService`; `BuildHistogram(FitReport, DataFitCaption?)` with a null default so the Results-side and all existing callers are unchanged; `InputAnalysisViewModel.Prepare` matches fit labels to winners; `ConfigPanelViewModel.CurrentDataFitCaptions` builds the winners from the stored per-row/AIC fields; `MainViewModel.SyncInputAnalysis` threads them in. Three intent tests in `Phase9CAutoFitTests`.
 - **Impact (+):** the caption never describes a family the run does not use, yet an override does not hide what the data said. **Impact (−):** a caption can now be long enough to wrap in a narrow card; the card already wraps its caption text.
 - **Alternatives considered:** overlay both PDFs (rejected — two series contradict "one series, two truths" and touch chart code); keep the original caption (rejected — the override would silently hide the data winner); change the 8Z histogram (rejected — out of scope and owned by D-224).
+
+## D-260 — Gamma reference in `FromSpec` uses MathNet's rate, not its scale (2026-12-15)
+
+- **Date:** 2026-12-15
+- **Decision:** `FittedDistribution.FromSpec` constructs Gamma as `new Gamma(shape, shape / mean)`. MathNet's `Gamma` constructor takes `(shape, rate)`; `GammaSampler` and `BuildSpec` already treat the derived value as a scale `θ = mean / shape`, converted to rate `1/θ = shape / mean`. The factory now performs the same conversion.
+- **Rationale:** The factory feeds the output-side verification reference. The old call passed the scale where MathNet expected the rate, so the reference had mean `shape² / mean` while the engine sampled mean `mean`; a Gamma stage was compared with a different distribution. The existing test passed because its reference repeated the same wrong call — it asserted the bug against itself.
+- **Implementation details:** one line in `FittedDistribution.FromSpec`; `FittingTests.FromSpec_Gamma_UsesShapeAsSpreadAndDerivesScaleFromTheMean` reference changed from `new Gamma(3.0, 2.0)` to `new Gamma(3.0, 0.5)` and now asserts `reference.Mean == 6.0` before comparing five CDF points; `Parameters["scale"]` stays `mean / shape`.
+- **Impact (+):** the verification reference is the distribution the run actually samples, and the test would fail if the rate/scale conversion regressed. **Impact (−):** output-side chi-square p-values for Gamma stages change to the correct values; any recorded example that used the old numbers must be regenerated.
+- **Alternatives considered:** switch `GammaSampler` to scale semantics (rejected — the run path is correct and `BuildSpec` documents scale); leave the factory and weaken the comment (rejected — this is executable behavior, not wording); delete the Gamma test (rejected — the defect would return silently).
+
+## D-261 — `Patient.SystemTimeMinutes` measures the whole journey (2026-12-15)
+
+- **Date:** 2026-12-15
+- **Decision:** `SystemTimeMinutes` subtracts `SystemArrivalTime`, not `ArrivalTime`. `ArrivalTime` is the current stage's queue-entry time and is overwritten by `AdvanceToStage`, so it cannot represent "time in the system" for a routed patient.
+- **Rationale:** The property's contract is total time in the system, queue included; the engine's `AverageSystemTimeMinutes` already accumulates `clock - patient.SystemArrivalTime`. The property and the engine metric must agree.
+- **Implementation details:** one-line change in `Patient.cs`; `PatientTests` renamed to `WaitTimeReflectsCurrentStageVisit_SystemTimeReflectsWholeJourney`, routes the patient through two stages, and asserts wait 1.0, system time 11.0 and system arrival 1.0.
+- **Impact (+):** the property now matches its XML doc and the engine's metric. **Impact (−):** no production caller reads it today, so no run output changes; any external/test consumer that assumed the old last-stage value would see a larger, correct number.
+- **Alternatives considered:** rename it `CurrentStageTimeMinutes` and add a separate whole-journey property (rejected — the engine metric and the doc both mean whole journey; a second property would invite the same confusion); change only the doc (rejected — then no property exposes the whole-journey time the class already stores).
+
+## D-262 — `IsCapLimited` requires the cap to actually bind (2026-12-15)
+
+- **Date:** 2026-12-15
+- **Decision:** `UnstableStage.IsCapLimited` is true only when `CapRate` and `OfferedArrivalRate` are both non-null **and** `OfferedArrivalRate > CapRate`.
+- **Rationale:** `NetworkTopology.Validate` supplies both values whenever a cap is configured, even when the cap is above demand. The old predicate was therefore true for every capped unstable stage, and `BuildMessage` told the user the cap admitted a lower rate even when it never bound — pointing them at a setting that did not cause the refusal.
+- **Implementation details:** one predicate in `UnstableSystemException.cs`; new `StabilityTests.CapConfiguredButNotBinding_RefusalDoesNotBlameTheCap` (cap 0.5, offered 0.2, μ 0.15) asserts the refusal message contains no "cap"; `UnstableStageTests` pins the property itself — false below the cap, false exactly at it (nothing was withheld), true above it, and false when no cap is configured — plus the message consequence on both sides of the boundary; the existing `Phase8RTests` binding case still asserts the cap wording and the cap rate.
+- **Impact (+):** the refusal names the cause that actually applied. **Impact (−):** none; the message is the only consumer.
+- **Alternatives considered:** test `ArrivalRate == CapRate` (rejected — floating-point equality); move the decision into `BuildMessage` (rejected — `IsCapLimited` is a public property and should carry the meaning); drop the cap clause entirely (rejected — D-190 requires it when the cap does bind).
+
+## D-263 — `errors-.log` is Error-only (2026-12-15)
+
+- **Date:** 2026-12-15
+- **Decision:** The `errors-.log` sink filters `>= LogEventLevel.Error`; the `app-.log` and console sinks keep every level.
+- **Rationale:** AGENTS §12.1 defines `logs/errors-YYYYMMDD.log` as an error-only file, but the sink filtered `>= Warning`, so warnings were duplicated into it and the code comment "error-only" was false. The level table in §12.2 keeps `Warning` distinct from `Error`.
+- **Implementation details:** one filter change in `App/Program.cs`; the method summary now states that the app-log sink is shared and the error sink writes its own file. No sink-filter test exists; verification is the build plus reading the configuration.
+- **Impact (+):** the error log matches its name and the documented level contract; a warning no longer masquerades as an error in triage. **Impact (−):** anyone who grepped only `errors-.log` for warnings must now use `app-.log`; the warning is still recorded there.
+- **Alternatives considered:** relabel the sink "warnings and errors" (rejected — contradicts AGENTS §12.1); add a third warning-only sink (rejected — no requirement, more files to rotate).
