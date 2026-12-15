@@ -226,7 +226,6 @@ public class TableSerialAlignmentTests
     private static List<string> SerialsOf(Grid header, IReadOnlyList<Grid> rows) =>
         rows.Select(r => Cell(r, 0).Text ?? "<null>").ToList();
 
-    // ---------------------------------------------------------------- Overview
 
     /// <summary>
     /// The overview ("System totals") listing is a label:value list, so the
@@ -287,13 +286,11 @@ public class TableSerialAlignmentTests
         }
     }
 
-    // ------------------------------------------------------------- Per-server
 
     /// <summary>
     /// The per-server detail table carries a contiguous serial column. Phase 8Q.5
     /// converted it from pre-formatted monospace strings into a real table.
     /// </summary>
-    // -------------------------------------------------------------- Chi-square
 
     /// <summary>The chi-square verdict table carries a contiguous serial column.</summary>
     [AvaloniaFact]
@@ -328,7 +325,6 @@ public class TableSerialAlignmentTests
         }
     }
 
-    // ------------------------------------------------- Performance Measures
 
     /// <summary>
     /// The Performance Measures per-stage table carries a contiguous serial column.
@@ -365,7 +361,6 @@ public class TableSerialAlignmentTests
         }
     }
 
-    // ------------------------------------------------------------- Alignment
 
     /// <summary>
     /// Every numeric column of every listing table is right-aligned, in the header

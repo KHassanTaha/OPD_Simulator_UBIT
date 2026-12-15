@@ -39,7 +39,6 @@ public class SessionDateTests
             ? new[] { "session_date", "arrival_time", "departure_stage", "screening_start", "screening_end" }
             : new[] { "arrival_time", "departure_stage", "screening_start", "screening_end" };
 
-    // ── Validator: the column is optional ────────────────────────────────
 
     [Fact]
     public void Validator_AcceptsFileWithoutSessionDateColumn()
@@ -155,7 +154,6 @@ public class SessionDateTests
             $"a closed-day row must not be an error, or the file becomes unusable; got: {issues}");
     }
 
-    // ── TimeParser.TryParseDate (ruling 9) ───────────────────────────────
 
     [Fact]
     public void TimeParser_TryParseDate_PureISODate()
@@ -210,7 +208,6 @@ public class SessionDateTests
         Assert.False(TimeParser.TryParse("2026-09-15", out _));  // a date is not a time
     }
 
-    // ── Loaders ──────────────────────────────────────────────────────────
 
     [Fact]
     public void Loader_ReadsSessionDate_WhenPresent()

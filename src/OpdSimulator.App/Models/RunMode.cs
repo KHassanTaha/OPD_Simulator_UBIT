@@ -2,9 +2,9 @@ namespace OpdSimulator.App.Models;
 
 /// <summary>
 /// How the Horizon section interprets a run (D-105). The clinic day modes use
-/// the calendar-aware engine overload; <see cref="DiagnosticTrace"/> is the
-/// only mode that records an event trace — the frozen Core emits trace events
-/// solely on the plain minutes-horizon run.
+/// the calendar-aware engine overload; <see cref="DiagnosticTrace"/> uses the
+/// plain minutes-horizon overload. Both overloads accept a trace sink and emit
+/// trace events whenever one is supplied.
 /// </summary>
 public enum RunMode
 {

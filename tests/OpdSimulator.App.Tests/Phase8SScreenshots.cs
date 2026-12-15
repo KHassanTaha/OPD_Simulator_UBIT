@@ -28,7 +28,6 @@ using Xunit;
 /// </remarks>
 public sealed class Phase8SScreenshots
 {
-    // ------------------------------------------------------------- issue 1
 
     [AvaloniaFact]
     public void Render_OverviewAlignment_SavePhase8sOverviewAlignmentPng()
@@ -59,7 +58,6 @@ public sealed class Phase8SScreenshots
         });
     }
 
-    // ------------------------------------------------------------- issue 2 (8T.5)
 
     [AvaloniaFact]
     public void Render_ShortWindowOneSequence_SavePhase8T5ResultsSequencePng()
@@ -117,7 +115,6 @@ public sealed class Phase8SScreenshots
         return text.TranslatePoint(new Point(0, 0), window)!.Value.Y;
     }
 
-    // ------------------------------------------------------------- issue 3
 
     [AvaloniaFact]
     public void Render_QueueSessionSelected_SavePhase8T3QueueSessionPng()
@@ -179,7 +176,6 @@ public sealed class Phase8SScreenshots
         }
     }
 
-    // ------------------------------------------------------------- issue 3 (cont.)
 
     [AvaloniaFact]
     public void Render_TraceAfterRun_SavePhase8T4EventTraceTablePng()
@@ -239,7 +235,6 @@ public sealed class Phase8SScreenshots
         }
     }
 
-    // ------------------------------------------------------------- issue 4
 
     [AvaloniaFact]
     public void Render_NoPerServerTable_SavePhase8sUtilisationBenchmarkPng()
@@ -260,7 +255,6 @@ public sealed class Phase8SScreenshots
         });
     }
 
-    // ------------------------------------------------------------- harness
 
     private static Window Last = null!;
 

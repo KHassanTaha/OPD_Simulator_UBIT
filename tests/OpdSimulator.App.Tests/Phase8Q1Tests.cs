@@ -28,7 +28,6 @@ namespace OpdSimulator.App.Tests;
 /// </remarks>
 public class HistoricalMetricsTests
 {
-    // ── The service ────────────────────────────────────────────────────────
 
     [Fact]
     public void HistoricalMetrics_ComputesStageUtilForGivenServerCount()
@@ -164,7 +163,6 @@ public class HistoricalMetricsTests
         Assert.Equal("", metric.CapacityWarning);
     }
 
-    // ── The operating-time basis (rulings 3) ───────────────────────────────
 
     [Fact]
     public void HistoricalMetrics_SessionDatesPresent_UsesObservedWindow()
@@ -243,7 +241,6 @@ public class HistoricalMetricsTests
             binding, new Dictionary<string, int> { ["Screening"] = 1 }));
     }
 
-    // ── The Input tab's fields ─────────────────────────────────────────────
 
     [Fact]
     public void InputTab_ServerCountFields_PerDetectedStage()
@@ -385,7 +382,6 @@ public class HistoricalMetricsTests
         Assert.Contains("server-ID columns are not present", tab.HistoricalMetrics.PerServerNote);
     }
 
-    // ── Seeding into the Stages section (rulings 6) ────────────────────────
 
     [Fact]
     public void InputTab_ServerCounts_SeedConfigStages_OnUseForSimulation()
@@ -483,8 +479,6 @@ public class HistoricalMetricsTests
         Assert.Equal("2", config.StageRows.Single(r => r.StageName == "Doctor").Servers.Value);
     }
 
-    // ── Fixture integrity ──────────────────────────────────────────────────
-
     [Fact]
     public void SampleBypassFixture_CarriesBypassRowsAndKeepsTheRestValid()
     {
@@ -527,7 +521,6 @@ public class HistoricalMetricsTests
             r.TryGetValue("screening_start", out string? s) && !string.IsNullOrWhiteSpace(s)));
     }
 
-    // ── Helpers ────────────────────────────────────────────────────────────
 
     /// <summary>
     /// Builds a binding with known service times, so an expected utilisation can

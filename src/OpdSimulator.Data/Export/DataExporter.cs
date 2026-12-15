@@ -13,7 +13,7 @@ using OpdSimulator.Data.Preprocess;
 /// The export is one row per patient with computed columns added:
 /// <list type="bullet">
 /// <item>patient_id — 1-based row number (stable identity for joins).</item>
-/// <item>departure_stage — copied as-is.</item>
+/// <item>departure_stage — trimmed of surrounding whitespace.</item>
 /// <item>arrival_minutes — parsed arrival time as minutes since midnight.</item>
 /// <item>inter_arrival_minutes — gap to the previous patient (first row = blank).</item>
 /// <item>per stage: <c>&lt;stage&gt;_start_minutes</c>, <c>&lt;stage&gt;_end_minutes</c>,

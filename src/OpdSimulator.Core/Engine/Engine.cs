@@ -57,9 +57,9 @@ public sealed class Engine
     private IDistributionSampler? _arrivalSampler;
 
     // One service-time sampler per stage, rebuilt at the start of every run from
-    // each StageSpec's EffectiveServiceDistribution (Phase 8I). Before 8I a single
-    // shared exponential sampler served every stage, so a stage could not be
-    // anything but M/M/c. Arrivals are configured on the topology since 8V: null
+    // each StageSpec's EffectiveServiceDistribution, so stages need not share a
+    // service family. A single shared sampler would force every stage to M/M/c.
+    // Arrivals are configured on the topology: null
     // there keeps the Poisson process the M/M/c model defines (D-211).
     private IDistributionSampler[]? _serviceSamplers;
     private readonly IServerSelectionPolicy _serverSelection;
@@ -847,13 +847,10 @@ public sealed class Engine
             }
         }
 
-        // End row is emitted AFTER both decisions (D-179). It used to be emitted
-        // before the exit draw, which meant a patient who left at Screening was
-        // recorded as "→ Doctor" and then immediately recorded as an exit — the
-        // trace contradicted itself on the same event, and a reader replaying it
-        // could not tell which line was true. q is still the queue the freed
-        // server is about to draw from, because routing only ever touches the
-        // destination's queue, never this one.
+        // End row is emitted AFTER both decisions (D-179), so a patient who exits at
+        // Screening is not first recorded as going to the next stage and then as an
+        // exit. q is still the queue the freed server is about to draw from, because
+        // routing only ever touches the destination's queue, never this one.
         EmitTrace(TraceEventType.EndService, clock, patient.Id, stage.Name, serverId: null,
             stage.Queue.Count, exits ? "→ exit" : $"→ {stages[nextIndex].Name}");
 
@@ -894,8 +891,8 @@ public sealed class Engine
     /// <param name="clock">Current simulation time in minutes.</param>
     /// <param name="stages">All stages in the network.</param>
     /// <param name="fel">Future event list.</param>
-    /// <param name="inService">Patient id → server, for patients currently in service.</param>
-    /// <param name="patientServer">Patient id → stage, for patients currently in service.</param>
+    /// <param name="inService">Patient id → patient, for patients currently in service.</param>
+    /// <param name="patientServer">Patient id → server, for patients currently in service.</param>
     /// <param name="stageWaitMinutes">Accumulator of wait minutes per stage; credited to the destination.</param>
     /// <param name="gate">Calendar gate, or null for a horizon run; used only to stamp
     /// the recorded wait sample so it can be attributed to an operating session (FR-STAT-9).</param>

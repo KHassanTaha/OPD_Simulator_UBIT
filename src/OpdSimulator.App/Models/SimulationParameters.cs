@@ -43,13 +43,6 @@ public sealed record SimulationParameters(
     string TraceLevelName)
 {
     /// <summary>
-    /// One service family per stage, in <see cref="StageNames"/> order (Phase 8J).
-    /// Replaces the single stored service-family string: a stage's family was always
-    /// already per-stage in the UI (<c>StageRow.ServiceFamily</c>), but the record
-    /// collapsed them to the first stage's, deferring per-stage override (D-126). The
-    /// coordinator builds each <c>StageSpec</c> from the matching entry.
-    /// </summary>
-    /// <summary>
     /// p_bypass = the share of patients routed straight past Screening to a doctor
     /// (D-179). Null means "not configured", which the coordinator treats as off.
     /// </summary>
@@ -61,6 +54,13 @@ public sealed record SimulationParameters(
     /// </remarks>
     public double? PBypassOverride { get; init; }
 
+    /// <summary>
+    /// One service family per stage, in <see cref="StageNames"/> order (Phase 8J).
+    /// Replaces the single stored service-family string: a stage's family was always
+    /// already per-stage in the UI (<c>StageRow.ServiceFamily</c>), but the record
+    /// collapsed them to the first stage's, deferring per-stage override (D-126). The
+    /// coordinator builds each <c>StageSpec</c> from the matching entry.
+    /// </summary>
     /// <remarks>
     /// Declared as an init property rather than a positional parameter so it can carry a
     /// real default. A positional record parameter cannot default unless every parameter
@@ -251,11 +251,10 @@ public sealed record SimulationParameters(
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Derived, not stored. Before Phase 8J this was a constructor field holding
-    /// <c>StageRows[0].ServiceFamily</c>, and <c>MainViewModel</c> reads it to label every
-    /// stage with the same family. Returning the first entry preserves that behaviour
-    /// exactly — the enum member names are the same five strings the UI dropdowns use, so
-    /// the label text is unchanged. It is no longer an input to anything.
+    /// Derived, not stored. <c>MainViewModel</c> reads it to label every stage with the
+    /// same family, so returning the first entry preserves that behaviour exactly — the
+    /// enum member names are the same five strings the UI dropdowns use, so the label
+    /// text is unchanged. It is no longer an input to anything.
     /// </para>
     /// <para>
     /// It is a transitional shim, not the model's shape. It lies the moment stages

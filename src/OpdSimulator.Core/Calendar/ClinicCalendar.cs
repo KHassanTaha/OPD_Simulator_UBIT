@@ -55,7 +55,7 @@ public sealed class ClinicCalendar
     /// <param name="windowEndMinutes">Arrival-window end, minutes past midnight
     /// on each open day. Defaults to 11:00.</param>
     /// <exception cref="ArgumentException">If <paramref name="openDays"/> is
-    /// null/empty, or if the window is not strictly increasing.</exception>
+    /// empty, or if the window is not strictly increasing.</exception>
     public ClinicCalendar(
         IEnumerable<DayOfWeek>? openDays = null,
         DayOfWeek startDayOfWeek = DayOfWeek.Monday,

@@ -210,15 +210,18 @@ public sealed class NetworkTopology
     public double ExitProbability { get; }
 
     /// <summary>
-    /// Probability p_bypass that a patient completing the bypass stage is routed
-    /// straight to <see cref="BypassDestinationIndex"/>, skipping the stages in
-    /// between. 0 means bypass is off and both indices are −1 (D-179).
+    /// Probability p_bypass that a patient is routed straight to
+    /// <see cref="BypassDestinationIndex"/>, skipping the stage at
+    /// <see cref="BypassStageIndex"/>. The draw fires on completion of
+    /// <see cref="BypassTriggerStageIndex"/> (or at arrival when the skipped
+    /// stage is the first stage). 0 means bypass is off and both indices are −1
+    /// (D-179).
     /// </summary>
     public double BypassProbability { get; }
 
     /// <summary>
-    /// Index of the stage whose service completion triggers the bypass draw, or
-    /// −1 when bypass is disabled.
+    /// Index of the stage skipped by a bypass, or −1 when bypass is disabled.
+    /// The draw itself fires on completion of <see cref="BypassTriggerStageIndex"/>.
     /// </summary>
     public int BypassStageIndex { get; }
 

@@ -104,8 +104,8 @@ public static class WaitHistogramService
     /// Bins the given waiting times into <see cref="DefaultBinCount"/> equal-width
     /// bins spanning the observed range [min, max]. When every sample is identical
     /// (zero width) a single category is emitted instead; when there are no
-    /// samples the histogram is seriesless. Counting excludes samples below zero,
-    /// which the engine never produces (waits are non-negative by construction).
+    /// samples the histogram is seriesless. Counting bins every sample; the engine
+    /// produces non-negative waits by construction.
     /// </summary>
     /// <param name="stageName">Stage owning the samples (carried into the data).</param>
     /// <param name="samples">Recorded waiting times in minutes, in completion order.</param>

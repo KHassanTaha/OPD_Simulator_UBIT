@@ -48,7 +48,6 @@ namespace OpdSimulator.App.Tests;
 /// </summary>
 public class Phase8EFixTests
 {
-    // ── Bug 1 — single-stage p_exit = 1.0 ──────────────────────────────────
 
     /// <summary>
     /// Why it matters: a one-stage network has no downstream stage, so a fitted
@@ -112,7 +111,6 @@ public class Phase8EFixTests
         Assert.Contains("no patient reaches a downstream stage", outcome.Error);
     }
 
-    // ── Phase 8X — prebuilt ComboBox ──────────────────────────────────────
 
     /// <summary>
     /// Why it matters: the replacement must be the platform ComboBox, not
@@ -191,7 +189,6 @@ public class Phase8EFixTests
         window.Close();
     }
 
-    // ── Bug 4 — dialog padding ─────────────────────────────────────────────
 
     /// <summary>
     /// Why it matters: the confirm dialog is the one surface every destructive
@@ -244,7 +241,6 @@ public class Phase8EFixTests
         dialog.Close();
     }
 
-    // ── helpers ────────────────────────────────────────────────────────────
 
     /// <summary>
     /// Reads a theme token. The indexer on <c>ResourceDictionary</c> does not

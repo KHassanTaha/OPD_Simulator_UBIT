@@ -49,7 +49,6 @@ public class Phase9ARelevanceTests
         => window.GetVisualDescendants().OfType<Button>()
             .Single(b => (b.Content?.ToString() ?? "") == "Manage input →");
 
-    // ── G1: the data-source strip ────────────────────────────────────────
 
     [AvaloniaFact]
     public void FitMode_ShowsDataSourceStrip()
@@ -88,7 +87,6 @@ public class Phase9ARelevanceTests
         }
     }
 
-    // ── G3: routing overrides follow the stage count ─────────────────────
 
     [AvaloniaFact]
     public void StageCountDropsToOne_HidesPBypass()
@@ -143,7 +141,6 @@ public class Phase9ARelevanceTests
         }
     }
 
-    // ── G6: captions follow the chosen unit and interpretation ───────────
 
     /// <summary>
     /// Five rate units. Expected strings are rebuilt from <see cref="FittingTimeUnits"/>
@@ -261,7 +258,6 @@ public class Phase9ARelevanceTests
         }
     }
 
-    // ── D-229: entity flow, told honestly ────────────────────────────────
 
     [AvaloniaFact]
     public void NoPerStageArrivalDropdown_Exists()
@@ -359,7 +355,6 @@ public class Phase9ARelevanceTests
         }
     }
 
-    // ── fixtures ─────────────────────────────────────────────────────────
 
     private static double[] FittedRates(ConfigPanelViewModel vm) =>
         vm.Binding!.FittedServiceRates.ToArray();

@@ -21,11 +21,7 @@ namespace OpdSimulator.App.Tests;
 /// <remarks>
 /// <para>
 /// Screenshot evidence is append-only (D-166): each test writes a NEW filename and
-/// never overwrites a frame cited as evidence of a known defect. These three are new
-/// claims, not re-renders of old ones. Phase 9P later re-rendered
-/// `phase-8r-cap-field.png` — the same positive claim, with one removed control gone
-/// from the sidebar beside it — and recorded that in `docs/PROGRESS.md`; no defect
-/// frame was touched.
+/// never overwrites a frame cited as evidence of a known defect.
 /// </para>
 /// <para>
 /// A screenshot is asserted by opening the PNG afterwards and by checking the text
@@ -182,7 +178,6 @@ public class Phase8RScreenshots
         }
     }
 
-    // ── The configuration under test ───────────────────────────────────────
 
     /// <summary>
     /// λ₀ = 1.0/min into a two-stage clinic, a quarter sent straight to the Doctor,
@@ -215,7 +210,6 @@ public class Phase8RScreenshots
         PBypassOverride = 0.25,
     };
 
-    // ── Helpers ───────────────────────────────────────────────────────────
 
     private static MainViewModel RequireMain(Window window) =>
         window.DataContext as MainViewModel

@@ -95,7 +95,6 @@ public static class SimulationCoordinator
 
         status?.Invoke("Running simulation…");
 
-        // ── Resolve routing (D-008/D-015/D-104) ─────────────────────────────
         double exitProbability = ResolveExitProbability(parameters, binding);
 
         // Direct-to-Doctor (D-179). Resolved here so the outcome can report what
@@ -122,7 +121,6 @@ public static class SimulationCoordinator
         // exiting after the sole stage — identical routing, no refusal.
         double routingExitProbability = hasDownstreamStage ? exitProbability : 0.0;
 
-        // ── Resolve the per-stage topology from manual-or-fitted values ─────
         // A manual λ always wins — the user typed it. Otherwise the CHOSEN estimate
         // drives the run (D-173). For the window estimate the Input tab's
         // SELECTED window wins over the binding's auto-detected one, because the
@@ -256,12 +254,10 @@ public static class SimulationCoordinator
         {
             if (binding.ServiceMinutesByStage.TryGetValue(stage, out var times))
             {
-                // Phase 8J: test the samples against the family that stage was actually
-                // configured with, instead of one family for the whole run. Looked up by
-                // name because the binding's stage list is the data's, which need not be
-                // the same length or order as the configured one; an unmatched stage
-                // falls back to the first configured family, which is what every stage
-                // was tested against before 8J.
+                // Test each stage's samples against the family that stage was configured
+                // with. Lookup is by name because the binding's stage list comes from the
+                // data and need not match the configured list in length or order; an
+                // unmatched stage falls back to the first configured family.
                 reports.Add(FitsService.Fit(
                     $"{stage} service",
                     times,

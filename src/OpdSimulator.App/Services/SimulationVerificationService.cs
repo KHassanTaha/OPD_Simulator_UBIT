@@ -47,11 +47,9 @@ public sealed record VerificationReport(
 /// was actually configured.
 /// </para>
 /// <para>
-/// "Deterministic" still schedules no chi-square at all (a constant stream cannot
-/// be goodness-of-fit tested) and keeps its exact D-128 note. The former "General"
-/// branch is <b>deleted</b>: "General" was never a real family, it was the string
-/// the single-family shim used before 8K, and with a typed
-/// <see cref="DistributionSpec"/> per stage there is nothing left for it to mean.
+/// "Deterministic" schedules no chi-square at all (a constant stream cannot be
+/// goodness-of-fit tested) and keeps its exact D-128 note. Every other family is a
+/// typed <see cref="DistributionSpec"/> on the stage, so there is no "General" case.
 /// </para>
 /// <para>
 /// The inter-arrival series still verifies by family NAME and refit, unlike the
@@ -81,7 +79,7 @@ public static class SimulationVerificationService
     /// <param name="arrivalFamily">Configured inter-arrival distribution family.</param>
     /// <param name="serviceSpecs">Configured service specification per stage, in stage order.</param>
     /// <param name="significanceLevel">Alpha the chi-square verdicts are decided at (config Significance section).</param>
-    /// <exception cref="ArgumentNullException">When <paramref name="result"/> or <paramref name="serviceFamilies"/> is null.</exception>
+    /// <exception cref="ArgumentNullException">When <paramref name="result"/> or <paramref name="serviceSpecs"/> is null.</exception>
     public static IReadOnlyList<VerificationReport> VerifyAll(
         SimulationResult result,
         string arrivalFamily,
@@ -208,7 +206,7 @@ public static class SimulationVerificationService
     /// <summary>
     /// Fits and verifies one series. "Deterministic" never runs a chi-square
     /// (a constant stream has no distribution to fit — D-128 keeps the note
-    /// exact), "General" runs as Exponential with an explanatory note, and
+    /// exact), "General" has no fitter and yields an unavailable fit, and
     /// fewer than two samples of any variable family cannot fill a chi-square
     /// bin (note: "Insufficient samples"). Histograms always reuse
     /// <see cref="InputAnalysisService.BuildHistogram"/>, which yields an empty

@@ -51,8 +51,9 @@ public sealed record DataBindingResult(
     /// <remarks>
     /// The second arrival-rate estimate, and the one that matches the window a
     /// run will actually simulate over. Null whenever <see cref="ObservedWindow"/>
-    /// is null (no operating sessions) or fewer than two arrivals exist, which
-    /// keeps it defined on exactly the same data as <see cref="FittedArrivalRate"/>.
+    /// is null (no operating sessions) or fewer than two arrivals exist. It is
+    /// computed from total arrivals over the observed window, so it is not
+    /// guaranteed to be defined on the same data as <see cref="FittedArrivalRate"/>.
     /// </remarks>
     public double? WindowLambda { get; init; }
 

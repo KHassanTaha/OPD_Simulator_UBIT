@@ -465,7 +465,8 @@ public partial class StageRow : ObservableObject
 
     /// <summary>
     /// Applies a model-notation shortcut to the row: arrival family, service
-    /// family and server count. Skipped while Advanced setup owns those fields.
+    /// family and server count. G/G/c requests a fit even in Advanced mode; other
+    /// notation changes are skipped while Advanced setup owns those fields.
     /// </summary>
     partial void OnSelectedModelChanged(string value)
     {
@@ -515,9 +516,10 @@ public partial class StageRow : ObservableObject
         try
         {
             // 9A D-229: the first letter belongs to the Model section, not to a
-            // row. Accept a notation's arrival family only when it agrees with the
-            // derived letter (the standalone-row case); never let a row retune the
-            // engine-wide arrival process. G/G/c parses to null and is left alone.
+            // row. Apply a notation's arrival family when it differs from the
+            // row's current letter; this restates the row's own notation but
+            // never retunes the engine-wide arrival process. G/G/c parses to null
+            // and is left alone.
             if (parsed.ArrivalFamily is { } parsedArrival
                 && ArrivalToken(parsedArrival) != ArrivalLetter)
             {
@@ -691,8 +693,7 @@ public partial class StageRow : ObservableObject
 
     /// <summary>
     /// Applies only a service family, leaving the engine-wide arrival family alone.
-    /// Used by "Apply to all stages" after Phase 9A removed the per-stage arrival
-    /// dropdown (D-229); the shorthand becomes "Custom" for the same reason as
+    /// Used by "Apply to all stages" (D-229); the shorthand becomes "Custom" for the same reason as
     /// <see cref="ApplyFamilies"/>.
     /// </summary>
     /// <param name="service">Service family to assign to this row.</param>

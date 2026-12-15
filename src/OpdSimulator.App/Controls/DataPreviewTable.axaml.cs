@@ -10,7 +10,7 @@ using Avalonia.Interactivity;
 namespace OpdSimulator.App.Controls;
 
 /// <summary>
-/// FR-UI-20 read-only data preview: virtualised (ItemsRepeater) table whose
+/// FR-UI-20 read-only data preview: virtualised ListBox table whose
 /// headers come from the loaded file, sort cycles asc→desc→original, invalid
 /// rows are red-flagged with a reason tooltip, and cells are selectable for
 /// Ctrl+C. The control derives the column widths once from header + sampled

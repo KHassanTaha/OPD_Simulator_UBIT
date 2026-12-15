@@ -155,10 +155,9 @@ public partial class MainViewModel : ObservableObject
     /// the Input tab's mismatch warning in sync with the config.
     /// </summary>
     /// <remarks>
-    /// Only the inter-arrival dropdown is watched here. The service side used to be
-    /// watched too, but that property no longer reached the run (Phase 8K made the
-    /// per-stage families authoritative), so watching it refreshed the tab in
-    /// response to an edit that changed nothing. Per-stage service families are
+    /// Only the inter-arrival dropdown is watched here. The global service dropdown
+    /// no longer reaches the run, so watching it would refresh the tab in response to
+    /// an edit that changes nothing. Per-stage service families are
     /// watched through <see cref="ConfigPanelViewModel.StageServiceFamiliesChanged"/>
     /// instead, which fires for the edit that actually moves a verdict (8L).
     /// </remarks>
@@ -218,8 +217,9 @@ public partial class MainViewModel : ObservableObject
     /// <summary>
     /// Chooses the run's families from the newly loaded file off the UI thread
     /// (Phase 9C, D-231). <see cref="ConfigPanelViewModel.IsAutoFitting"/> is
-    /// raised before the pass and cleared on every exit path — 9P's gate reads
-    /// it, so a fit that failed must never leave Start blocked forever. One
+    /// raised before the pass and cleared by the pass that still owns the
+    /// generation; a superseded pass leaves the flag to its successor. 9P's gate
+    /// reads it, so a fit that failed must never leave Start blocked forever. One
     /// explicit chart sync after the apply is enough: the panel suppresses the
     /// family notifications raised by its own write.
     /// </summary>
@@ -463,9 +463,8 @@ public partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// Populates the output-side verification widget from the finished run
-    /// (Phase 8B). The engine samples every stage exponentially regardless of
-    /// the configured family (D-126), so the one configured service family is
-    /// applied to every stage here. A refused/crashed run clears the widget.
+    /// (Phase 8B, updated by 8K). Each stage is verified against its own
+    /// configured service spec. A refused/crashed run clears the widget.
     /// </summary>
     /// <param name="outcome">The completed run outcome.</param>
     /// <param name="parameters">The parameters the run used (supplies the configured families).</param>

@@ -161,8 +161,7 @@ public sealed record ChiSquareRow(
 /// (Phase 6c.5), chi-square table and the scrollable event trace — plus the
 /// run-refusal banner with its clean message (G3/G4, 5-F). Widget visibility
 /// follows <see cref="WidgetPreferences"/> (FR-UI-14), seeded to all-on.
-/// Phase 7D removed the data-preview widget: the preview now lives on the
-/// Input tab. The Simulation verification (Phase 8B) and Analytical validation
+/// The data-preview widget lives on the Input tab, not here. The Simulation verification (Phase 8B) and Analytical validation
 /// (Phase 8C) widgets bind shared view models owned by the window.
 /// </summary>
 public partial class ResultsPanelViewModel : ObservableObject
@@ -760,7 +759,6 @@ public partial class ResultsPanelViewModel : ObservableObject
         }
     }
 
-    // ── Header / banner ───────────────────────────────────────────────────
 
     /// <summary>True while the welcome card is shown (before any run attempt).</summary>
     [ObservableProperty]
@@ -841,7 +839,6 @@ public partial class ResultsPanelViewModel : ObservableObject
         OnPropertyChanged(nameof(HasError));
     }
 
-    // ── Widgets ───────────────────────────────────────────────────────────
 
     /// <summary>System-totals rows of the metrics widget.</summary>
     public ObservableCollection<MetricRow> SystemMetrics { get; } = new();
@@ -1087,7 +1084,7 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// <summary>
     /// The same calculations as <see cref="CalculationsText"/>, structured for the
     /// dialog's two-column render (Phase 8N, D-165). Both properties read the same
-    /// three fields, so the on-screen rows and the copied text cannot disagree.
+    /// five inputs, so the on-screen rows and the copied text cannot disagree.
     /// </summary>
     public IReadOnlyList<CalculationRow> CalculationsRows =>
         CalculationsTextBuilder.BuildRows(_lastResult, _lastParameters, _parameterSource, _lastBinding, _effectiveBypassProbability);
@@ -1119,7 +1116,6 @@ public partial class ResultsPanelViewModel : ObservableObject
     [RelayCommand]
     private void ShowCalculations() => CalculationsRequested?.Invoke(this, EventArgs.Empty);
 
-    // ── Queue-length-over-time widget (FR-UI-4 P2, Phase 6c.5) ────────────
 
     /// <summary>Built queue-length-over-time chart, or null before the first run.</summary>
     [ObservableProperty]
@@ -1162,7 +1158,6 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// <summary>True when the run produced operating sessions, so the selector is shown.</summary>
     public bool ShowQueueSessionSelector => QueueSessionNames is { Count: > 0 };
 
-    // ── Waiting-time histogram widget (FR-UI-4 P2, Phase 6c.5) ────────────
 
     /// <summary>The last finished run the histogram rebuilds from (selector/scale changes).</summary>
     private OpdSimulator.Core.Engine.SimulationResult? _lastResult;
@@ -1206,7 +1201,6 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// <summary>Widget caption: names the binning policy.</summary>
     public string WaitHistogramCaption => WaitHistogramService.Caption;
 
-    // ── Widget visibility (FR-UI-14, persisted via WidgetPreferences) ─────
 
     [ObservableProperty]
     private bool _showMetrics = true;

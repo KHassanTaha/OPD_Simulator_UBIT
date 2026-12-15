@@ -186,12 +186,7 @@ public class Phase8MChartTests
             new RunOutcome(ElevenBarResult(), Array.Empty<OpdSimulator.App.Models.FitReport>(),
                 Array.Empty<string>(), 0.4, 0.0, null));
 
-        // Phase 8S (D-196) removed the Per-server detail table, so this test no longer
-        // reads a row off a view-model list. Its question is unchanged and now has to
-        // be answered from the chart data itself: is every per-server number the table
-        // used to display still reachable? The owner approved the removal on the
-        // grounds that the chart already carries it — this is that claim, asserted
-        // rather than assumed.
+        // Every per-server number must still be reachable from the chart data.
         var data = UtilisationChartService.Build(ElevenBarResult());
 
         // One bar per server, in the flattened stage/server order they are drawn in.
@@ -234,10 +229,8 @@ public class Phase8MChartTests
 }
 
 /// <summary>
-/// Phase 8M gate — the shared stage-colour palette (D-163, FR-UI-27) and the
-/// label rendering fix (D-160, N1). Split from the chart-shape tests because
-/// these are the two things a future chart author is most likely to break by
-/// reaching for a hardcoded colour or a default labeler.
+/// Gate for the shared stage-colour palette (D-163, FR-UI-27) and the
+/// label rendering fix (D-160, N1).
 /// </summary>
 public class Phase8MPaletteTests
 {

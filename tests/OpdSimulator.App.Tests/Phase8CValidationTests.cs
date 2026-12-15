@@ -64,7 +64,6 @@ public class Phase8CValidationTests
     private static SimulationResult ShortResultWith(params StageMetrics[] stages)
         => new() { StageMetrics = stages, OperatingTimeMinutes = 165.0 };
 
-    // ── 8C.1 closed-form M/M/c ────────────────────────────────────────────
 
     [Fact]
     public void ComputeForStage_MM1_MatchesKnownClosedForm()
@@ -117,7 +116,6 @@ public class Phase8CValidationTests
         Assert.Null(AnalyticalValidationService.ComputeForStage("Reception", 0.5, 0.0, 1));
     }
 
-    // ── 8C.1 comparison guard ────────────────────────────────────────────
 
     [Fact]
     public void Compare_NonExponentialService_ReturnsEmpty()
@@ -198,7 +196,6 @@ public class Phase8CValidationTests
         Assert.Equal(5.0, rows[0].DeltaPercent, 3);
     }
 
-    // ── 8C.3 widget lifecycle ────────────────────────────────────────────
 
     [AvaloniaFact]
     public void Widget_HiddenWhenNotApplicable()
@@ -276,7 +273,6 @@ public class Phase8CValidationTests
         }
     }
 
-    // ── 8C gate: a real run must agree with theory within 5% ─────────────
 
     [AvaloniaFact]
     public async Task Widget_DeltaPercent_Below5ForStableRun()
@@ -385,7 +381,6 @@ public class Phase8CValidationTests
         }
     }
 
-    // ── 8U model selection (D-208) ────────────────────────────────────────
 
     /// <summary>
     /// Choosing M/G/c must actually change the reference numbers. With a Normal

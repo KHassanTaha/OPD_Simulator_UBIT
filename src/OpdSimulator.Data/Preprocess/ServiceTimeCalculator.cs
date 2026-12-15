@@ -17,7 +17,7 @@ public static class ServiceTimeCalculator
     /// Computes the service-time samples for every detected stage.
     /// </summary>
     /// <param name="dataSet">Validated data.</param>
-    /// <returns>Stage name → service times (minutes). A stage key is present iff it had any usable row.</returns>
+    /// <returns>Stage name → service times (minutes). Every detected stage is present; a stage with no usable rows maps to an empty array.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="dataSet"/> is null.</exception>
     public static IReadOnlyDictionary<string, double[]> Compute(DataSet dataSet)
     {

@@ -58,7 +58,6 @@ public class Phase5dConfigTests
         return path;
     }
 
-    // ── 5d.1 · Stages are topology only ───────────────────────────────────
 
     [Fact]
     public void DefaultConfig_StagesShowNoSourceLabels_StartBlocked()
@@ -134,7 +133,6 @@ public class Phase5dConfigTests
         }
     }
 
-    // ── 5d.2 · Significance level α ───────────────────────────────────────
 
     [Fact]
     public void SignificanceLevel_Default_IsPointZeroFive()
@@ -225,7 +223,6 @@ public class Phase5dConfigTests
         Assert.Equal("Chi-square goodness-of-fit (α = 0.05)", results.ChiSquareCaption);
     }
 
-    // ── 5d.3 · Stage-count mismatch warning ───────────────────────────────
 
     [Fact]
     public void StageCount_Match_NoWarning()

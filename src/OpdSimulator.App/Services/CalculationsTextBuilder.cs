@@ -21,11 +21,9 @@ public enum CalculationRowKind
 /// </summary>
 /// <remarks>
 /// <para>
-/// The dialog used to render the flat string from <see cref="CalculationsTextBuilder.Build"/>
-/// inside a single monospace <c>TextBlock</c> with wrapping switched off, which
-/// clipped the right-hand values and cut the buttons off. A flat string cannot
-/// fix that: there are no columns to widen and no way to let one value wrap
-/// without wrapping its label too.
+/// A flat string clipped long values because there are no columns to widen and no
+/// way to let one value wrap without wrapping its label too. Rows let the renderer
+/// lay label and value out independently.
 /// </para>
 /// <para>
 /// These rows are the same content in the same order, split so the renderer can
@@ -68,7 +66,6 @@ public static class CalculationsTextBuilder
     private static string Percent(double value) =>
         (value * 100).ToString("0.00", CultureInfo.InvariantCulture) + "%";
 
-    /// <summary>Culture-invariant fixed-point, used for rates and times.</summary>
     /// <summary>
     /// The run mode as the user named it on the Horizon radios (D-174).
     /// </summary>
@@ -83,6 +80,7 @@ public static class CalculationsTextBuilder
             _ => "(not recorded)",
         };
 
+    /// <summary>Culture-invariant fixed-point, used for rates and times.</summary>
     private static string Num(double value, int decimals = 4) =>
         value.ToString("F" + decimals.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
 

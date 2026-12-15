@@ -419,11 +419,6 @@ public static class ChartControlBuilder
     }
 
     /// <summary>
-    /// The four-series palette (green, teal, violet, vermillion), cycled when a
-    /// network has more than four stages. Theme brush name + matching hex
-    /// fallback for headless tests (see <see cref="BrushColor"/>).
-    /// </summary>
-    /// <summary>
     /// The X labeler for a categorical axis (N1, Phase 8M).
     /// </summary>
     /// <remarks>
@@ -458,11 +453,6 @@ public static class ChartControlBuilder
     }
 
     /// <summary>
-    /// The hover text for one utilisation bar. States the contribution (the bar's
-    /// height) AND the server utilisation behind it, because the 1/c rescale
-    /// means the bar height is deliberately not the server's utilisation.
-    /// </summary>
-    /// <summary>
     /// Resolves the bar behind a LiveCharts point index.
     /// </summary>
     /// <remarks>
@@ -480,6 +470,11 @@ public static class ChartControlBuilder
     public static UtilisationBarRow BarAt(UtilisationChartData data, int globalIndex) =>
         data.Bars[globalIndex];
 
+    /// <summary>
+    /// The hover text for one utilisation bar. States the contribution (the bar's
+    /// height) AND the server utilisation behind it, because the 1/c rescale
+    /// means the bar height is deliberately not the server's utilisation.
+    /// </summary>
     private static string TooltipFor(UtilisationBarRow bar) =>
         $"{bar.StageName} · server {bar.ServerNumber}\n" +
         $"Contribution {bar.Contribution.ToString("P1", CultureInfo.InvariantCulture)} " +

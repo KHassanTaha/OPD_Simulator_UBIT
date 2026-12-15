@@ -206,7 +206,6 @@ public class Phase9CAutoFitTests
         return count;
     }
 
-    // ---------- Phase 9C.6: routing probabilities disclose the effective value ----------
 
     [Fact]
     public void RoutingDisclosure_AlwaysNamesTheEffectiveValue()
@@ -260,7 +259,6 @@ public class Phase9CAutoFitTests
         Assert.Contains("deviates", config.PExitOverrideWarning!);
     }
 
-    // ---------- Phase 9C.5: provenance moves on load, μ stays with 9P ----------
 
     [Fact]
     public void NewLoad_DemotesPreviousFitProvenance_ButKeepsTheOwnerOverride()
@@ -313,7 +311,6 @@ public class Phase9CAutoFitTests
         };
     }
 
-    // ---------- Phase 9C.8: Input Analysis caption follows the run, names the fit ----------
 
     [Fact]
     public void HistogramCaption_NoOverride_NamesOnlyTheRunFamily()
@@ -369,7 +366,6 @@ public class Phase9CAutoFitTests
         return config.Binding;
     }
 
-    // ---------- Phase 9C.4: disclosures and the one-click return to the fit ----------
 
     [Fact]
     public void OverrideArrivalFamily_WarningNamesTheDataWinner_AndResetRestoresIt()

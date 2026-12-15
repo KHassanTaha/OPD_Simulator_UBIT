@@ -42,7 +42,6 @@ namespace OpdSimulator.App.Tests;
 /// </remarks>
 public class Phase8FTests
 {
-    // ── 8F.1 — the accent must be brand green, not the OS accent ───────────
 
     /// <summary>
     /// Why it matters: this is the resource every Fluent highlight brush is
@@ -168,7 +167,6 @@ public class Phase8FTests
         }
     }
 
-    // ── 8F.2 — the last section must scroll clear of the pinned footer ──────
 
     /// <summary>
     /// Why it matters: the user could not see the whole of the last section
@@ -237,7 +235,6 @@ public class Phase8FTests
         }
     }
 
-    // ── 8F.3 — model notation and server count must agree ───────────────────
 
     /// <summary>
     /// Why it matters: this is the reported bug. Typing 3 servers must make the
@@ -347,7 +344,6 @@ public class Phase8FTests
         Assert.Equal("4", row.Servers.Value);
     }
 
-    // ── helpers ────────────────────────────────────────────────────────────
 
     private static object Theme(string key)
     {

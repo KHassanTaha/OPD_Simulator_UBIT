@@ -30,7 +30,7 @@ public static class BinSelector
     /// </summary>
     /// <param name="binCount">Number of bins (see <see cref="BinCount"/>).</param>
     /// <param name="samples">The observed sample (defines the outer endpoints).</param>
-    /// <param name="fitted">The fitted distribution (defines the interior quantiles).</param>
+    /// <param name="inverseCdf">Quantile function of the fitted distribution (defines the interior edges).</param>
     /// <returns>Edges array of length <paramref name="binCount"/> + 1, strictly increasing.</returns>
     /// <exception cref="ArgumentException">If <paramref name="samples"/> is empty.</exception>
     public static double[] EqualProbabilityEdges(int binCount, IReadOnlyList<double> samples, Func<double, double> inverseCdf)

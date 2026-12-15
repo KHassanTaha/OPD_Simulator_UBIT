@@ -91,9 +91,8 @@ public class Phase9PUnitAxisTests
     [Fact]
     public void MuInDays_AndSessions_ReachesParametersPerMinute()
     {
-        // Why it matters: R-UNIT-1 says one unit governs λ AND μ. The per-stage μ
-        // used to be minutes-only regardless of the selector, so a per-hour μ sat
-        // beside a per-hour λ and the run read it 60× too fast.
+        // R-UNIT-1: one unit governs λ and μ, so a per-hour μ must reach the parameters
+        // converted at the same rate as a per-hour λ.
         foreach (var (unit, typed, expected) in new[]
         {
             (TimeUnit.Days, "2880", 2.0),

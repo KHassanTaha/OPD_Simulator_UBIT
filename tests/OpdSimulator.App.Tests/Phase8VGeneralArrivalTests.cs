@@ -31,7 +31,6 @@ namespace OpdSimulator.App.Tests;
 /// </remarks>
 public class Phase8VGeneralArrivalTests
 {
-    // ── Analytical applicability and Ca² ─────────────────────────────────
 
     private static StageMetrics Stage(
         string name = "Reception",
@@ -174,7 +173,6 @@ public class Phase8VGeneralArrivalTests
         Assert.Contains("Ca² is unknown", refusal);
     }
 
-    // ── Config form builds a real arrival spec ───────────────────────────
 
     private static ConfigPanelViewModel ManualClinic()
     {
@@ -256,7 +254,6 @@ public class Phase8VGeneralArrivalTests
         Assert.Null(vm.TryBuildRunParameters()!.ArrivalDistribution);
     }
 
-    // ── The widget's dedicated steady-state run (D-137) ──────────────────
 
     /// <summary>
     /// Clicks the widget's steady-state button on a clinic-day configuration and

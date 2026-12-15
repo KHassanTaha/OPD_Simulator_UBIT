@@ -51,7 +51,6 @@ public class Phase7BTests
         "G/G/1", "G/G/2", "G/G/3", "G/G/4", "G/G/5",
     };
 
-    // ── Parser ──────────────────────────────────────────────────────────
 
     [Fact]
     public void Parser_MM1_ReturnsExponentialExponential1()
@@ -142,7 +141,6 @@ public class Phase7BTests
         }
     }
 
-    // ── StageRow ────────────────────────────────────────────────────────
 
     [Fact]
     public void ModelNotationParser_GGc_ReturnsNullFamilies_ForAutoFit()
@@ -210,7 +208,6 @@ public class Phase7BTests
         Assert.Equal("1", row.Servers.Value);
     }
 
-    // ── ConfigPanel wiring ──────────────────────────────────────────────
 
     [AvaloniaFact]
     public void ConfigPanel_EachStage_HasModelDropdown()

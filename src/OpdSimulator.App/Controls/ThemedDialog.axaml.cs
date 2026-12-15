@@ -68,9 +68,8 @@ public partial class ThemedDialog : Window
     }
 
     /// <summary>
-    /// Optional rich body shown under the message (Phase 8M, D-164). The
-    /// calculations dialog uses it for its sections; the message-only callers
-    /// leave it null and see exactly the dialog they saw before.
+    /// Optional rich body shown under the message (Phase 8M, D-164). No current
+    /// caller assigns it; the calculations dialog is a separate window.
     /// </summary>
     public object? Body
     {

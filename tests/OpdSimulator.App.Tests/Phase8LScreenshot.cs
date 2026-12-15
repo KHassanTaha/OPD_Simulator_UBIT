@@ -51,7 +51,6 @@ public class Phase8LScreenshot
 
             var panel = main.Config;
 
-            // ── The Model section must offer exactly ONE service-family control ──
             // The defect: it also offered a "Service distribution" dropdown bound to
             // a property nothing read. Rendered labels are the honest check, because
             // a binding that is present in XAML but visually hidden would still pass
@@ -65,7 +64,6 @@ public class Phase8LScreenshot
                 $"exactly one service-family dropdown may exist, and it is the default-for-new-stages one; " +
                 $"found {serviceFamilyDropdowns} in [{string.Join(", ", modelLabels)}]");
 
-            // ── Ruling 2, asserted on the model: the default seeds new stages only ──
             panel.StageRows[0].ServiceFamily = DistributionFamily.Exponential;
             panel.StageRows[1].ServiceFamily = DistributionFamily.Normal;
             panel.StageRows[2].ServiceFamily = DistributionFamily.Lognormal;
@@ -91,7 +89,6 @@ public class Phase8LScreenshot
                 new[] { DistributionFamily.Exponential, DistributionFamily.Normal, DistributionFamily.Lognormal },
                 panel.StageRows.Select(r => r.ServiceFamily));
 
-            // ── The Input tab must show each stage against its OWN family ─────────
             var binding = DataAnalyzer.Analyze(SamplePath("sample_3stage_variable.csv"));
             Assert.True(binding.IsUsable, "the three-stage fixture must analyse cleanly for the screenshot");
             main.InputTab.SetLoadedFile(binding);

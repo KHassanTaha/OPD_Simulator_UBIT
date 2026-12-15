@@ -120,9 +120,8 @@ public sealed record StageMetrics
     /// The mean is taken over the wait samples whose observation time falls in that
     /// session, so a session that admitted nobody is <em>absent</em> rather than 0.0 —
     /// a mean over an empty set has no value, and printing 0.0 would read as "patients
-    /// waited no time" (FR-STAT-9). The values sum to
-    /// <see cref="AverageWaitMinutes"/> × <see cref="PatientsServed"/> over the sessions
-    /// that have samples, which is the whole-run mean.
+    /// waited no time" (FR-STAT-9). Each value is that session's mean, not a
+    /// total; the values therefore do not sum to the whole-run wait total.
     /// </remarks>
     public IReadOnlyList<double?> MeanWaitMinutesBySession { get; init; } = Array.Empty<double?>();
 

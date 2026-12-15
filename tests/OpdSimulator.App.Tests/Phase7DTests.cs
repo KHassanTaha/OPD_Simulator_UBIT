@@ -85,7 +85,6 @@ public class Phase7DTests
     private static TabControl Shell(Window window)
         => window.GetVisualDescendants().OfType<TabControl>().Single();
 
-    // ── InputPreviewViewModel (7D.1, RULING 1) ──────────────────────────
 
     [Fact]
     public void Preview_SetPreview_ProjectsColumnsAndRows()
@@ -184,7 +183,6 @@ public class Phase7DTests
         Assert.False(preview.HasValidationIssues);
     }
 
-    // ── InputTabViewModel (7D.1, RULING 2/3) ────────────────────────────
 
     [Fact]
     public void InputTab_StartsInEmptyState()
@@ -309,7 +307,6 @@ public class Phase7DTests
         Assert.False(vm.HasStageMismatch);
     }
 
-    // ── Input tab view (7D.2) ───────────────────────────────────────────
 
     [AvaloniaFact]
     public void InputTab_EmptyState_ShowsNoDataMessage()
@@ -420,7 +417,6 @@ public class Phase7DTests
         }
     }
 
-    // ── Config panel strip (7D.4) ───────────────────────────────────────
 
     [AvaloniaFact]
     public void ConfigPanel_DataSection_ReplacedByStatusStrip()
@@ -476,7 +472,6 @@ public class Phase7DTests
         Assert.Equal(new[] { 1 }, selected);
     }
 
-    // ── Results panel loses the preview (7D.5) ──────────────────────────
 
     [Fact]
     public void ResultsPanel_NoLongerContainsDataPreview()
@@ -521,7 +516,6 @@ public class Phase7DTests
         }
     }
 
-    // ── Shell tab order (7D.3, RULING 2) ────────────────────────────────
 
     [AvaloniaFact]
     public void Shell_Tabs_AreSimulationInputHelp()
@@ -571,7 +565,6 @@ public class Phase7DTests
         }
     }
 
-    // ── MainViewModel wiring (7D.6) ─────────────────────────────────────
 
     [AvaloniaFact]
     public void InputTab_UseForSimulation_SwitchesToFitAndSelectsSimulation()

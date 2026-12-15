@@ -28,7 +28,6 @@ public class DistributionSamplerTests
     private const int SequenceLength = 1_000;
     private const double RelativeTolerance = 0.05;
 
-    // ---------- Exponential ----------
 
     [Fact]
     public void Exponential_Mean_Within5Percent()
@@ -51,7 +50,6 @@ public class DistributionSamplerTests
         AssertClose(EmpiricalVariance(sampler), mean * mean);
     }
 
-    // ---------- Deterministic ----------
 
     [Fact]
     public void Deterministic_AllSamplesEqualMean()
@@ -65,7 +63,6 @@ public class DistributionSamplerTests
         Assert.Equal(0.0, sampler.Variance);
     }
 
-    // ---------- Normal ----------
 
     [Fact]
     public void Normal_Mean_Within5Percent()
@@ -86,7 +83,6 @@ public class DistributionSamplerTests
         AssertClose(EmpiricalVariance(sampler), 4.0);
     }
 
-    // ---------- Lognormal ----------
 
     [Fact]
     public void Lognormal_Mean_Within5Percent()
@@ -108,7 +104,6 @@ public class DistributionSamplerTests
         AssertClose(EmpiricalVariance(sampler), 2.25);
     }
 
-    // ---------- Gamma ----------
 
     [Fact]
     public void Gamma_Mean_Within5Percent()
@@ -148,7 +143,6 @@ public class DistributionSamplerTests
         Assert.Equal(16.0, sampler.Variance, 10);
     }
 
-    // ---------- Uniform ----------
 
     [Fact]
     public void Uniform_Mean_Within5Percent()
@@ -169,7 +163,6 @@ public class DistributionSamplerTests
         AssertClose(EmpiricalVariance(sampler), 64.0 / 12.0);
     }
 
-    // ---------- Reproducibility ----------
 
     [Fact]
     public void AllFamilies_SameSeed_IdenticalSequence()
@@ -181,7 +174,6 @@ public class DistributionSamplerTests
         }
     }
 
-    // ---------- Factory validation ----------
 
     [Fact]
     public void Factory_MissingStdDevForNormal_Throws()
@@ -257,7 +249,6 @@ public class DistributionSamplerTests
         }
     }
 
-    // ---------- Adapter ----------
 
     /// <summary>
     /// Exercises every method <see cref="MathNetRandomAdapter"/> overrides and proves each one
@@ -308,7 +299,6 @@ public class DistributionSamplerTests
         Assert.Equal(16, source.Calls);
     }
 
-    // ---------- helpers ----------
 
     private static List<(string Name, IDistributionSampler A, IDistributionSampler B)> SamplerPairs()
     {

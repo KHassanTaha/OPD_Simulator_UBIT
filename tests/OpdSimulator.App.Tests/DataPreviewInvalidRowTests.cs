@@ -149,7 +149,6 @@ public class DataPreviewInvalidRowTests
         }
     }
 
-    // ----------------------------------------------------------------- harness
 
     /// <summary>
     /// Hosts a three-row table whose middle row the validator rejected, and returns

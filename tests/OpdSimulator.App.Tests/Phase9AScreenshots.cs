@@ -68,7 +68,6 @@ public class Phase9AScreenshots
         }
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────────
 
     private static MainViewModel RequireMain(Window window)
         => window.DataContext as MainViewModel

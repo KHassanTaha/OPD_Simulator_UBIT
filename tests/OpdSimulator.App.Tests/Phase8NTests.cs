@@ -183,7 +183,6 @@ public class Phase8NDialogSizingTests
         dialog.Close();
     }
 
-    // ---- D-169: the resize follow-up ---------------------------------------------
 
     /// <summary>
     /// Resizes a shown window and settles the layout.
@@ -455,7 +454,6 @@ public class Phase8NDialogSizingTests
         dialog.Close();
     }
 
-    // ---- Phase 8N gate evidence -------------------------------------------------
 
     /// <summary>
     /// Captures the dialog AFTER a vertical resize — the state the owner actually hit
@@ -511,7 +509,6 @@ public class Phase8NDialogSizingTests
         }
     }
 
-    // ---- fixtures ---------------------------------------------------------------
 
     private static Grid RowsGrid(CalculationsDialog dialog) =>
         dialog.GetVisualDescendants().OfType<Grid>().Single(g => g.Children.OfType<TextBlock>().Any());
@@ -581,7 +578,6 @@ public class Phase8NDialogSizingTests
             ?? throw new InvalidOperationException("could not locate OpdSimulator.sln from " + start);
     }
 
-    // ---- Phase 8N follow-up 2: bottom buffer + contribution display (D-170, D-171)
 
     /// <summary>
     /// The owner's second report: scrolled to the bottom, the last lines of the

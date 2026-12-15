@@ -26,7 +26,6 @@ public class GeneralDistributionFitterTests
     private const int Seed = 42;
     private const int SampleCount = 5_000;
 
-    // ---------- synthetic-family recovery ----------
 
     [Fact]
     public void FitBest_ExponentialSamples_SelectsExponential()
@@ -48,7 +47,6 @@ public class GeneralDistributionFitterTests
     public void FitBest_UniformSamples_SelectsUniform()
         => AssertRecovers(new DistributionSpec(DistributionFamily.Uniform, 6.0, Min: 2.0, Max: 10.0), DistributionFamily.Uniform);
 
-    // ---------- rejection rules ----------
 
     [Fact]
     public void FitBest_AllCandidatesRejectedWhenSamplesLessThan20_ReturnsNullBest()
@@ -127,7 +125,6 @@ public class GeneralDistributionFitterTests
         });
     }
 
-    // ---------- AIC ordering ----------
 
     [Fact]
     public void FitBest_AicOrdering_LowerIsBetter_MatchesManualCalculation()
@@ -148,7 +145,6 @@ public class GeneralDistributionFitterTests
         Assert.Equal(Math.Log(1_000) - (2.0 * best.LogLikelihood), best.Bic, 6);
     }
 
-    // ---------- candidate set ----------
 
     [Fact]
     public void Candidates_DoesNotContainDeterministic()
@@ -193,7 +189,6 @@ public class GeneralDistributionFitterTests
         });
     }
 
-    // ---------- helpers ----------
 
     /// <summary>
     /// Asserts that samples drawn from <paramref name="generator"/> are attributed to

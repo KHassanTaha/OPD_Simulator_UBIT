@@ -25,7 +25,6 @@ using Xunit;
 /// </remarks>
 public class Phase9PResolutionTests
 {
-    // ── μ: the fit wins, an explicit edit does not ──────────────────────
 
     [Fact]
     public void UneditedCoveredStage_UsesTheFit()
@@ -117,7 +116,6 @@ public class Phase9PResolutionTests
         Assert.DoesNotContain("e.g.", row.MuPlaceholder);
     }
 
-    // ── ρ: the preview is the run's topology ────────────────────────────
 
     [Fact]
     public void RhoSummary_WithExit_MatchesTopologyRhoForEveryStage()
@@ -184,7 +182,6 @@ public class Phase9PResolutionTests
         Assert.Equal("—", vm.RhoSummary);
     }
 
-    // ── the Start gate ──────────────────────────────────────────────────
 
     [Fact]
     public void HiddenField_NeverBlocksStart()
@@ -308,7 +305,6 @@ public class Phase9PResolutionTests
         Assert.True(vm.StartIsEnabled);
     }
 
-    // ── the fit writes a shape, not a rate ──────────────────────────────
 
     [Fact]
     public void ApplyFittedShape_NeverWritesMu()
@@ -350,7 +346,6 @@ public class Phase9PResolutionTests
         Assert.Equal(MuProvenance.Fitted, rateWise.MuProvenance);
     }
 
-    // ── the spread follows the one unit ─────────────────────────────────
 
     [Fact]
     public void BuildSpec_InHours_ConvertsSigmaButNotShape()
@@ -409,7 +404,6 @@ public class Phase9PResolutionTests
         Assert.All(parameters.ManualServiceRates, rate => Assert.Equal(1.0, rate!.Value, 12));
     }
 
-    // ── fixtures ────────────────────────────────────────────────────────
 
     /// <summary>A panel with the three-stage sample loaded and analysed.</summary>
     private static ConfigPanelViewModel LoadedPanel()

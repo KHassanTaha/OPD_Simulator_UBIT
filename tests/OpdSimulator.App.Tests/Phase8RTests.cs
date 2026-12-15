@@ -69,7 +69,6 @@ public class Phase8RTests
     private static double Rel(double actual, double expected) =>
         Math.Abs(actual - expected) / Math.Max(expected, 1e-12);
 
-    // ── Change 2 · the cap field ────────────────────────────────────────────
 
     [Fact]
     public void ConfigPanel_CapFieldDefaultsToEightyFiveAndFollowsTheSessionModes()
@@ -134,7 +133,6 @@ public class Phase8RTests
         Assert.False(vm.PBypassVisible, "one stage has nowhere to bypass to");
     }
 
-    // ── Change 3 · effective λ under the cap ─────────────────────────────────
 
     [Fact]
     public void CappedTopology_ClampsTheCappedInflowAndReducesDownstream()
@@ -230,7 +228,6 @@ public class Phase8RTests
         Assert.NotEqual(85 / hourOnly.OpenDurationMinutes, 85 / full.OpenDurationMinutes, 6);
     }
 
-    // ── Change 4 · index-based bypass ────────────────────────────────────────
 
     [Fact]
     public void TwoStageTopology_BypassSkipsTheFrontDoorAtArrival()
@@ -321,7 +318,6 @@ public class Phase8RTests
         Assert.Single(outcome.Result!.StageMetrics);
     }
 
-    // ── Change 5 · backlog and drain ─────────────────────────────────────────
 
     [Fact]
     public void HorizonRun_ASystemThatKeepsUpHasNothingToClearAtTheHorizon()
@@ -461,7 +457,6 @@ public class Phase8RTests
         Assert.Equal(string.Empty, vm.TotalDrainText);
     }
 
-    // ── The real capture (returns early when uncommitted — D-178) ────────────
 
     /// <summary>
     /// The owner's hand-derived reference, re-derived from the real file rather than
@@ -564,15 +559,10 @@ public class Phase8RTests
             screeningCapStageIndex: capRate is null ? -1 : 0);
     }
 
-    // ---------------------------------------------------------------------
-    // Phase 8R.1 — per-stage, per-session series (D-193)
-    // ---------------------------------------------------------------------
-
     /// <summary>
     /// A three-session run in which the two stages behave DIFFERENTLY session to
-    /// session. Every 8R.1 assertion needs stages that disagree: under 8R.0 the rows
-    /// were identical because they all printed one system-wide average, so a test
-    /// using matching stages cannot tell the two implementations apart.
+    /// session. Stages that agree would let a single system-wide average pass every
+    /// per-stage assertion, so the fixture deliberately makes them disagree.
     /// </summary>
     private static SimulationResult DifferingSeriesResult() => new()
     {

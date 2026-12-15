@@ -90,7 +90,6 @@ public class Phase8KTests
         ConfigPanelViewModel.BuildSpec(Row(family, stdDev, shape, spread), Mu, TimeUnit.Minutes)
         ?? throw new InvalidOperationException($"BuildSpec refused {family}.");
 
-    // ── 8K.1 · typed families, the notation, and the spread contract ────
 
     [Fact]
     public void StageRow_ServiceFamily_IsDistributionFamilyEnum()
@@ -220,7 +219,6 @@ public class Phase8KTests
         Assert.False(ModelNotationParser.IsGeneralModel(null));
     }
 
-    // ── 8K.2 · the six-family derivation ─────────────────────────────────
 
     [Fact]
     public void BuildSpec_Normal_UsesUserStdDev()
@@ -388,7 +386,6 @@ public class Phase8KTests
         Assert.True(row.NeedsSpread);
     }
 
-    // ── 8K.4 · defaults for new stages ───────────────────────────────────
 
     [Fact]
     public void NewStageRow_UsesCurrentDefaultServiceFamily()
@@ -449,7 +446,6 @@ public class Phase8KTests
         });
     }
 
-    // ── 8K.3 · the row as a reusable control ────────────────────────────
 
     [AvaloniaFact]
     public void UI_AdvancedToggleRevealsFamilies_AndSpreadInputMatchesTheFamily()
@@ -517,7 +513,6 @@ public class Phase8KTests
         }
     }
 
-    // ── 8K.6 · the G/G/c auto-fit answer ──────────────────────────────
 
     /// <summary>
     /// The variable-variance 3-stage fixture. Chosen over sample_3stage_clinic.csv
@@ -755,7 +750,6 @@ public class Phase8KTests
                 _ => false,
             });
 
-    // ── B-010: the configured SPREAD must reach the engine ──────────────────
     //
     // Before the fix, SimulationCoordinator rebuilt each engine spec as
     // `new DistributionSpec(family, Mean: 1/mu)`, discarding the spread, so
@@ -966,7 +960,6 @@ public class Phase8KTests
         }
     }
 
-    // ── B-011: the mean is encoded TWICE for two families, so it must be resolved ──
     //
     // Gamma stores `Scale = mean/k` and Uniform stores `Min`/`Max = mean ∓ w`. Neither
     // can be built without a mean, so a spec built from an unresolved μ comes out with

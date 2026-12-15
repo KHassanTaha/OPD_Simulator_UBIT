@@ -9,11 +9,9 @@ namespace OpdSimulator.App.Models;
 /// parameter-build time.
 /// </summary>
 /// <remarks>
-/// One axis, not two (Phase 9P, D-240): this enum is the only unit state in
-/// the app. Phase 8W's separate <c>FittingTimeUnit</c> selector was deleted
-/// because it could disagree with this one, and because it changed nothing
-/// about the run. <see cref="FittingTimeUnit"/> survives as the Data-layer
-/// type the fit reports are written in.
+/// This enum is the only unit state in the app (D-240); a second selector
+/// could disagree with it and would not change the run.
+/// <see cref="FittingTimeUnit"/> is the Data-layer type fit reports use.
 /// </remarks>
 public enum TimeUnit
 {

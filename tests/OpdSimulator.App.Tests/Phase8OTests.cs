@@ -39,7 +39,6 @@ public class Phase8OTests
     private const double SessionMinutes = 165.0;   // 08:15–11:00
     private const double HoursPerSession = 2.75;  // 165 / 60
 
-    // ── Observation window (D-172, ruling 4) ──────────────────────────────
 
     /// <summary>
     /// A file with no <c>session_date</c> column is a single session, which is
@@ -176,7 +175,6 @@ public class Phase8OTests
         }
     }
 
-    // ── Presets (rulings 3, D-174) ────────────────────────────────────────
 
     /// <summary>
     /// The presets count OPERATING days: 5 per week, 20 per month, for a clinic
@@ -243,7 +241,6 @@ public class Phase8OTests
         Assert.Null(ObservationWindowService.FromCustomHours(hours));
     }
 
-    // ── Dual λ (rulings 2, 7) ──────────────────────────────────────────────
 
     /// <summary>
     /// The two estimators are defined on different divisors, and the divergence
@@ -367,7 +364,6 @@ public class Phase8OTests
         Assert.Equal(LambdaSource.Mle, main.SelectedLambdaSource);
     }
 
-    // ── Calculations dialog (D-173) ────────────────────────────────────────
 
     /// <summary>
     /// Ruling: the dialog prints three λ lines — MLE, window, and which one the
@@ -538,7 +534,6 @@ public class Phase8OTests
         Assert.Contains("990", text, StringComparison.Ordinal);
     }
 
-    // ── Horizon (D-174, ruling 6) ─────────────────────────────────────────
 
     /// <summary>
     /// Ruling 6 fixes the order AND the default. The first option must be the
@@ -625,7 +620,6 @@ public class Phase8OTests
         Assert.Null(vm.TryBuildRunParameters());
     }
 
-    // ── Input tab surface ─────────────────────────────────────────────────
 
     /// <summary>
     /// Ruling 3/4/7: the panel must show both estimates, offer the window
@@ -696,7 +690,6 @@ public class Phase8OTests
         }
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────
 
     private static DataBindingResult AnalyzeMultidayFixture()
     {
@@ -795,7 +788,6 @@ public class Phase8OTests
         Assert.InRange(actual, expected * 0.95, expected * 1.05);
     }
 
-    // ── Session dates are a SET, not one entry per row ─────────────────────
 
     /// <summary>
     /// A six-day file with 60 rows reports SIX dates. If <c>SessionDates</c> were
@@ -836,7 +828,6 @@ public class Phase8OTests
         Assert.Equal(990.0, binding.ObservedWindow.OperatingMinutes);
     }
 
-    // ── The selected window is the window the run uses ─────────────────────
 
     /// <summary>
     /// THE defect this pair of tests exists for. Choosing "1 week" on a six-day
@@ -975,7 +966,6 @@ public class Phase8OTests
         Assert.False(tab.HasWindowLambda);
     }
 
-    // ── The radios follow the shell's choice from any direction ────────────
 
     /// <summary>
     /// Ruling 7's ownership rule has a second half. The Input tab reads the
@@ -1004,7 +994,6 @@ public class Phase8OTests
         Assert.Contains(nameof(InputTabViewModel.IsWindowSelected), changed);
     }
 
-    // ── The diagnostic duration belongs to the diagnostic mode ─────────────
 
     /// <summary>
     /// D-174's decoupling, tested from the other side. A calendar run takes its

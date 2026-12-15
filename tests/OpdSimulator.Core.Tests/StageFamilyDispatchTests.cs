@@ -32,7 +32,6 @@ public class StageFamilyDispatchTests
         .MinimumLevel.Warning()
         .CreateLogger();
 
-    // ---------- 8I.1: the StageSpec fallback ----------
 
     [Fact]
     public void StageSpec_NoDistribution_UsesExponentialDefault()
@@ -56,7 +55,6 @@ public class StageFamilyDispatchTests
         Assert.Equal(2.0, spec.EffectiveServiceDistribution.Mean);
     }
 
-    // ---------- 8I.2: the Engine honours the per-stage family ----------
 
     [Fact]
     public void Engine_SingleStage_DeterministicService_ProducesConstantTimes()
@@ -143,7 +141,6 @@ public class StageFamilyDispatchTests
         Assert.True(StdDev(result.GeneratedServiceSamplesByStage[2]) > 0.0);
     }
 
-    // ---------- 8I.2: the RNG-stream compatibility invariant ----------
 
     [Fact]
     public void Engine_ExponentialStage_StillByteIdenticalToLegacy()
@@ -197,7 +194,6 @@ public class StageFamilyDispatchTests
             Assert.Equal(Fnv1A64(result.GeneratedServiceSamplesByStage[i]), Fnv1A64(explicitResult.GeneratedServiceSamplesByStage[i]));
     }
 
-    // ---------- helpers ----------
 
     /// <summary>Population standard deviation; exactly 0 for a constant series.</summary>
     private static double StdDev(IReadOnlyList<double> values)

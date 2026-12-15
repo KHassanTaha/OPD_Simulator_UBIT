@@ -14,7 +14,7 @@ public sealed class DataSet
     /// <summary>
     /// Creates a dataset.
     /// </summary>
-    /// <param name="sourcePath">The absolute path the data was loaded from.</param>
+    /// <param name="sourcePath">The path the data was loaded from, as supplied by the caller.</param>
     /// <param name="loadedAt">When the file was loaded.</param>
     /// <param name="columns">Column headers in file order.</param>
     /// <param name="rows">Cell data, one element per data row.</param>
@@ -30,7 +30,7 @@ public sealed class DataSet
         Rows = rows;
     }
 
-    /// <summary>The absolute path the data was loaded from.</summary>
+    /// <summary>The path the data was loaded from, as supplied by the caller.</summary>
     public string SourcePath { get; }
 
     /// <summary>When the file was loaded.</summary>

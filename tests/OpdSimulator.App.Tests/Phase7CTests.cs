@@ -65,7 +65,6 @@ public class Phase7CTests
         return window;
     }
 
-    // ── Mode selector ───────────────────────────────────────────────────
 
     [Fact]
     public void ModeSelector_DefaultsToFitFromData()
@@ -186,7 +185,6 @@ public class Phase7CTests
         Assert.Equal(DataSourceMode.FitFromData, vm.SourceMode);
     }
 
-    // ── EnterManually gating (D-128) ────────────────────────────────────
 
     [Fact]
     public void ManualMode_DefaultPExit_IsPointFour()
@@ -251,7 +249,6 @@ public class Phase7CTests
         Assert.False(vm.StartIsEnabled);
     }
 
-    // ── FitFromData gating (D-128) ──────────────────────────────────────
 
     [Fact]
     public void FitMode_NoFileLoaded_StartBlocked()
@@ -274,7 +271,6 @@ public class Phase7CTests
         Assert.Equal("", vm.StartBlockedMessage);
     }
 
-    // ── Parameters produced by both paths ───────────────────────────────
 
     [Fact]
     public void ManualMode_PerStageMu_FlowsIntoParameters()

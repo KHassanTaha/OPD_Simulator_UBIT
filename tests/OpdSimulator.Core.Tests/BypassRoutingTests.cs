@@ -78,7 +78,6 @@ public class BypassRoutingTests
         bypassStageIndex: 1,
         bypassDestinationIndex: 2);
 
-    // --------------------------------------------------------------- topology
 
     /// <summary>
     /// p_bypass = 0 switches the mechanism off completely and discards the
@@ -216,7 +215,6 @@ public class BypassRoutingTests
         Assert.Equal(atArrival, topology.BypassAtArrival);
     }
 
-    // ------------------------------------------------------- effective arrival rate
 
     /// <summary>
     /// λᵢ must be the sum over every route that reaches stage i, with the bypass
@@ -286,7 +284,6 @@ public class BypassRoutingTests
         Assert.Contains("at least two stages", ex.Message, StringComparison.Ordinal);
     }
 
-    // ----------------------------------------------------------------- routing
 
     /// <summary>
     /// At p_bypass = 0.99 essentially nobody is screened, so Doctor's inflow is
@@ -349,7 +346,6 @@ public class BypassRoutingTests
             0.45, 0.75); // ≈ 1 − p_exit = 0.6, wide band for sampling noise
     }
 
-    // ------------------------------------------------------------------- trace
 
     /// <summary>
     /// The EndService row must name the stage the patient actually went to. This

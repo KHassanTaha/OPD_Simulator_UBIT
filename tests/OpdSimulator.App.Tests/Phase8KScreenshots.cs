@@ -269,7 +269,6 @@ public class Phase8KScreenshots
         }
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────────
 
     private static MainViewModel RequireMain(Window window)
         => window.DataContext as MainViewModel

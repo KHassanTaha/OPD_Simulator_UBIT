@@ -161,7 +161,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     [RelayCommand]
     private void ClearAll() => ClearAllRequested?.Invoke(this, EventArgs.Empty);
 
-    // ── Data-source mode (Phase 7C) ─────────────────────────────────────
 
     /// <summary>Label for the "fit the parameters from an uploaded data file" path.</summary>
     public const string FitFromDataLabel = "Fit from an uploaded data file";
@@ -237,7 +236,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         RecomputeBlockingState();
     }
 
-    // ── Section 1 · Data ────────────────────────────────────────────────
 
     /// <summary>Status line under the Upload button ("No file loaded" or "Loaded N rows from …").</summary>
     [ObservableProperty]
@@ -246,7 +244,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <summary>Name of the last successfully loaded file, or null.</summary>
     public string? LoadedFileName { get; private set; }
 
-    // ── Section 2 · Model ───────────────────────────────────────────────
 
     /// <summary>Selected inter-arrival distribution (label; value maps in the VM).</summary>
     [ObservableProperty]
@@ -577,7 +574,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         RaiseUnitDependents();
     }
 
-    // ── Section 3 · Parameters ──────────────────────────────────────────
 
     /// <summary>Manual arrival-rate override; blank = use the fitted value.</summary>
     public ConfigFieldViewModel ManualLambda { get; } = new();
@@ -632,7 +628,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     [ObservableProperty]
     private string _rhoSummary = "—";
 
-    // ── Section 4 · Stages (1–5) ────────────────────────────────────────
 
     /// <summary>Number-of-stages input field.</summary>
     public ConfigFieldViewModel StageCount { get; } = new();
@@ -684,7 +679,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// </remarks>
     public bool DailyCapVisible => IsSingleDay || IsMultiDay;
 
-    // ── Section 5 · Horizon ─────────────────────────────────────────────
 
     /// <summary>Run-mode radio: true for a single clinic day (default).</summary>
     [ObservableProperty]
@@ -703,7 +697,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         : IsMultiDay ? RunMode.MultiDay
         : RunMode.ClinicDay;
 
-    // ── Diagnostic-trace duration (D-174, ruling 6) ───────────────────────
 
     /// <summary>
     /// Duration labels for the diagnostic-trace run, in dropdown order, with
@@ -877,7 +870,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         RecomputeBlockingState();
     }
 
-    // ── Section 6 · Advanced ────────────────────────────────────────────
 
     /// <summary>Random seed (default 42) — deterministic runs.</summary>
     public ConfigFieldViewModel Seed { get; } = new();
@@ -886,7 +878,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     [ObservableProperty]
     private string? _traceLevel = "Detailed";
 
-    // ── Optional-section toggles (Phase 4b, D-101) ──────────────────────
 
     /// <summary>
     /// Enable switch for the optional Parameters section. When off (default),
@@ -962,7 +953,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     public bool ParametersSupplied =>
         ParametersIsOptionalEnabled || SourceMode == DataSourceMode.EnterManually;
 
-    // ── Collapsible-section expansion (Phase 8D.3) ──────────────────────
 
     /// <summary>Whether the "2 · Model" section is expanded.</summary>
     [ObservableProperty]
@@ -996,7 +986,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Copies the two default families onto every existing stage row (Phase 8K, D-150,
+    /// Copies the default service family onto every existing stage row (Phase 8K, D-150,
     /// task 8K.4) — the one and only way a default propagates to rows that already exist.
     /// </summary>
     /// <remarks>
@@ -1033,7 +1023,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         IsAdvancedSectionExpanded = true;
     }
 
-    // ── Stage-data mismatch warning (Phase 5d, D-114) ─────────────────────
 
     /// <summary>True while the loaded data's detected stage count differs from the configured stage list.</summary>
     [ObservableProperty]
@@ -1057,7 +1046,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     [RelayCommand]
     private void KeepCurrentStages() => KeepStageMismatchRequested?.Invoke(this, EventArgs.Empty);
 
-    // ── Phase 7D: Simulation-tab data status strip ───────────────────────
 
     /// <summary>One-line status of the active configuration path, shown in the Simulation tab's data strip.</summary>
     [ObservableProperty]
@@ -1104,7 +1092,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <summary>Trace level the run will use (Detailed while the Advanced section is off).</summary>
     public string EffectiveTraceLevel => AdvancedIsOptionalEnabled ? TraceLevel ?? "Detailed" : "Detailed";
 
-    // ── Footer ──────────────────────────────────────────────────────────
 
     /// <summary>
     /// True while every required field validates clean. Any inline error that
@@ -1138,10 +1125,9 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// touching the gate at all.
     /// </summary>
     /// <remarks>
-    /// Phase 9P ships it at <c>false</c> and nothing sets it yet. It is here now,
-    /// with a test that proves the reason works, because the alternative is a
-    /// phase that edits another phase's gate — the exact coupling this hook
-    /// removes.
+    /// Phase 9P ships it at <c>false</c>; Phase 9C's
+    /// <c>MainViewModel.StartAutoFitPass</c> raises it around the load pass. The
+    /// hook keeps the gate edit out of the fitting phase.
     /// </remarks>
     [ObservableProperty]
     private bool _isAutoFitting;
@@ -1440,9 +1426,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// Raised when any stage row's <see cref="StageRow.ServiceFamily"/> changes
     /// (Phase 8L). The Input tab's per-stage chi-square is computed against each
     /// stage's own family, so it has to be re-derived when that changes — and
-    /// nothing else in this class re-raises a panel-level notification for a row
-    /// edit. Before 8L the tab listened to a single global dropdown that no longer
-    /// affected anything, so it never refreshed on the edit that actually mattered.
+    /// nothing else in this class re-raises a panel-level notification for a row edit.
     /// </summary>
     public event EventHandler? StageServiceFamiliesChanged;
 

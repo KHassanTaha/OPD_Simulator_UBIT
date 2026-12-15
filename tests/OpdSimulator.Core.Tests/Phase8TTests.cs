@@ -43,7 +43,6 @@ public sealed class Phase8TTests
             new StageSpec("Doctor", serverCount: 3, serviceRate: 0.8),
         }, exitStageIndex: 1, exitProbability: 0.3);
 
-    // ---- Session enumeration (the calendar's half) ----------------------
 
     [Fact]
     public void EnumerateSessions_FourFromSaturday_SkipsSunday()
@@ -129,7 +128,6 @@ public sealed class Phase8TTests
         Assert.Throws<ArgumentOutOfRangeException>(() => calendar.EnumerateSessions(-3));
     }
 
-    // ---- The engine half -------------------------------------------------
 
     [Fact]
     public void Run_FourSessionsFromSaturday_StopsAtTheEndOfWednesdayAndReportsFourSessions()

@@ -132,16 +132,10 @@ public class Phase8LTests
     [Fact]
     public void InputAnalysisService_FitAll_UsesEachStagesOwnFamily()
     {
-        // WHY: this is the requirement the whole phase exists for. Before it, the
-        // Input tab tested every stage's samples against ONE family, so a user who
-        // configured Screening as Normal and Doctor as Lognormal saw two verdicts
-        // for a model the run never used. Three distinct families is the smallest
-        // number that proves the mapping is per stage: with two, a bug that
-        // applied the first stage's family to all the rest would pass.
-        //
-        // The sample VALUES are deliberately arbitrary — this asserts which fitter
-        // was requested per stage, not whether the fit is a good one. Chi-square
-        // verdicts for a poor sample are covered by the 6c.3 gate tests.
+        // WHY: three distinct families is the smallest number that proves the fit is
+        // mapped per stage: with two, a bug that applied the first stage's family to
+        // all the rest would pass. The sample VALUES are deliberately arbitrary — this
+        // asserts which fitter was requested per stage, not whether the fit is good.
         var families = new[]
         {
             new StageServiceFamily("Reception", DistributionFamily.Exponential),

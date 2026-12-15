@@ -292,7 +292,6 @@ public class EngineTests
         Assert.True(diff >= 0.10, $"lowest-ID assignment must produce a palpable imbalance (|util0 − util1| = {diff:F4})");
     }
 
-    // ---- Calendar-aware runs (M3 C) --------------------------------------
 
     private static NetworkTopology ClinicNetwork()
         // λ0 = 0.5/min; Reception ρ = 0.5/1.5 = 0.33, Screening ρ = 0.5/2 = 0.25,
