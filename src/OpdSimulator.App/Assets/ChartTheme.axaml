@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+        CHARTTHEME.AXAML — chart-palette aliases (D-086). Every key aliases an
+        existing Theme.axaml key via StaticResource; hex literals appear ONLY
+        in Theme.axaml (AGENTS §16.3). Charts consume these semantic keys so
+        restyling the app restyles the charts in exactly one place.
+    -->
+
+    <StaticResource x:Key="ColorChartSeriesPrimary" ResourceKey="ColorBrandGreen"/>
+    <StaticResource x:Key="ColorChartSeriesAccent" ResourceKey="ColorAccentInfo"/>
+    <StaticResource x:Key="ColorChartError" ResourceKey="ColorError"/>
+    <StaticResource x:Key="ColorChartGrid" ResourceKey="ColorBorderDefault"/>
+    <StaticResource x:Key="ColorChartAxisText" ResourceKey="ColorTextSecondary"/>
+
+</ResourceDictionary>

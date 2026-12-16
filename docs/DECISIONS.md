@@ -1126,3 +1126,74 @@ impact (positive and negative), alternatives considered.
   files for trivial negation); (b) bind `IsVisible` with a data-trigger
   Style — rejected (Avalonia style triggers over a dynamic container are
   fiddly and hard to eyeball; a VM predicate is simpler).
+
+## D-086 Chart palette theme layer + reduced-motion
+
+- **Date:** 2026-09-14
+- **Decision:** Add an `Assets/ChartTheme.axaml` resource dictionary holding
+  the chart-palette aliases (`ColorChartSeriesPrimary`, `ColorChartSeriesAccent`,
+  `ColorChartError`, `ColorChartGrid`, `ColorChartAxisText`), each pointing
+  back to an existing Theme.axaml key via `StaticResource` — hex literals live
+  only in Theme.axaml (AGENTS §16.3). Extend the D-084 fallback resolver so
+  `ChartsPanelViewModel.ForResources()` resolves chart aliases → theme keys →
+  baked literals. Disable LiveCharts2's default series animations when the OS
+  prefers reduced motion (AGENTS §16.4), via a shared `ChartWidgetBase`
+  series-building helper.
+- **Rationale:** Charts are part of the app surface, so their colours must
+  come from the single theme source, not from SKColor literals in C#. The
+  alias indirection keeps hex in one file while letting chart code consume
+  semantic keys. Reduced-motion (AGENTS §16.4 + FR-UI-21 accessibility deck)
+  requires disabling the library's default 150/800 ms animations; the toggle
+  is conditional on `PlatformInfo`'s preference so default (animated) behaviour
+  is preserved for users who want it.
+- **Implementation details:** `ChartTheme.axaml` merged in App.axaml after
+  Theme.axaml. `ChartWidgetBase` (abstract) owns Title/Series/axes/legend
+  surface and a static `ConfigureSeries` helper that applies
+  `AnimationsSpeed = TimeSpan.Zero` when reduced motion is on. Also
+  establishes the per-series paint (stroke/fill) consistency across the
+  categorical/line builders.
+- **Impact:** (+) single source of chart colours; (+) accessibility
+  contract honoured; (−) one more resource dictionary to merge; (−) the
+  reduced-motion flag is read at construction time (OK: charts are built
+  once per run).
+- **Alternatives considered:** (a) leave SKColor literals in the VM — rejected
+  (§16.3); (b) always disable animations — rejected (would remove the time
+  budget for users who want it).
+
+## D-087 Token estimator in Core + per-arrival engine hook
+
+- **Date:** 2026-09-14
+- **Decision:** Put a pure `TokenEstimator` in Core:
+  `EstimatedWait = Σᵢ wᵢ × (Lqᵢ / (cᵢ × μᵢ))` where Lqᵢ is the stage's current
+  queue length, wᵢ = 1 for every stage up to and including the exit stage, and
+  wᵢ = (1 − p_exit) for every stage after it (the expected fraction of patients
+  who actually reach it). For the clinic flow (exit at Screening, index 1):
+  w₀ = 1, w₁ = 1, w₂ = 1 − p_exit. Additionally record a `ClinicToken` with a
+  sequential number, arrival clock time and the estimator's wait for every
+  admitted arrival, exposed on `SimulationResult.Tokens` and driven by a pure
+  `TokenGenerator` (next number / reset) unit-testable without UI.
+- **Rationale:** FR-TOKEN-2 requires "estimated waiting time based on current
+  queue state" per arrival. The formula is Little's-Law-inspired per-stage
+  backlog scaled by the routing weight: a doctor wait matters only for the
+  1 − p_exit fraction that reaches the doctor. The engine already samples
+  queue length at every event, so "current queue state" is exact, not
+  averaged. Pure Core placement makes both the estimator and the generator
+  unit-testable with zero UI (AGENTS §4, §9 tests verify intent).
+- **Implementation details:** `Core/Tokens/ClinicToken.cs` (record Number +
+  ClockMinutes + EstimatedWaitMinutes), `Core/Tokens/TokenEstimator.cs`
+  (`EstimateWaitMinutes(weights, queueLengths, serverCounts, serviceRates)`
+  guards c·μ = 0 → that stage contributes 0), `Core/Tokens/TokenGenerator.cs`
+  (Next()/Reset, Number starts at 1). Engine: token computed at the start of
+  the admitted-arrival branch in `HandleArrival`, appended to a per-run list
+  handed into `SimulationResult.Tokens`. GUI: `TokenGeneratorViewModel` wraps
+  the generator + estimator against last-run metrics, and the ResultsPanel
+  novels token widget shows Number, estimate, and a ticket style flourish
+  (FR-TOKEN-3).
+- **Impact:** (+) FR-TOKEN-1/2/3 meetable end-to-end; (+) estimator/generator
+  trivially testable; (−) one more metric on the arrival hot path (guard: only
+  computed when the run issues tokens; no RNG or FEL change so the M1 golden
+  numbers are untouched).
+- **Alternatives considered:** (a) estimate from post-run averages only — less
+  "current state"; (b) schedule a token record as an FEL event — heavier than
+  needed (a plain list is enough); (c) compute in the UI — failed the
+  UI-agnostic Core rule.

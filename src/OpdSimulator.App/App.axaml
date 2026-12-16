@@ -66,6 +66,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="avares://OpdSimulator.App/Assets/Theme.axaml"/>
+                <ResourceInclude Source="avares://OpdSimulator.App/Assets/ChartTheme.axaml"/>
                 <ResourceInclude Source="avares://OpdSimulator.App/Controls/ControlStyles.axaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

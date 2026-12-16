@@ -14,40 +14,24 @@ using SkiaSharp;
 /// <see cref="ChartsData"/> records so the conversion (histogram bins to
 /// column series, fitted density to a line overlay) is a plain projection.
 /// </summary>
-public sealed class ChartViewModel : ViewModelBase
+public sealed class ChartViewModel : ChartWidgetBase
 {
     private ChartViewModel(bool hasData, string title, IEnumerable<ISeries> series, IEnumerable<Axis> xAxes, IEnumerable<Axis> yAxes)
+        : base(hasData, title, series, xAxes, yAxes)
     {
-        HasData = hasData;
-        Title = title;
-        Series = new ObservableCollection<ISeries>(series);
-        XAxes = new ObservableCollection<Axis>(xAxes);
-        YAxes = new ObservableCollection<Axis>(yAxes);
     }
 
-    /// <summary>Gets whether the chart has anything to draw.</summary>
-    public bool HasData { get; }
-
-    /// <summary>Gets the inverse of <see cref="HasData"/>, for the empty placeholder. Stable — never changes after construction.</summary>
-    public bool ShowEmpty => !HasData;
-
-    /// <summary>Gets the chart title shown above the plot.</summary>
-    public string Title { get; }
-
-    /// <summary>Gets the drawable series (columns and/or lines).</summary>
-    public ObservableCollection<ISeries> Series { get; }
-
-    /// <summary>Gets the X axis (category labels or a time axis).</summary>
-    public ObservableCollection<Axis> XAxes { get; }
-
-    /// <summary>Gets the Y axis.</summary>
-    public ObservableCollection<Axis> YAxes { get; }
-
     /// <summary>
-    /// Builds a categorical chart: one column series per source series, plus a
-    /// line overlay when a fitted (continuous) series is present.
+    /// Builds a categorical chart: one column series per source series, plus
+    /// line overlays for continuous reference series ("Fitted distribution",
+    /// "Stage average"). Per-bar imbalance highlighting (FR-STAT-7) paints the
+    /// flagged bars with the error colour.
     /// </summary>
-    public static ChartViewModel FromCategorical(CategoricalChartData data, SKColor primary, SKColor accent)
+    /// <param name="data">Pure chart data.</param>
+    /// <param name="primary">Primary (observed) colour.</param>
+    /// <param name="accent">Accent (expected/fitted) colour.</param>
+    /// <param name="error">Error colour for imbalanced bars.</param>
+    public static ChartViewModel FromCategorical(CategoricalChartData data, SKColor primary, SKColor accent, SKColor error)
     {
         if (data.Series.Count == 0)
         {
@@ -57,29 +41,52 @@ public sealed class ChartViewModel : ViewModelBase
         var series = new List<ISeries>();
         foreach (var s in data.Series)
         {
+            if (s.Name == "Fitted distribution" || s.Name == "Stage average")
+            {
+                var line = new LineSeries<double>
+                {
+                    Name = s.Name,
+                    Values = s.Values,
+                    Stroke = new SolidColorPaint(accent, 2),
+                    Fill = null,
+                    GeometrySize = 0,
+                    LineSmoothness = 0,
+                };
+                ConfigureSeries(line);
+                series.Add(line);
+                continue;
+            }
+
             var column = new ColumnSeries<double>
             {
                 Name = s.Name,
                 Values = s.Values,
-                Fill = new SolidColorPaint(s.Name == "Expected" || s.Name == "Fitted distribution" ? accent : primary),
+                Fill = new SolidColorPaint(s.Name == "Expected" ? accent : primary),
                 MaxBarWidth = 22,
             };
-            series.Add(column);
-        }
+            ConfigureSeries(column);
 
-        // A fitted distribution is drawn as a line over the observed columns.
-        if (data.Series.Any(s => s.Name == "Fitted distribution"))
-        {
-            var fitted = data.Series.First(s => s.Name == "Fitted distribution");
-            series.Add(new LineSeries<double>
+            // FR-STAT-7: a stage whose servers differ by more than 0.15 is
+            // imbalanced — paint its bars in the error colour so the chart is
+            // honest at a glance (the metrics table carries the numbers).
+            if (data.Imbalanced is { } imbalanced && imbalanced.Length == s.Values.Count)
             {
-                Name = fitted.Name,
-                Values = fitted.Values,
-                Stroke = new SolidColorPaint(accent, 2),
-                Fill = null,
-                GeometrySize = 0,
-                LineSmoothness = 0,
-            });
+                column.WhenPointMeasured = point =>
+                {
+                    if (point.Visual is null || point.Index >= imbalanced.Length)
+                    {
+                        return;
+                    }
+
+                    if (imbalanced[point.Index])
+                    {
+                        point.Visual.Fill = new SolidColorPaint(error);
+                        point.Visual.Stroke = new SolidColorPaint(error, 2);
+                    }
+                };
+            }
+
+            series.Add(column);
         }
 
         return new ChartViewModel(
@@ -107,6 +114,7 @@ public sealed class ChartViewModel : ViewModelBase
             GeometrySize = 0,
             LineSmoothness = 0,
         };
+        ConfigureSeries(line);
 
         return new ChartViewModel(
             true,
@@ -128,6 +136,8 @@ public sealed class ChartViewModel : ViewModelBase
 public sealed class ChartsPanelViewModel : ViewModelBase
 {
     private readonly SKColor _primary;
+    private readonly SKColor _accent;
+    private readonly SKColor _error;
 
     /// <summary>Gets the charts presented on the "Input analysis" tab.</summary>
     public ObservableCollection<ChartViewModel> InputCharts { get; } = new();
@@ -142,20 +152,26 @@ public sealed class ChartsPanelViewModel : ViewModelBase
     public bool ShowEmpty => !HasCharts;
 
     /// <summary>Creates the panel with the theme-derived chart colours.</summary>
-    public ChartsPanelViewModel(SKColor primary, SKColor accent)
+    public ChartsPanelViewModel(SKColor primary, SKColor accent, SKColor error)
     {
         _primary = primary;
         _accent = accent;
+        _error = error;
     }
 
     /// <summary>
-    /// Creates the panel with the palette colours resolved from Theme.axaml
-    /// (the single source of colours per AGENTS §16.3), falling back to the
-    /// palette values when running outside an initialised application (tests).
+    /// Creates the panel with the palette colours resolved from ChartTheme.axaml
+    /// (aliases → Theme.axaml, the single source per AGENTS §16.3, D-086),
+    /// falling back to the baked palette values when running outside an
+    /// initialised application (tests).
     /// </summary>
     public static ChartsPanelViewModel ForResources()
-        => new(ResolveColor("ColorBrandGreen", new SKColor(0x1B, 0x7A, 0x4C)),
-            ResolveColor("ColorAccentInfo", new SKColor(0x0B, 0x72, 0x85)));
+        => new(ResolveColor("ColorChartSeriesPrimary",
+                ResolveColor("ColorBrandGreen", new SKColor(0x1B, 0x7A, 0x4C))),
+            ResolveColor("ColorChartSeriesAccent",
+                ResolveColor("ColorAccentInfo", new SKColor(0x0B, 0x72, 0x85))),
+            ResolveColor("ColorChartError",
+                ResolveColor("ColorError", new SKColor(0xB3, 0x26, 0x1E))));
 
     private static SKColor ResolveColor(string key, SKColor fallback)
     {
@@ -167,8 +183,6 @@ public sealed class ChartsPanelViewModel : ViewModelBase
         return fallback;
     }
 
-    private readonly SKColor _accent;
-
     /// <summary>Rebuilds every chart from the last run's data.</summary>
     public void SetCharts(ChartsData? data)
     {
@@ -177,13 +191,13 @@ public sealed class ChartsPanelViewModel : ViewModelBase
 
         if (data is not null)
         {
-            InputCharts.Add(ChartViewModel.FromCategorical(data.InterArrivalHistogram, _primary, _accent));
+            InputCharts.Add(ChartViewModel.FromCategorical(data.InterArrivalHistogram, _primary, _accent, _error));
             foreach (var service in data.ServiceHistograms)
             {
-                InputCharts.Add(ChartViewModel.FromCategorical(service, _primary, _accent));
+                InputCharts.Add(ChartViewModel.FromCategorical(service, _primary, _accent, _error));
             }
-            InputCharts.Add(ChartViewModel.FromCategorical(data.ChiSquare, _primary, _accent));
-            InputCharts.Add(ChartViewModel.FromCategorical(data.Utilisation, _primary, _accent));
+            InputCharts.Add(ChartViewModel.FromCategorical(data.ChiSquare, _primary, _accent, _error));
+            InputCharts.Add(ChartViewModel.FromCategorical(data.Utilisation, _primary, _accent, _error));
 
             foreach (var line in data.QueueOverTime)
             {
@@ -191,7 +205,7 @@ public sealed class ChartsPanelViewModel : ViewModelBase
             }
             foreach (var waiting in data.WaitingHistograms)
             {
-                RunCharts.Add(ChartViewModel.FromCategorical(waiting, _primary, _accent));
+                RunCharts.Add(ChartViewModel.FromCategorical(waiting, _primary, _accent, _error));
             }
         }
 

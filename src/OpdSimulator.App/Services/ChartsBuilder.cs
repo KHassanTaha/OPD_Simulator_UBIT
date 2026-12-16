@@ -3,12 +3,22 @@ namespace OpdSimulator.App.Services;
 using System.Globalization;
 using OpdSimulator.App.Models;
 using OpdSimulator.Core.Engine;
+using OpdSimulator.Data.Fitting;
 
 /// <summary>One named series of a categorical/column chart.</summary>
 public sealed record ChartSeries(string Name, IReadOnlyList<double> Values);
 
-/// <summary>A column/bar chart with category labels and one or more series.</summary>
-public sealed record CategoricalChartData(string Title, IReadOnlyList<string> Categories, IReadOnlyList<ChartSeries> Series);
+/// <summary>
+/// A column/bar chart with category labels and one or more series.
+/// <see cref="Imbalanced"/> optionally flags per-category bars that belong to
+/// an imbalanced stage (FR-STAT-7: max − min server utilisation &gt; 0.15) so
+/// the projection can paint them in the error colour.
+/// </summary>
+public sealed record CategoricalChartData(
+    string Title,
+    IReadOnlyList<string> Categories,
+    IReadOnlyList<ChartSeries> Series,
+    IReadOnlyList<bool>? Imbalanced = null);
 
 /// <summary>A line chart (X/Y pairs, e.g. queue length over time).</summary>
 public sealed record LineChartData(string Title, IReadOnlyList<double> X, IReadOnlyList<double> Y, string SeriesName);
