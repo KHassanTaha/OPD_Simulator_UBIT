@@ -1,9 +1,11 @@
 using System;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 
 namespace OpdSimulator.App.Controls;
 
@@ -66,6 +68,66 @@ public partial class ThemedDialog : Window
 
         return dialog.Result;
     }
+
+    /// <summary>
+    /// Shows a themed modal prompt with a single-line text box in the body
+    /// (preset save/rename/duplicate, FR-UI-19). Returns the chosen result and
+    /// the text the user entered; the caller trims/sanitises it.
+    /// </summary>
+    public static async Task<(ThemedDialogResult Result, string Text)> ShowPromptAsync(
+        Window? owner,
+        string title,
+        string message,
+        string initialText = "",
+        string primary = "Save",
+        string secondary = "Cancel")
+    {
+        var dialog = new ThemedDialog
+        {
+            Title = title,
+            Message = message,
+        };
+        dialog.PrimaryButton.Content = primary;
+        dialog.SecondaryButton.Content = secondary;
+
+        var box = new TextBox
+        {
+            Text = initialText,
+            Watermark = "e.g., Demo-3stage",
+            MinWidth = 280,
+            TabIndex = 0,
+        };
+        const string tooltip = "Enter a unique preset name; characters that are not allowed in file names are removed.";
+        AutomationProperties.SetName(box, "Preset name");
+        AutomationProperties.SetHelpText(box, tooltip);
+        ToolTip.SetTip(box, tooltip);
+
+        var body = new StackPanel
+        {
+            Spacing = 6,
+            Children =
+            {
+                new TextBlock { Text = "Preset name" },
+                box,
+            },
+        };
+        dialog.PromptBox = box;
+        dialog.Body = body;
+
+        if (owner is not null)
+        {
+            await dialog.ShowDialog(owner);
+        }
+        else
+        {
+            dialog.Show();
+        }
+
+        return (dialog.Result, box.Text ?? string.Empty);
+    }
+
+    /// <summary>The prompt text box, when this dialog was opened by <see cref="ShowPromptAsync"/>.</summary>
+    public TextBox? PromptBox { get; private set; }
 
     /// <summary>
     /// Optional rich body shown under the message (Phase 8M, D-164). No current
@@ -134,6 +196,12 @@ public partial class ThemedDialog : Window
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+        if (PromptBox is not null)
+        {
+            PromptBox.Focus();
+            PromptBox.SelectAll();
+            return;
+        }
         PrimaryButton.Focus();
     }
 

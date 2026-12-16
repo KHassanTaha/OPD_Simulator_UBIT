@@ -27,6 +27,33 @@
             <Border Padding="{DynamicResource ThicknessWindowPadding}">
             <StackPanel Spacing="{DynamicResource SpaceM}">
 
+                <!-- Phase 6 / FR-UI-19: saved presets. The dropdown starts at
+                     "(none)" on every launch (FR-UI-21 — no auto-restore). -->
+                <StackPanel Spacing="{DynamicResource SpaceXs}">
+                    <controls:DropdownField Label="Preset"
+                                            Placeholder="(none)"
+                                            Tooltip="Load a saved configuration preset"
+                                            Items="{Binding PresetNames}"
+                                            SelectedItem="{Binding SelectedPresetName, Mode=TwoWay}"
+                                            HelpAnchor="presets"/>
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="{DynamicResource SpaceXs}">
+                        <Button Content="Save preset…"
+                                Click="OnSavePresetClick"
+                                Classes="GhostButton"
+                                ToolTip.Tip="Save the current configuration under a name"/>
+                        <Button Content="Manage presets…"
+                                Click="OnManagePresetsClick"
+                                Classes="GhostButton"
+                                ToolTip.Tip="Load, rename, duplicate, delete, import or export presets"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding PresetStatusMessage}"
+                               IsVisible="{Binding HasPresetStatus}"
+                               Classes="Caption"
+                               Classes.error="{Binding PresetStatusIsError}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+
                 <!-- Phase 7C: top-level data-source selector. Fit the
                      distributions from an uploaded file, or enter the rates
                      by hand; exactly one path is active (D-128). -->

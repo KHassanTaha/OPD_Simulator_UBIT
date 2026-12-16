@@ -92,7 +92,18 @@ public partial class ConfigPanelViewModel : ObservableObject
         new[] { "Minimal", "Standard", "Detailed", "Debug" };
 
     public ConfigPanelViewModel()
+        : this(presetStore: null)
     {
+    }
+
+    /// <summary>
+    /// Creates the panel with an explicit preset store (tests use a temp
+    /// directory so they never read or write the user's real presets).
+    /// </summary>
+    /// <param name="presetStore">Store to use, or null for the default ApplicationData store.</param>
+    public ConfigPanelViewModel(PresetStore? presetStore)
+    {
+        PresetStore = presetStore ?? new PresetStore();
         StageCount.Value = DefaultStages.ToString();
         ManualLambda.ValueChanged += (_, _) => RecomputeRho();
         ManualMuPerStage.ValueChanged += (_, _) =>
@@ -132,6 +143,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         // Phase 9C.6: the effective-value sentence exists from launch, not only
         // after the first file — a fresh user still deserves to know the default.
         RecomputeRoutingWarnings();
+        RefreshPresetNames();
     }
 
     private const int DefaultStages = 3;
@@ -243,6 +255,13 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     /// <summary>Name of the last successfully loaded file, or null.</summary>
     public string? LoadedFileName { get; private set; }
+
+    /// <summary>
+    /// Full path of the last successfully loaded data file, or null. Presets
+    /// store this so a saved configuration can re-open its data (FR-UI-19);
+    /// <see cref="LoadedFileName"/> stays the display name.
+    /// </summary>
+    public string? LoadedFilePath { get; private set; }
 
 
     /// <summary>Selected inter-arrival distribution (label; value maps in the VM).</summary>
@@ -1088,6 +1107,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     {
         Binding = null;
         LoadedFileName = null;
+        LoadedFilePath = null;
         DataStatus = "No file loaded";
         IsStageMismatchWarningVisible = false;
         StageMismatchMessage = "";
@@ -1462,6 +1482,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     {
         Binding = DataAnalyzer.Analyze(filePath);
         LoadedFileName = Path.GetFileName(filePath);
+        LoadedFilePath = filePath;
         if (Binding.IsUsable)
         {
             DataStatus = $"Loaded {Binding.DataSet!.RowCount} rows from {LoadedFileName}";
@@ -1470,6 +1491,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         {
             Log.Warning("Data file could not be used: {Path}", filePath);
             LoadedFileName = null;
+            LoadedFilePath = null;
             DataStatus = $"Could not load file: {Path.GetFileName(filePath)}";
         }
         else
@@ -1729,6 +1751,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     {
         DataStatus = "No file loaded";
         LoadedFileName = null;
+        LoadedFilePath = null;
         Binding = null;
         // Reset the source mode first: while EnterManually is active the
         // Parameters toggle is locked on, so it must be cleared from fit mode.

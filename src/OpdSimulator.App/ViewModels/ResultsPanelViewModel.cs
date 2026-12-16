@@ -1294,6 +1294,25 @@ public partial class ResultsPanelViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Restores results-widget visibility from a preset (FR-UI-19). The trace
+    /// stays visible (FR-UI-35); unknown keys are ignored, and the resulting
+    /// visibility is persisted through the normal widget preference path.
+    /// </summary>
+    /// <param name="keys">Widget keys saved in the preset's <c>view.visibleWidgets</c>.</param>
+    public void ApplyVisibleWidgets(IEnumerable<string> keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        var visible = keys.ToHashSet(StringComparer.Ordinal);
+        ShowMetrics = visible.Contains("metrics");
+        ShowChiSquare = visible.Contains("chiSquare");
+        ShowUtilisation = visible.Contains("utilisation");
+        ShowQueueLength = visible.Contains("queueLength");
+        ShowWaitHistogram = visible.Contains("waitHistogram");
+        ShowSimulationVerification = visible.Contains("simulationVerification");
+        ShowAnalyticalValidation = visible.Contains("analyticalValidation");
+    }
+
     /// <summary>Raised so the parent can persist widget visibility when it changes (FR-UI-14).</summary>
     public event EventHandler? WidgetVisibilityChanged;
 

@@ -64,7 +64,7 @@
                             BorderBrush="{DynamicResource BrushBorderDefault}"
                             BorderThickness="1"
                             Padding="{DynamicResource ThicknessWindowPadding}">
-                        <views:ConfigPanel DataContext="{Binding Config}"/>
+                        <views:ConfigPanel x:Name="ConfigView" DataContext="{Binding Config}"/>
                     </Border>
                     <GridSplitter Grid.Column="1"
                                   Width="6"

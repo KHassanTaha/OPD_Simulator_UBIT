@@ -44,6 +44,9 @@
         <Setter Property="Foreground" Value="{DynamicResource BrushTextMuted}"/>
         <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}"/>
     </Style>
+    <Style Selector="TextBlock.Caption.error">
+        <Setter Property="Foreground" Value="{DynamicResource BrushError}"/>
+    </Style>
 
     <!-- Event trace table (FR-UI-39): one shared header/cell treatment so the
          header and the virtualised rows stay visually aligned. -->

@@ -53,7 +53,7 @@ Last updated: 2026-12-15
   - FR-UI-14 **DONE** — `MainViewModel` loads persisted widget preferences; default seed all-on (D-108); stale `ui.json` deleted (owner-approved one-time reset); paths documented in DEV_LAUNCH §9.1.
 - [x] **Phase 5c.4 — Clear All returns to fresh-launch state** — 2026-09-16, 05:36 (commit `fix: Clear All returns the app to fresh-launch state (Phase 5c.4)`; D-111; base line **239 green** — App 61): confirming the themed dialog now runs `MainViewModel.ResetAll()` = `Config.ResetToDefaults()` (unloads the file, clears fitted parameters) + new `ResultsPanelViewModel.Reset()` (welcome card back, `HasRun=false`, `RunError=null`, `TraceText=""`, metrics/chi-square/preview cleared, then re-applies persisted widget visibility — content resets, visibility preferences survive per FR-UI-21). Tooltip updated. Tests: `ClearAll_ResetsResultsPanel_ToWelcomeState`, `ClearAll_UnloadsUploadedFile`, `ClearAll_KeepsPinnedFooterVisible`.
 - [x] **Phase 5d — config panel refinements** — 2026-09-16 (5d.1 μ moves out of Stages — topology-only rows + read-only μ-source label ("from data"/"manual"/"no source"), single manual entry point in Parameters, run refused with a banner naming the stage — D-112; 5d.2 significance-level α selector in Model, default 0.05, strict (0,1) validation blocking Start, α threads into every chi-square verdict + dynamic results caption — D-113; 5d.3 stage-count mismatch amber warning (theme tokens, D-115) with Sync-stages-from-data / Keep-current-stages — D-114 incl. the 5d.1-vs-5d.3 message-conflict reconciliation; 5d.4 ErrorBanner `Severity`). Gate: Release build 0/0; **256 green** (Core 85 / Data 58 / Cli 35 / App 78, +17 new Phase5dConfigTests incl. 2-stage temp-CSV fixture); real launch 15 s alive, crash log unchanged; evidence `logs/screenshots/phase-5d-config.png` (amber warning + α field) + `phase-5d-cleared.png` (default no-source labels); docs synced (DECISIONS D-112..D-115, DEV_LAUNCH §6 + changelog, USER_MANUAL, CONTEXT D-100→D-112). Awaiting owner review/merge per §11.5.
-- [ ] Phase 6 — Help tab (Markdig) + preset system (schemaVersion JSON, shipped Demo-3stage, no auto-restore) — DEFFERED until 6C merges
+- [x] **Phase 6 — Help tab (in-program guide) + preset system (schemaVersion JSON, no auto-restore)** — 2026-12-17 (branch `feat/phase-6-guide-presets`): 6A guide rebuilt with the in-repo `GuideMarkdown` parser rather than Markdig (D-266; FR-UI-18 `[x]`); 6B preset store/mapping/controls/manager rebuilt in the current shell (D-267; FR-UI-19 `[x]`). **No seeded Demo-3stage preset** — not in PRD FR-UI-19/21, and startup stays `(none)` per FR-UI-21; the old "shipped Demo-3stage" wording is retired (D-267). Evidence: `logs/screenshots/phase-6-guide.png`, `logs/screenshots/phase-6-presets.png` (unreviewed, B-012); both manuals updated; headless walkthrough recorded in `PROGRESS.md` §18 table. Awaiting owner frame review and branch merge.
 - [x] **Phase 6C — Input Analysis tab + chart suite** (branch `feat/milestone-6c-input-analysis-charts`, owner "go" 2026-09-16; all sub-phases 6c.1–6c.6 `[x]` below — the tab it built was later merged into the single "Input" tab in Phase 7D). Replaces the Input Analysis placeholder + former "M5 charts" rows: P1 input charts (histogram + fitted PDF, chi-square O/E, per-server utilisation FLAG) and P2 output charts (queue-length over time, waiting-time histogram) — FR-UI-4, FR-STAT-8, NFR-6. **Charts never touch Core**: pre-flight confirmed `StageMetrics.WaitingTimeSamples` + `QueueLengthSeries` already exist (c4fe7ee) — the 6c.5 "minimal Core addition" step is permanently dropped per owner instruction. Gated: STOP + owner "go" at every 6c.x boundary; each sub-phase commits + pushes its own conventional message.
   - [x] 6c.1 — Chart infrastructure + Input Analysis scaffold (DONE 2026-09-16, committed on `feat/milestone-6c-input-analysis-charts`): pinned LiveChartsCore.SkiaSharpView.Avalonia 2.0.5 (D-116); `ColorChartSeries3/4` tokens in Theme.axaml (violet #6B2FBA ≈7.7:1 / vermillion #E54600 ≈4.0:1 vs white panel, WCAG 3:1 — D-117, hex never inline); `Assets/ChartTheme.axaml` (4 series brushes + axis/grid/tooltip token brushes); `Controls/ChartCard.axaml` (Title/Caption/EmptyStateText/ChartContent/ShowEmptyState); `ViewModels/InputAnalysisViewModel.cs` (`IsEmpty` → "Load a data file to see fit analysis."); `Views/InputAnalysisView.axaml`; wired into MainWindow tab (PlaceholderContent removed); 4 tests + screenshot-evidence test. GATE passed: build 0/0, **261 green** (256 baseline + 5), real launch 18 s alive, `logs/screenshots/phase-6c1-empty.png`. Test-lesson (D-117): assert named container parts — `IsVisible` is local, hidden ContentPresenter prunes content.
   - [x] 6c.2 — Histogram + fitted PDF overlay, Inter-arrival + per-stage service, bins reused verbatim from ChiSquareResult.BinEdges/Observed, PDF = Density(midpoint)×binWidth×N (D-118); cards in run-fit order with family/χ² caption; `ConfigPanelViewModel.DataBindingChanged` + MainViewModel wiring on upload/reset/distribution/α with generation guard, backgrounds prep on Task.Run, builds controls on UI thread (D-119, G5); `logs/screenshots/phase-6c2-histograms.png` (57 KB). (DONE 2026-09-16 — GATE passed: build 0/0, suite 272 green = Core 85 / Data 58 / Cli 35 / App 94 (+11), real launch 18 s alive "Main window created.", crash logs unchanged)
@@ -220,10 +220,10 @@ Last updated: 2026-12-15
 - [x] Presets dropdown default state = `(none)` — 2026-09-14
 - [x] Welcome card visible on launch, dismissed only on "Start Calculation" — 2026-09-14
 - [x] No `_lastSession.json` auto-restore — 2026-09-14 (nothing reads/writes it; FR-UI-21 honoured by construction)
-- [ ] Test: fresh launch → empty fields, welcome card, no preset
-- [ ] Test: launch after prior session → same as fresh
-- [ ] Test: load preset → fields populate, dropdown shows name
-- [ ] Test: load preset with missing data file → fields populate, data field shows inline error
+- [x] Test: fresh launch → empty fields, welcome card, no preset — 2026-12-17 (`Phase6PresetsTests.Startup_ShowsNone_EvenWhenPresetsExistOnDisk`, `Phase5RunFlowTests.WelcomeCard_VisibleInitially_ReplacedByFirstRunAttempt`)
+- [x] Test: launch after prior session → same as fresh — 2026-12-17 (`Phase6PresetsTests.Startup_IgnoresALegacyLastSessionFile`, `Startup_ShowsNone_EvenWhenPresetsExistOnDisk`)
+- [x] Test: load preset → fields populate, dropdown shows name — 2026-12-17 (`Phase6PresetsTests.SelectingAPreset_LoadsItsConfiguration`, `PresetStoreTests.Mapping_*`)
+- [x] Test: load preset with missing data file → fields populate, data field shows inline error — 2026-12-17 (`Phase6PresetsTests.LoadPreset_MissingDataFile_KeepsTheConfigAndShowsTheInlineMessage`)
 
 ### In-Program Guide (FR-UI-18, AGENTS §17.1) — REBUILT
 > Delivered 2026-09-14, deleted by the GUI rebuild (`2a7bd0b`, 2026-09-15), rebuilt 2026-12-17 (D-265, D-266).
@@ -234,32 +234,32 @@ Last updated: 2026-12-15
 - [x] Contextual "?" icons open the mapped section — 2026-12-17 (`InfoIcon.HelpRequested`, `ConfigPanel` handler, `GuideViewModel.AnchorSections`; `Phase6GuideTests.ConfigHelpIcon_*`)
 - [x] CI test: embedded markdown == repository markdown — 2026-12-17 (`GuideTests.EmbeddedManual_MatchesRepositoryFile`)
 
-### Preset System (FR-UI-19, AGENTS §17.2) — REBUILD REQUIRED
-> Delivered 2026-09-14, then deleted by the GUI rebuild (`2a7bd0b`, 2026-09-15). These rows still said `[x]` until 2026-12-15 (D-265); Phase 6 reimplements the store and manager in the current shell.
-- [ ] `Preset` model + `PresetStore` (save/load/list/delete/import/export) — rebuild
-- [ ] Preset JSON schema v1 + validator — rebuild
-- [ ] Presets dropdown + Save + Manage… dialog — rebuild
-- [ ] File name sanitisation — rebuild
-- [ ] Path resolution under ApplicationData — rebuild
+### Preset System (FR-UI-19, AGENTS §17.2) — REBUILT
+> Delivered 2026-09-14, deleted by the GUI rebuild (`2a7bd0b`, 2026-09-15), rebuilt 2026-12-17 (D-265, D-267).
+- [x] `Preset` model + `PresetStore` (save/load/list/delete/import/export) — 2026-12-17 (`App/Services/Preset.cs`, `PresetStore.cs`; `PresetStoreTests`)
+- [x] Preset JSON schema v1 + validator — 2026-12-17 (`Preset.CurrentSchemaVersion = 1`; v99 refused on load/save/import; `PresetStoreTests.Load/Save_SchemaMismatch_*`)
+- [x] Presets dropdown + Save + Manage… dialog — 2026-12-17 (`Views/ConfigPanel.axaml(.cs)`, `Views/PresetManagerDialog.cs`, `ViewModels/ConfigPanelViewModel.Presets.cs`; overwrite and delete confirmations; `Ctrl+O`; `Phase6PresetsTests`)
+- [x] File name sanitisation — 2026-12-17 (`Services/PresetNaming.cs`; `PresetStoreTests.Sanitize_*`, `Save_EmptyNameAfterSanitise_Throws`)
+- [x] Path resolution under ApplicationData — 2026-12-17 (`PresetStore.DefaultDirectory`; `PresetStoreTests.PathResolution_IsUnderApplicationData_NotCurrentDirectory`)
 
 ### Tests
 - [x] `OpdSimulator.App.Tests` project (pure-logic, no Avalonia session): SearchFilter ranking, DataPreviewStore sort cycle + invalid-row preservation, ToastService/ToastLifecycle expiry — 2026-09-14 (20 tests; full suite 196 green, 0 warnings; added to sln + DEV_LAUNCH §6/§8)
-- [ ] Preset round-trip: save → reload → every field matches — removed by `2a7bd0b`; rebuild in Phase 6
-- [ ] Schema mismatch (v99) → clear error — removed by `2a7bd0b`; rebuild in Phase 6
-- [ ] Missing data file on preset load → inline error — removed by `2a7bd0b`; rebuild in Phase 6
-- [ ] Sanitisation of preset names — removed by `2a7bd0b`; rebuild in Phase 6
-- [ ] Collision prompts (or deterministic error headless) — removed by `2a7bd0b`; rebuild in Phase 6
-- [ ] Path resolution under ApplicationData (not CWD) — removed by `2a7bd0b`; rebuild in Phase 6
-- [ ] Export → import cycle loads cleanly — removed by `2a7bd0b`; rebuild in Phase 6
-- [ ] Guide: embedded markdown matches repository file — removed by `2a7bd0b`; rebuild in Phase 6
-- [ ] Guide: renderer produces non-empty output — removed by `2a7bd0b`; rebuild in Phase 6
-- [ ] Guide: search filter returns expected sections — removed by `2a7bd0b`; rebuild in Phase 6
+- [x] Preset round-trip: save → reload → every field matches — 2026-12-17 (`PresetStoreTests.SaveAndLoad_RoundTripsEveryField`, `Mapping_CaptureThenApply_RestoresEveryInputOnAFreshPanel`, `Phase6PresetsTests.SavePreset_WritesTheJsonFileIntoTheStoreDirectory`)
+- [x] Schema mismatch (v99) → clear error — 2026-12-17 (`PresetStoreTests.Load_SchemaMismatch_ThrowsClearError`, `Save_SchemaMismatch_ThrowsClearError`)
+- [x] Missing data file on preset load → inline error — 2026-12-17 (`Phase6PresetsTests.LoadPreset_MissingDataFile_KeepsTheConfigAndShowsTheInlineMessage`, `LoadPreset_MissingDataFile_UnloadsAPreviouslyLoadedFile`)
+- [x] Sanitisation of preset names — 2026-12-17 (`PresetStoreTests.Sanitize_StripsReservedAndControlCharacters`)
+- [x] Collision prompts (or deterministic error headless) — 2026-12-17 (`PresetStoreTests.Rename/Duplicate_Collision*`, case-variant collections, `Save_CaseVariantOverwritesTheExistingFile_WithoutDuplicatingIt`; overwrite confirmation in `ConfigPanel.axaml.cs`)
+- [x] Path resolution under ApplicationData (not CWD) — 2026-12-17 (`PresetStoreTests.PathResolution_IsUnderApplicationData_NotCurrentDirectory`)
+- [x] Export → import cycle loads cleanly — 2026-12-17 (`PresetStoreTests.Export_ThenImportFromFreshStore_RoundTripsCleanly`, `Export_ThenImport_MatchesTheSourceFields`)
+- [x] Guide: embedded markdown matches repository file — 2026-12-17 (`GuideTests.EmbeddedManual_MatchesRepositoryFile`)
+- [x] Guide: renderer produces non-empty output — 2026-12-17 (`GuideTests.EmbeddedManual_IsPresentAndNonEmpty`, `ParseSections_*`, `GuideViewModel_FromEmbedded_SelectsFirstSection`)
+- [x] Guide: search filter returns expected sections — 2026-12-17 (`GuideTests.Search_FiltersSectionsOnTitleAndBody`)
 
 ### Docs
 - [ ] Add "Verifying Your Uploaded Data" section to `USER_MANUAL.md`
 - [ ] Add "Starting from Empty" section to `USER_MANUAL.md`
-- [ ] Add "Presets" section to `USER_MANUAL.md`
-- [ ] Add "In-Program Guide" section to `USER_MANUAL.md`
+- [x] Add "Presets" section to `USER_MANUAL.md` — 2026-12-17 (`## Presets`, plus `USER_MANUAL_FULL.md` top-control table; changelog row)
+- [x] Add "In-Program Guide" section to `USER_MANUAL.md` — 2026-12-17 (covered by `§10 Getting Help`: Help tab, F1, search highlights, Escape, "?" deep links; changelog row)
 
 - [ ] Create `scripts/verify-traceability.sh` (orphan check: `[x]` matrix rows without Source/Test; referenced by REQUIREMENTS.md Update Protocol)
 - [x] Obtain `samples/sample_patients.xlsx` (owner; 1-stage demo data) — see BLOCKERS B-004 — 2026-09-13 (no real file provided → **stand-in** generated deterministically by `scripts/sample-data-generator`, seed 42: 60 rows, single Screening stage, Exp(λ=0.5)/Exp(μ=0.666…), p_exit=1.0 (CONTEXT §5.5); BLOCKERS B-004 Resolved; real clinic data remains substitutable at the same path)

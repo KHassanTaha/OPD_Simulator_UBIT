@@ -53,9 +53,17 @@ public partial class MainWindow : Window
     /// <summary>
     /// F1 opens the in-program guide and moves focus to its search box; Escape
     /// returns to the tab that was open before (AGENTS §17.1 keyboard contract).
+    /// Ctrl+O opens the preset manager (FR-UI-21).
     /// </summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        if (e.Key == Key.O && (e.KeyModifiers & KeyModifiers.Control) != 0)
+        {
+            e.Handled = true;
+            _ = ConfigView.OpenPresetManagerAsync();
+            return;
+        }
+
         if (e.Key == Key.F1)
         {
             if (MainTabs.SelectedIndex != 2)

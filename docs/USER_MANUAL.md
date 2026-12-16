@@ -456,6 +456,35 @@ engine actually did.
 
 ---
 
+## Presets
+
+A **preset** saves the whole configuration — data source, model, parameters,
+stages, horizon and advanced options — under a name, so a configuration you
+like can be loaded again later. It also remembers the data file path (not its
+contents) and your UI preferences: which result widgets are visible and which
+configuration sections are collapsed. Presets are stored as JSON files in your
+user-profile application-data folder (`~/.config/OpdSimulator/presets` on
+Linux, `%APPDATA%\OpdSimulator\presets` on Windows); they are never saved next
+to the program.
+
+- **Save preset…** asks for a name and stores the current configuration.
+  Saving under an existing name asks before overwriting it.
+- The **Preset** dropdown lists saved presets; choosing one loads it. It starts
+  at **(none)** on every launch — the app never restores the previous preset or
+  the previous configuration automatically.
+- **Manage presets…** opens a dialog where you can **Load**, **Rename**,
+  **Duplicate**, **Delete**, **Export** to a file, or **Import** a preset file.
+  **Ctrl+O** opens the same dialog from anywhere in the app.
+- If a preset references a data file that has moved or been deleted, the
+  configuration still loads, the file field is cleared, and the inline message
+  reads: *"The file referenced by this preset was not found. Please reselect
+  it."* Reselect the file in the Input tab.
+- The name is cleaned automatically: characters that are not allowed in file
+  names (`/ \ : * ? " < > |`) are removed. Names are compared without regard
+  to case, so `Clinic` and `clinic` are the same preset.
+
+---
+
 ## 5. Step-by-Step: Run a Simulation
 
 1. **Choose the data source, then the parameter mode.**
@@ -1451,6 +1480,7 @@ real panel rather than a placeholder.
 
 | Date | Change |
 |------|--------|
+| 2026-12-17 | Phase 6: **presets are available again** on the Simulation tab. **Save preset…** stores every configuration field, the data-file path, visible result widgets and collapsed sections; the **Preset** dropdown loads one, and **Manage presets…** (or **Ctrl+O**) lets you load, rename, duplicate, delete, export or import preset files. Presets live in your ApplicationData folder; startup is always **(none)**, and a missing data file shows an inline message asking you to reselect it (see *Presets*). |
 | 2026-12-17 | Phase 6: **the Help tab is now the in-program guide.** It renders this manual from an embedded copy (works offline), with a searchable section list, highlighted matches, **F1** to open it, **Escape** to return, and a **?** icon beside each configuration field that jumps to the section explaining it (§10). |
 | 2026-11-19 | Phase 9A: the Data source strip appears only on the **Fit from data** path; on **Enter manually** there is no file to manage, but the Input tab stays available as a top tab. **p_exit/p_bypass** hide below two stages and cannot block Start while hidden. Each row's Kendall first letter now follows the engine-wide **Inter-arrival distribution** in **2 · Model**; the per-stage **Arrival distribution** dropdown is gone, replaced by a read-only **Inflow λᵢ / ρᵢ** line. Captions and unit badges always name the selected **Time unit** (§4; D-225, D-229). |
 | 2026-11-16 | Phase 9P: **one time unit and one μ authority.** One selector (minutes / seconds / hours / days / sessions) now governs λ, both μ entries and the service spread; the old *Distribution fitting unit* dropdown is gone and the Input tab reports fits in the same unit. A fitted μ is the default, an explicit edit overrides it, and each row names where its μ came from. The per-stage ρ summary is the run topology's own ρ and updates on routing edits. Start is blocked only by visible, in-use fields and always names the section and red fields (§4, §Config fields; D-240…D-245). |

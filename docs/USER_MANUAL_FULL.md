@@ -195,6 +195,15 @@ Everything on the left is grouped in collapsible sections. Click a header to
 fold or unfold it; **Expand all** / **Collapse all** (above section 1) do the
 whole panel. Every field's **? icon** links to its section of this manual.
 
+### Top — Presets
+
+| Control | What it controls |
+|---------|------------------|
+| **Preset** dropdown | Loads a saved configuration; starts at **(none)** on every launch (no auto-restore). Saving stores every configuration field, the data-file path, visible results widgets and collapsed sections. |
+| **Save preset…** | Prompts for a name and writes `<ApplicationData>/OpdSimulator/presets/<name>.json`; an existing name asks before overwriting. |
+| **Manage presets…** | Opens a dialog to **Load**, **Rename**, **Duplicate**, **Delete**, **Export** or **Import** presets. **Ctrl+O** opens it from anywhere. |
+| Preset status line | Reports the loaded/saved name, or an inline error. A missing data file clears the file field and shows *"The file referenced by this preset was not found. Please reselect it."* — the rest of the configuration still loads. |
+
 ### Top — Data source
 
 | Control | What it controls |
@@ -324,6 +333,7 @@ long-form companion for readers working from the repository.
 | Arrow keys | Move the highlight inside an open dropdown; move between radio buttons. |
 | `Escape` | Close a dropdown, dialog or popup without changing anything; in Help, return to the previous tab. |
 | `F1` | Open the Help tab and focus the guide's search box. |
+| `Ctrl+O` | Open the Manage presets dialog. |
 | `Alt+F4` | Close the app. |
 
 Every field has a visible label, a placeholder showing the expected format, a
@@ -341,6 +351,8 @@ hover tooltip, and — on numeric fields — its unit.
 | `logs/fit-*.json` | Machine-readable copy of each distribution fit. |
 | `logs/validation-report-*.txt` / `validation_report.txt` | Analytical validation output. |
 | `logs/screenshots/` | Frames captured as evidence during testing. |
+| `<ApplicationData>/OpdSimulator/presets/*.json` | Saved presets (`~/.config/OpdSimulator/presets` on Linux, `%APPDATA%\OpdSimulator\presets` on Windows). |
+| `<ApplicationData>/OpdSimulator/ui.json` | Persisted result-widget visibility preferences. |
 
 ---
 

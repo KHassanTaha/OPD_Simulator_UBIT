@@ -266,6 +266,135 @@ public sealed class PresetStoreTests
     }
 
     [Fact]
+    public void Save_CaseVariantOverwritesTheExistingFile_WithoutDuplicatingIt()
+    {
+        string dir = TempDir();
+        try
+        {
+            var store = new PresetStore(dir);
+            store.Save(Sample("Casey"));
+            var changed = Sample("casey");
+            changed.Config!.ManualLambda = "0.9";
+
+            store.Save(changed);
+
+            Assert.Single(Directory.GetFiles(dir, "*.json"));
+            Assert.True(File.Exists(Path.Combine(dir, "Casey.json")));
+            var loaded = store.Load("CASEY");
+            Assert.Equal("Casey", loaded.Name);
+            Assert.Equal("0.9", loaded.Config!.ManualLambda);
+            Assert.Equal(new[] { "Casey" }, store.List());
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Rename_UpdatesTheStoredNameAndMovesTheFile()
+    {
+        string dir = TempDir();
+        try
+        {
+            var store = new PresetStore(dir);
+            store.Save(Sample("OldName"));
+
+            store.Rename("OldName", "NewName");
+
+            Assert.False(File.Exists(Path.Combine(dir, "OldName.json")));
+            Assert.True(File.Exists(Path.Combine(dir, "NewName.json")));
+            Assert.Equal("NewName", store.Load("NewName").Name);
+            Assert.Equal(new[] { "NewName" }, store.List());
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Rename_CaseVariantCollision_ThrowsDeterministicError()
+    {
+        string dir = TempDir();
+        try
+        {
+            var store = new PresetStore(dir);
+            store.Save(Sample("Triage"));
+            store.Save(Sample("Clinic"));
+
+            var ex = Assert.Throws<PresetException>(() => store.Rename("Triage", "clinic"));
+
+            Assert.Contains("already exists", ex.Message);
+            Assert.True(File.Exists(Path.Combine(dir, "Triage.json")));
+            Assert.True(File.Exists(Path.Combine(dir, "Clinic.json")));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Duplicate_CaseVariantCollision_ThrowsDeterministicError()
+    {
+        string dir = TempDir();
+        try
+        {
+            var store = new PresetStore(dir);
+            store.Save(Sample("Triage"));
+            store.Save(Sample("Clinic"));
+
+            var ex = Assert.Throws<PresetException>(() => store.Duplicate("Triage", "CLINIC"));
+
+            Assert.Contains("already exists", ex.Message);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Save_WhenTheStoreDirectoryIsABlockedFile_WrapsTheIoFailure()
+    {
+        string blocked = Path.Combine(Path.GetTempPath(), "OpdSimulatorPresetTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.GetDirectoryName(blocked)!);
+        File.WriteAllText(blocked, "not a directory");
+        try
+        {
+            var store = new PresetStore(blocked);
+
+            var ex = Assert.Throws<PresetException>(() => store.Save(Sample("Blocked")));
+
+            Assert.Contains("could not be saved", ex.Message);
+        }
+        finally
+        {
+            File.Delete(blocked);
+        }
+    }
+
+    [Fact]
+    public void Import_MissingFile_ThrowsClearError()
+    {
+        string dir = TempDir();
+        try
+        {
+            var store = new PresetStore(dir);
+            string missing = Path.Combine(dir, "missing.json");
+
+            var ex = Assert.Throws<PresetException>(() => store.Import(missing));
+
+            Assert.Contains("not found", ex.Message);
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
     public void List_IsSortedCaseInsensitively()
     {
         string dir = TempDir();

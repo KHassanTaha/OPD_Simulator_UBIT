@@ -1,12 +1,15 @@
 namespace OpdSimulator.App.Services;
 
+using System.Security;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Serilog;
 
 /// <summary>
 /// Thrown for deterministic, user-facing preset failures: schema mismatch,
-/// missing file, invalid external JSON, collisions without an overwrite.
+/// missing file, invalid external JSON, collisions without an overwrite, or
+/// an underlying file-system error.
 /// </summary>
 public sealed class PresetException : Exception
 {
@@ -52,48 +55,71 @@ public sealed class PresetStore
     /// <summary>Gets the directory this store writes into.</summary>
     public string DirectoryPath => _directory;
 
-    /// <summary>Writes or overwrites a preset (collisions overwrite by design).</summary>
+    /// <summary>
+    /// Writes or overwrites a preset (collisions overwrite by design). A name
+    /// that matches an existing file case-insensitively overwrites that file
+    /// under its existing casing, so Linux never accumulates two presets whose
+    /// names differ only in case.
+    /// </summary>
     /// <param name="preset">The preset to persist; its <see cref="Preset.Name"/>
     /// selects the file.</param>
     /// <exception cref="PresetException">If <see cref="Preset.SchemaVersion"/>
-    /// is not the current version or the name is empty after sanitisation.</exception>
+    /// is not the current version, the name is empty after sanitisation, or the
+    /// file cannot be written.</exception>
     public void Save(Preset preset)
     {
-        string name = ValidateName(preset.Name);
-        if (preset.SchemaVersion != Preset.CurrentSchemaVersion)
+        ArgumentNullException.ThrowIfNull(preset);
+        Guard("The preset could not be saved", () =>
         {
-            throw new PresetException(
-                $"Preset schema {preset.SchemaVersion} is not supported; expected schema {Preset.CurrentSchemaVersion}.");
-        }
+            string requested = ValidateName(preset.Name);
+            if (preset.SchemaVersion != Preset.CurrentSchemaVersion)
+            {
+                throw new PresetException(
+                    $"Preset schema {preset.SchemaVersion} is not supported; expected schema {Preset.CurrentSchemaVersion}.");
+            }
 
-        Directory.CreateDirectory(_directory);
-        preset.Name = name;
-        preset.ModifiedUtc = DateTimeOffset.UtcNow.ToString("O");
-        if (string.IsNullOrEmpty(preset.CreatedUtc))
-        {
-            preset.CreatedUtc = preset.ModifiedUtc;
-        }
+            Directory.CreateDirectory(_directory);
+            string? existing = FindExistingFile(requested);
+            string path = existing ?? PathFor(requested);
+            string canonicalName = existing is not null
+                ? Path.GetFileNameWithoutExtension(existing)
+                : requested;
 
-        string path = PathFor(name);
-        File.WriteAllText(path, JsonSerializer.Serialize(preset, JsonOptions), Encoding.UTF8);
+            preset.Name = canonicalName;
+            preset.ModifiedUtc = DateTimeOffset.UtcNow.ToString("O");
+            if (string.IsNullOrEmpty(preset.CreatedUtc))
+            {
+                preset.CreatedUtc = preset.ModifiedUtc;
+            }
+
+            File.WriteAllText(path, JsonSerializer.Serialize(preset, JsonOptions), Encoding.UTF8);
+        });
     }
 
-    /// <summary>Loads a preset by name.</summary>
+    /// <summary>Loads a preset by name (case-insensitive on every platform).</summary>
     /// <returns>The parsed, schema-checked preset.</returns>
-    /// <exception cref="PresetException">If it does not exist or the schema version is unsupported.</exception>
-    public Preset Load(string name)
+    /// <exception cref="PresetException">If it does not exist, the schema
+    /// version is unsupported, or the file cannot be read.</exception>
+    public Preset Load(string name) => Guard("The preset could not be loaded", () =>
     {
-        string path = ResolveFile(ValidateName(name));
+        string requested = ValidateName(name);
+        string path = ResolveFile(requested);
         if (!File.Exists(path))
         {
             throw new PresetException($"Preset '{name}' was not found.");
         }
 
-        return Parse(File.ReadAllText(path, Encoding.UTF8), name);
-    }
+        string fallbackName = Path.GetFileNameWithoutExtension(path);
+        return Parse(File.ReadAllText(path, Encoding.UTF8), fallbackName);
+    });
 
-    /// <summary>Lists preset display names, sorted case-insensitively.</summary>
-    public IReadOnlyList<string> List()
+    /// <summary>
+    /// Lists preset display names, sorted case-insensitively. A legacy
+    /// <c>_lastSession.json</c> from an older build is never listed or
+    /// auto-restored (FR-UI-21).
+    /// </summary>
+    /// <exception cref="PresetException">If the preset directory cannot be read.</exception>
+    public IReadOnlyList<string> List() => Guard("The preset list could not be read", () =>
     {
         if (!Directory.Exists(_directory))
         {
@@ -101,66 +127,89 @@ public sealed class PresetStore
         }
 
         return Directory.GetFiles(_directory, "*.json")
-            .Select(Path.GetFileNameWithoutExtension)
-            .Where(n => !string.IsNullOrEmpty(n))
-            .OrderBy(n => n!, StringComparer.OrdinalIgnoreCase)
-            .ToArray()!;
-    }
+            .Select(f => Path.GetFileNameWithoutExtension(f)!)
+            .Where(n => !string.IsNullOrEmpty(n)
+                        && !string.Equals(n, "_lastSession", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    });
 
     /// <summary>Deletes a preset (no-op when it does not exist).</summary>
-    public void Delete(string name)
+    /// <exception cref="PresetException">If the name is invalid or the file cannot be deleted.</exception>
+    public void Delete(string name) => Guard("The preset could not be deleted", () =>
     {
         string path = ResolveFile(ValidateName(name));
         if (File.Exists(path))
         {
             File.Delete(path);
         }
-    }
+    });
 
-    /// <summary>Renames a preset on disk.</summary>
+    /// <summary>
+    /// Renames a preset on disk and updates the stored <c>name</c> field so a
+    /// subsequent load and dropdown selection use the new name.
+    /// </summary>
     /// <exception cref="PresetException">If the source does not exist, the
-    /// destination already exists, or both names sanitise to the same file.</exception>
-    public void Rename(string currentName, string newName)
+    /// destination already exists (case-insensitively), or the file cannot be
+    /// updated.</exception>
+    public void Rename(string currentName, string newName) => Guard("The preset could not be renamed", () =>
     {
-        string from = ResolveFile(ValidateName(currentName));
-        string to = PathFor(ValidateName(newName));
+        string fromRequested = ValidateName(currentName);
+        string toName = ValidateName(newName);
+        string from = ResolveFile(fromRequested);
 
         if (!File.Exists(from))
         {
             throw new PresetException($"Preset '{currentName}' was not found.");
         }
-        if (string.Equals(Path.GetFileNameWithoutExtension(from), Path.GetFileNameWithoutExtension(to), StringComparison.OrdinalIgnoreCase))
+
+        if (string.Equals(
+            Path.GetFileNameWithoutExtension(from),
+            toName,
+            StringComparison.OrdinalIgnoreCase))
         {
-            return; // renaming to itself (case-only) is a no-op
+            return; // renaming to itself (including a case-only rename) is a no-op
         }
-        if (File.Exists(to))
+
+        string? existingDestination = FindExistingFile(toName);
+        if (existingDestination is not null
+            && !string.Equals(existingDestination, from, StringComparison.Ordinal))
         {
             throw new PresetException($"A preset named '{newName}' already exists.");
         }
 
-        File.Move(from, to);
-    }
+        string fromDisplayName = Path.GetFileNameWithoutExtension(from);
+        var preset = Parse(File.ReadAllText(from, Encoding.UTF8), fromDisplayName);
+        preset.Name = toName;
+
+        // Write the destination before deleting the source so a failed write
+        // leaves the original file intact.
+        File.WriteAllText(PathFor(toName), JsonSerializer.Serialize(preset, JsonOptions), Encoding.UTF8);
+        File.Delete(from);
+    });
 
     /// <summary>Duplicates a preset under a new name.</summary>
-    /// <exception cref="PresetException">If the source is missing or the copy name collides.</exception>
-    public void Duplicate(string sourceName, string copyName)
+    /// <exception cref="PresetException">If the source is missing, the copy
+    /// name collides case-insensitively, or the file cannot be read/written.</exception>
+    public void Duplicate(string sourceName, string copyName) => Guard("The preset could not be duplicated", () =>
     {
-        string to = PathFor(ValidateName(copyName));
-        if (File.Exists(to))
+        string source = ValidateName(sourceName);
+        string copy = ValidateName(copyName);
+        if (FindExistingFile(copy) is not null)
         {
             throw new PresetException($"A preset named '{copyName}' already exists.");
         }
 
-        var preset = Load(sourceName);
-        preset.Name = copyName;
+        var preset = Load(source);
+        preset.Name = copy;
         preset.CreatedUtc = DateTimeOffset.UtcNow.ToString("O");
         Save(preset);
-    }
+    });
 
     /// <summary>Registers an external JSON preset file, validating it first.</summary>
     /// <returns>The imported preset's name.</returns>
     /// <exception cref="PresetException">If the file is unreadable, schema-mismatched, or its name collides.</exception>
-    public string Import(string sourcePath)
+    public string Import(string sourcePath) => Guard("The preset could not be imported", () =>
     {
         if (!File.Exists(sourcePath))
         {
@@ -169,18 +218,20 @@ public sealed class PresetStore
 
         string json = File.ReadAllText(sourcePath, Encoding.UTF8);
         var preset = Parse(json, null);
-        if (Exists(preset.Name!))
+        string name = ValidateName(preset.Name);
+        if (FindExistingFile(name) is not null)
         {
-            throw new PresetException($"A preset named '{preset.Name}' already exists. Duplicate or overwrite it first.");
+            throw new PresetException($"A preset named '{name}' already exists. Duplicate or overwrite it first.");
         }
 
+        preset.Name = name;
         Save(preset);
-        return preset.Name!;
-    }
+        return preset.Name;
+    });
 
     /// <summary>Copies a stored preset out to an arbitrary path.</summary>
-    /// <exception cref="PresetException">If the preset does not exist.</exception>
-    public void Export(string name, string targetPath)
+    /// <exception cref="PresetException">If the preset does not exist or the file cannot be copied.</exception>
+    public void Export(string name, string targetPath) => Guard("The preset could not be exported", () =>
     {
         string from = ResolveFile(ValidateName(name));
         if (!File.Exists(from))
@@ -194,14 +245,14 @@ public sealed class PresetStore
             Directory.CreateDirectory(directory);
         }
         File.Copy(from, targetPath, overwrite: true);
-    }
+    });
 
     /// <summary>Reports whether a preset name exists (case-insensitive).</summary>
     public bool Exists(string name)
     {
         try
         {
-            return File.Exists(ResolveFile(ValidateName(name)));
+            return Guard("The preset list could not be read", () => FindExistingFile(ValidateName(name)) is not null);
         }
         catch (PresetException)
         {
@@ -247,13 +298,7 @@ public sealed class PresetStore
 
     private string PathFor(string name) => Path.Combine(_directory, name + ".json");
 
-    /// <summary>
-    /// Resolves a case-insensitive name collision to the file that actually
-    /// exists. On Linux the filesystem is case-sensitive, so asking for
-    /// <c>casey</c> must still find <c>Casey.json</c> to honour the
-    /// cross-platform case-insensitive naming contract (AGENTS §17.2).
-    /// </summary>
-    private string ResolveFile(string name)
+    private string? FindExistingFile(string name)
     {
         string direct = PathFor(name);
         if (File.Exists(direct))
@@ -263,13 +308,41 @@ public sealed class PresetStore
 
         if (!Directory.Exists(_directory))
         {
-            return direct;
+            return null;
         }
 
-        string? match = Directory.GetFiles(_directory, "*.json")
+        return Directory.GetFiles(_directory, "*.json")
             .FirstOrDefault(f
                 => string.Equals(Path.GetFileNameWithoutExtension(f), name, StringComparison.OrdinalIgnoreCase));
-        return match ?? direct;
+    }
+
+    private string ResolveFile(string name) => FindExistingFile(name) ?? PathFor(name);
+
+    private static void Guard(string failureMessage, Action body)
+        => Guard<object?>(failureMessage, () =>
+        {
+            body();
+            return null;
+        });
+
+    private static T Guard<T>(string failureMessage, Func<T> body)
+    {
+        try
+        {
+            return body();
+        }
+        catch (PresetException)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is IOException
+                                   or UnauthorizedAccessException
+                                   or SecurityException
+                                   or NotSupportedException)
+        {
+            Log.Error(ex, "Preset operation failed: {FailureMessage}", failureMessage);
+            throw new PresetException($"{failureMessage}: {ex.Message}");
+        }
     }
 
     private static string ValidateName(string? name)

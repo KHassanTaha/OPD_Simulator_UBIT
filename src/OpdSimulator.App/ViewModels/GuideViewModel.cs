@@ -60,6 +60,7 @@ public partial class GuideViewModel : ObservableObject
             ["queue-length-chart"] = "reading-the-results",
             ["waiting-time-histogram"] = "reading-the-results",
             ["collapsible-section"] = "the-main-screen",
+            ["presets"] = "presets",
         };
 
     /// <summary>Creates the guide state from a markdown document.</summary>

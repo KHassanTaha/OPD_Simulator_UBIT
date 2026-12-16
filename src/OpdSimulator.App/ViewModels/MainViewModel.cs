@@ -136,6 +136,12 @@ public partial class MainViewModel : ObservableObject
         Results.SimulationVerification = SimulationVerification;
         Results.AnalyticalValidation = AnalyticalValidation;
 
+        // FR-UI-19: a preset captures the Results panel's visible widgets and
+        // restores them on load; the Config panel exposes the accessor so the
+        // preset code stays in one place and neither panel keeps a copy.
+        Config.VisibleWidgetsAccessor = () => Results.VisibleWidgets;
+        Config.ApplyVisibleWidgets = Results.ApplyVisibleWidgets;
+
         Config.RunRequested += OnRunRequested;
         AnalyticalValidation.SteadyStateValidationRequested += OnSteadyStateValidationRequested;
         Config.PropertyChanged += OnConfigPropertyChanged;
@@ -196,6 +202,15 @@ public partial class MainViewModel : ObservableObject
             or nameof(ConfigPanelViewModel.StageMismatchMessage))
         {
             SyncStageMismatchToInputTab();
+        }
+
+        // FR-UI-19: a preset whose data file is missing clears the file and
+        // sets the inline reselect message on DataStatus; mirror it onto the
+        // Input tab's file status line so the message appears where the file
+        // would have been.
+        if (e.PropertyName == nameof(ConfigPanelViewModel.DataStatus) && Config.Binding is null)
+        {
+            InputTab.StatusText = Config.DataStatus;
         }
     }
 

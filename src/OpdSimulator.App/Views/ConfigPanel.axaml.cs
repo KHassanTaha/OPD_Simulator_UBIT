@@ -1,11 +1,14 @@
 using System;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using OpdSimulator.App.Controls;
+using OpdSimulator.App.Services;
 using OpdSimulator.App.ViewModels;
+using Serilog;
 
 namespace OpdSimulator.App.Views;
 
@@ -124,6 +127,85 @@ public partial class ConfigPanel : UserControl
             // Standalone host (controls demo / tests without a MainWindow): config only.
             _vm.ResetToDefaults();
         }
+    }
+
+    /// <summary>
+    /// FR-UI-19: asks for a preset name, confirms an overwrite when the name is
+    /// already in use, then saves the panel through the view model.
+    /// </summary>
+    private async void OnSavePresetClick(object? sender, RoutedEventArgs e)
+    {
+        if (_vm is null)
+        {
+            return;
+        }
+
+        var owner = this.GetVisualRoot() as Window;
+        var (result, name) = await ThemedDialog.ShowPromptAsync(
+            owner,
+            "Save preset",
+            "Enter a name for this configuration. Letters, digits and spaces are kept; characters that are not allowed in file names are removed.",
+            _vm.SelectedPresetName == ConfigPanelViewModel.NoPresetLabel ? string.Empty : _vm.SelectedPresetName ?? string.Empty,
+            "Save");
+
+        if (result != ThemedDialogResult.Primary || string.IsNullOrWhiteSpace(name))
+        {
+            return;
+        }
+
+        string sanitised = PresetNaming.Sanitize(name);
+        if (sanitised.Length == 0)
+        {
+            _vm.SavePreset(name); // surfaces the store's empty-name guidance in the status line
+            return;
+        }
+
+        if (_vm.PresetStore.Exists(sanitised))
+        {
+            var overwrite = await ThemedDialog.ShowMessageAsync(
+                owner,
+                "Overwrite preset?",
+                $"A preset named '{sanitised}' already exists. Replace it with the current configuration?",
+                "Overwrite",
+                "Cancel");
+            if (overwrite != ThemedDialogResult.Primary)
+            {
+                return;
+            }
+        }
+
+        _vm.SavePreset(sanitised);
+    }
+
+    /// <summary>FR-UI-19: opens the Manage presets dialog.</summary>
+    private async void OnManagePresetsClick(object? sender, RoutedEventArgs e)
+        => await OpenPresetManagerAsync();
+
+    /// <summary>
+    /// Opens the Manage presets dialog over the current window (FR-UI-19) and
+    /// refreshes the dropdown afterwards. Also reached by Ctrl+O (FR-UI-21).
+    /// </summary>
+    public async Task OpenPresetManagerAsync()
+    {
+        if (_vm is null || this.GetVisualRoot() is not Window owner)
+        {
+            return;
+        }
+
+        try
+        {
+            await PresetManagerDialog.ShowAsync(owner, _vm);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "The preset manager dialog failed unexpectedly");
+            await ThemedDialog.ShowMessageAsync(
+                owner,
+                "Preset error",
+                "The preset manager could not be opened. Details were written to the application log.");
+        }
+
+        _vm.RefreshPresetNames(select: _vm.SelectedPresetName);
     }
 
     private void OnFieldLostFocus(object? sender, RoutedEventArgs e)
