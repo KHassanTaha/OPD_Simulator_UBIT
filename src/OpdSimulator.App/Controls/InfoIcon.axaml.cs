@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 
 namespace OpdSimulator.App.Controls;
 
@@ -12,9 +14,30 @@ namespace OpdSimulator.App.Controls;
 /// </summary>
 public partial class InfoIcon : UserControl
 {
+    /// <summary>
+    /// Raised when the icon is clicked, carrying the guide anchor it points at.
+    /// Bubbles to the panel so one handler can open the guide for every field.
+    /// </summary>
+    public static readonly RoutedEvent<HelpRequestedEventArgs> HelpRequestedEvent =
+        RoutedEvent.Register<InfoIcon, HelpRequestedEventArgs>(
+            nameof(HelpRequested), RoutingStrategies.Bubble);
+
     public InfoIcon()
     {
         InitializeComponent();
+        Cursor = new Cursor(StandardCursorType.Hand);
+        PointerReleased += (_, e) =>
+        {
+            RaiseEvent(new HelpRequestedEventArgs(HelpAnchor));
+            e.Handled = true;
+        };
+    }
+
+    /// <summary>Raised when the icon is clicked; the anchor names the guide section.</summary>
+    public event EventHandler<HelpRequestedEventArgs>? HelpRequested
+    {
+        add => AddHandler(HelpRequestedEvent, value);
+        remove => RemoveHandler(HelpRequestedEvent, value);
     }
 
     /// <summary>The short tooltip text shown on hover.</summary>
@@ -50,4 +73,19 @@ public partial class InfoIcon : UserControl
             AutomationProperties.SetName(this, $"Help: {(string.IsNullOrEmpty(HelpAnchor) ? "general" : HelpAnchor)}");
         }
     }
+}
+
+/// <summary>Carries the guide anchor of the clicked "?" icon.</summary>
+public sealed class HelpRequestedEventArgs : RoutedEventArgs
+{
+    /// <summary>Creates the event args.</summary>
+    /// <param name="anchor">Guide section anchor (may be empty).</param>
+    public HelpRequestedEventArgs(string? anchor)
+        : base(InfoIcon.HelpRequestedEvent)
+    {
+        Anchor = anchor ?? string.Empty;
+    }
+
+    /// <summary>The guide anchor the clicked icon points at.</summary>
+    public string Anchor { get; }
 }

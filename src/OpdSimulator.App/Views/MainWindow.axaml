@@ -1,6 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:controls="using:OpdSimulator.App.Controls"
         xmlns:viewModels="using:OpdSimulator.App.ViewModels"
         xmlns:views="using:OpdSimulator.App.Views"
         x:Class="OpdSimulator.App.Views.MainWindow"
@@ -93,8 +92,7 @@
             <TabItem Header="Help" TabIndex="2">
                 <Border Background="{DynamicResource BrushBackgroundWindow}"
                         Padding="{DynamicResource ThicknessWindowPadding}">
-                    <controls:PlaceholderContent Title="Help &amp; user manual"
-                                                 Hint="In-program guide rendered from the embedded user manual with a searchable section list — Phase 6."/>
+                    <views:GuidePanel x:Name="GuideView" DataContext="{Binding Guide}"/>
                 </Border>
             </TabItem>
 

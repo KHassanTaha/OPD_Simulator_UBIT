@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:OpdSimulator.App.ViewModels"
+             x:DataType="vm:GuideViewModel"
+             x:Class="OpdSimulator.App.Views.GuidePanel">
+
+    <!-- In-program guide (FR-UI-18, AGENTS §17.1): searchable section list on
+         the left, the selected section rendered on the right. F1 focuses the
+         search box; Escape returns to the previous tab (MainWindow). -->
+    <Grid ColumnDefinitions="260,16,*">
+
+        <Border Grid.Column="0"
+                Background="{DynamicResource BrushBackgroundPanel}"
+                BorderBrush="{DynamicResource BrushBorderDefault}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="12">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                <TextBlock Grid.Row="0"
+                           Text="User manual"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushTextPrimary}"/>
+                <TextBox Grid.Row="1"
+                         x:Name="SearchBox"
+                         Text="{Binding SearchText}"
+                         Watermark="Search the guide…"
+                         ToolTip.Tip="Filter the section list by title or body text"
+                         TabIndex="0"/>
+                <ListBox Grid.Row="2"
+                         ItemsSource="{Binding SectionTitles}"
+                         SelectedItem="{Binding SelectedTitle}"
+                         Background="Transparent"
+                         BorderThickness="0">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:CompileBindings="False">
+                            <TextBlock Text="{Binding}"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip.Tip="{Binding}"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Grid.Column="2"
+                      VerticalContentAlignment="Stretch"
+                      Margin="8,0,0,8">
+            <StackPanel x:Name="Body" Spacing="8" MaxWidth="900"/>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

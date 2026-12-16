@@ -1,6 +1,8 @@
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using OpdSimulator.App.ViewModels;
 
 namespace OpdSimulator.App.Views;
@@ -14,6 +16,8 @@ namespace OpdSimulator.App.Views;
 /// </summary>
 public partial class MainWindow : Window
 {
+    private int _tabBeforeHelp;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -21,8 +25,58 @@ public partial class MainWindow : Window
         if (DataContext is MainViewModel vm)
         {
             vm.TabSelectionChanged += OnTabSelectionChanged;
+            vm.HelpRequested += OnHelpRequested;
             vm.PickDataFileAsync = PickDataFileAsync;
         }
+    }
+
+    /// <summary>
+    /// Opens the Help tab at the clicked field's guide section and focuses the
+    /// search box (FR-UI-18 deep links).
+    /// </summary>
+    private void OnHelpRequested(object? sender, string anchor)
+    {
+        if (MainTabs.SelectedIndex != 2)
+        {
+            _tabBeforeHelp = MainTabs.SelectedIndex;
+            MainTabs.SelectedIndex = 2;
+        }
+
+        if (DataContext is MainViewModel vm)
+        {
+            vm.Guide.TryOpenAnchor(anchor);
+        }
+
+        Dispatcher.UIThread.Post(() => GuideView.FocusSearch());
+    }
+
+    /// <summary>
+    /// F1 opens the in-program guide and moves focus to its search box; Escape
+    /// returns to the tab that was open before (AGENTS §17.1 keyboard contract).
+    /// </summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.F1)
+        {
+            if (MainTabs.SelectedIndex != 2)
+            {
+                _tabBeforeHelp = MainTabs.SelectedIndex;
+                MainTabs.SelectedIndex = 2;
+            }
+            Dispatcher.UIThread.Post(() => GuideView.FocusSearch());
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Escape && MainTabs.SelectedIndex == 2)
+        {
+            MainTabs.SelectedIndex = _tabBeforeHelp;
+            MainTabs.Focus();
+            e.Handled = true;
+            return;
+        }
+
+        base.OnKeyDown(e);
     }
 
     /// <summary>Applies a view-model tab-selection request (RULING 2, Phase 7D).</summary>

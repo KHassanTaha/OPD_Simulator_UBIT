@@ -1423,6 +1423,13 @@ real panel rather than a placeholder.
 
 ## 10. Getting Help
 
+- Open the **Help** tab, or press **F1** from anywhere in the app. The guide is
+  the embedded copy of this manual, so it works without an internet connection.
+- Type in the search box to filter the section list; matching text is
+  highlighted in the section body. Press **Escape** to return to the tab you
+  were on before.
+- Click the **?** icon beside a configuration field to jump straight to the
+  section that explains that field.
 - Read `docs/CONTEXT.md` for the theory behind the simulator.
 - Read `docs/DEV_LAUNCH.md` if the app will not start.
 - Report bugs by adding an entry to `docs/BLOCKERS.md`.
@@ -1444,6 +1451,7 @@ real panel rather than a placeholder.
 
 | Date | Change |
 |------|--------|
+| 2026-12-17 | Phase 6: **the Help tab is now the in-program guide.** It renders this manual from an embedded copy (works offline), with a searchable section list, highlighted matches, **F1** to open it, **Escape** to return, and a **?** icon beside each configuration field that jumps to the section explaining it (§10). |
 | 2026-11-19 | Phase 9A: the Data source strip appears only on the **Fit from data** path; on **Enter manually** there is no file to manage, but the Input tab stays available as a top tab. **p_exit/p_bypass** hide below two stages and cannot block Start while hidden. Each row's Kendall first letter now follows the engine-wide **Inter-arrival distribution** in **2 · Model**; the per-stage **Arrival distribution** dropdown is gone, replaced by a read-only **Inflow λᵢ / ρᵢ** line. Captions and unit badges always name the selected **Time unit** (§4; D-225, D-229). |
 | 2026-11-16 | Phase 9P: **one time unit and one μ authority.** One selector (minutes / seconds / hours / days / sessions) now governs λ, both μ entries and the service spread; the old *Distribution fitting unit* dropdown is gone and the Input tab reports fits in the same unit. A fitted μ is the default, an explicit edit overrides it, and each row names where its μ came from. The per-stage ρ summary is the run topology's own ρ and updates on routing edits. Start is blocked only by visible, in-use fields and always names the section and red fields (§4, §Config fields; D-240…D-245). |
 | 2026-11-11 | Phase 8X: **four usability changes requested by the owner.** (1) All dropdowns were **rebuilt on the standard ComboBox** — the custom type-to-filter field is gone; clicking opens the list, the arrow keys move through it, Enter picks and Escape closes, like every desktop dropdown. (2) The **Start-blocked banner no longer appears on launch** — a fresh start is no longer greeted by "Cannot start: upload a usable data file"; the explanation only appears once you click or type in the configuration, and the Start button stays gated exactly as before. (3) The **Distribution fitting unit dropdown moved to the Simulation tab's Model section** (§7.3a); the Input tab now only reports the fit. (4) The placeholder **Token Generator tab was removed** — the window is **Simulation \| Input \| Help** (§8). A complete step-by-step manual was added at `docs/USER_MANUAL_FULL.md`. |

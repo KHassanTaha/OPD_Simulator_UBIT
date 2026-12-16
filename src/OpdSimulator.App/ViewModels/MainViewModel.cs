@@ -29,6 +29,9 @@ public partial class MainViewModel : ObservableObject
     /// <summary>Input Analysis state (P1 input charts, Phase 6C) — shared with the Input tab (Phase 7D).</summary>
     public InputAnalysisViewModel InputAnalysis { get; } = new();
 
+    /// <summary>In-program guide state (FR-UI-18), rendered from the embedded user manual.</summary>
+    public GuideViewModel Guide { get; } = GuideViewModel.FromEmbedded();
+
     /// <summary>Merged Input tab state (upload + preview + fit analysis, Phase 7D).</summary>
     public InputTabViewModel InputTab { get; }
 
@@ -92,6 +95,12 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public Func<Task<string?>>? PickDataFileAsync { get; set; }
 
+    /// <summary>
+    /// Raised when a config-field "?" icon asks to open the guide at a section
+    /// anchor; the root view switches tabs and selects the section (FR-UI-18).
+    /// </summary>
+    public event EventHandler<string>? HelpRequested;
+
     public MainViewModel()
     {
         InputTab = new InputTabViewModel(InputAnalysis);
@@ -138,6 +147,7 @@ public partial class MainViewModel : ObservableObject
 
         // One picker, one load path: both the config panel's Upload and the
         // Input tab's Upload converge on PickAndLoadDataFileAsync (RULING 3).
+        Config.HelpRequested += (_, anchor) => HelpRequested?.Invoke(this, anchor);
         Config.UploadRequested += OnUploadRequested;
         Config.NavigateToInputTabRequested += OnNavigateToInputTabRequested;
         InputTab.UploadFileRequested += OnUploadRequested;

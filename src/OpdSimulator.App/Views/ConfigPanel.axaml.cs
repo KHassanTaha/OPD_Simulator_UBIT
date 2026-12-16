@@ -49,6 +49,10 @@ public partial class ConfigPanel : UserControl
         // All ValidatedField blur events bubble up to the panel; route them by
         // ValidationKey so blur-time validation stays on the view model.
         AddHandler(ValidatedField.FieldLostFocusEvent, OnFieldLostFocus);
+        // FR-UI-18: a "?" icon anywhere in the panel opens the guide at its
+        // section. The icon raises a bubbling routed event, so one handler here
+        // covers every field control.
+        AddHandler(InfoIcon.HelpRequestedEvent, OnHelpRequested);
         // Phase 8X: count real input, not passive focus, so a window that
         // focuses its first control on activation still starts without a banner.
         AddHandler(PointerPressedEvent, OnPanelInteraction, RoutingStrategies.Tunnel);
@@ -65,6 +69,14 @@ public partial class ConfigPanel : UserControl
         if (_vm is not null)
         {
             _vm.HasInteracted = true;
+        }
+    }
+
+    private void OnHelpRequested(object? sender, HelpRequestedEventArgs e)
+    {
+        if (_vm is not null && !string.IsNullOrEmpty(e.Anchor))
+        {
+            _vm.RequestHelp(e.Anchor);
         }
     }
 

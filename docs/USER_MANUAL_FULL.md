@@ -299,9 +299,19 @@ trace.
 
 ## 8. Help tab
 
-Currently a placeholder for the in-program guide rendered from the embedded
-manual (planned). Until then, this file and `docs/USER_MANUAL.md` are the
-documentation.
+The **Help** tab renders `docs/USER_MANUAL.md` from a copy embedded in the app,
+so it works offline. The left column lists the manual's sections; the right
+column shows the selected section.
+
+- Type in the **search box** to filter the section list by title or body text.
+  Matches in the body are highlighted.
+- Press **F1** from any tab to open Help and put the cursor in the search box.
+- Press **Escape** to return to the tab you were on before.
+- Click the **?** icon beside a configuration field to open the section that
+  explains that field.
+
+This full manual (`docs/USER_MANUAL_FULL.md`) is not embedded; it is the
+long-form companion for readers working from the repository.
 
 ---
 
@@ -312,7 +322,8 @@ documentation.
 | `Tab` / `Shift+Tab` | Move forward/backward through every control, in visual order. |
 | `Enter` / `Space` | Activate the focused button; `Enter` also commits a dropdown choice. |
 | Arrow keys | Move the highlight inside an open dropdown; move between radio buttons. |
-| `Escape` | Close a dropdown, dialog or popup without changing anything. |
+| `Escape` | Close a dropdown, dialog or popup without changing anything; in Help, return to the previous tab. |
+| `F1` | Open the Help tab and focus the guide's search box. |
 | `Alt+F4` | Close the app. |
 
 Every field has a visible label, a placeholder showing the expected format, a

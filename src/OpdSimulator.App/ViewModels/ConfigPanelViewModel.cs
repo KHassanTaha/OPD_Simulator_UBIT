@@ -1069,6 +1069,16 @@ public partial class ConfigPanelViewModel : ObservableObject
     private void NavigateToInputTab() => NavigateToInputTabRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
+    /// Raised when a field's "?" icon asks the shell to open the in-program guide
+    /// at a section anchor (FR-UI-18, Phase 6).
+    /// </summary>
+    public event EventHandler<string>? HelpRequested;
+
+    /// <summary>Opens the guide at <paramref name="anchor"/>; handled by the shell.</summary>
+    /// <param name="anchor">The guide section anchor carried by the clicked icon.</param>
+    public void RequestHelp(string anchor) => HelpRequested?.Invoke(this, anchor);
+
+    /// <summary>
     /// Unloads the current data file without resetting the configuration fields
     /// (Phase 7D: the Input tab's Clear File action). Mirrors the file-related
     /// part of <see cref="ResetToDefaults"/> and raises

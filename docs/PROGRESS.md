@@ -1,3 +1,10 @@
+## Phase 6A — in-program guide rebuilt — 2026-12-17 02:35
+
+- Restored FR-UI-18 in the current shell: the Help tab renders the embedded `docs/USER_MANUAL.md` (`GuidePanel`, `GuideViewModel`, `GuideMarkdown`), with a searchable section list, highlighted matches, F1/Escape and focus return, and a bubbling `HelpRequested` route from every config "?" icon to `GuideViewModel.TryOpenAnchor`.
+- Fixed five parser defects found while rebuilding: `###` headings were treated as sections (the list had 68 entries, one per subheading), tagged fences (` ```bash `) were not recognised as openers and swallowed the rest of the document, table rows rendered as paragraphs, numbered items lost their markers, and wrapped prose became one paragraph per line. Added table, quote, link-text and paragraph-merging support.
+- Tests: `GuideTests` (drift guard, parser, anchors) + `Phase6GuideTests` (F1, Escape, deep link, highlight) + `Phase6GuideScreenshot`; App suite 701 green, 0 warnings. Frame `logs/screenshots/phase-6-guide.png` regenerated (unreviewed, B-012).
+- Docs: D-266, PRD v1.17.5, REQUIREMENTS FR-UI-18 `[x]`, TODO guide rows `[x]`, both manuals updated. Presets (FR-UI-19) remain.
+
 ## Phase 6 pre-flight — the guide and preset code is absent — 2026-12-15 06:25
 
 - Found while scoping Phase 6: `2a7bd0b` (GUI rebuild) deleted the guide and preset code and tests, but `REQUIREMENTS.md` and the M5 TODO checklist still marked FR-UI-18/19 `[x]` with paths that no longer exist.

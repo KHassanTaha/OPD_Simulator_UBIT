@@ -225,14 +225,14 @@ Last updated: 2026-12-15
 - [ ] Test: load preset → fields populate, dropdown shows name
 - [ ] Test: load preset with missing data file → fields populate, data field shows inline error
 
-### In-Program Guide (FR-UI-18, AGENTS §17.1) — REBUILD REQUIRED
-> Delivered 2026-09-14, then deleted by the GUI rebuild (`2a7bd0b`, 2026-09-15). These rows still said `[x]` until 2026-12-15 (D-265); Phase 6 reimplements the guide in the current shell.
-- [ ] Embed `docs/USER_MANUAL.md` as App resource — removed by `2a7bd0b`; rebuild
-- [ ] `GuideView` (side panel: section list + rendered markdown) — removed by `2a7bd0b`; rebuild
-- [ ] Guide search + filter — removed by `2a7bd0b`; rebuild
-- [ ] F1 hotkey opens; Escape closes; focus returns — removed by `2a7bd0b`; rebuild
-- [ ] Contextual "?" icons on every config field with `HelpAnchor` — removed by `2a7bd0b`; rebuild
-- [ ] CI test: embedded markdown == repository markdown — removed by `2a7bd0b`; rebuild
+### In-Program Guide (FR-UI-18, AGENTS §17.1) — REBUILT
+> Delivered 2026-09-14, deleted by the GUI rebuild (`2a7bd0b`, 2026-09-15), rebuilt 2026-12-17 (D-265, D-266).
+- [x] Embed `docs/USER_MANUAL.md` as App resource — 2026-12-17 (`OpdSimulator.App.csproj` `EmbeddedResource` with a fixed `LogicalName`)
+- [x] `GuidePanel` (Help tab: searchable section list + rendered markdown) — 2026-12-17 (`Views/GuidePanel.axaml`, `ViewModels/GuideViewModel.cs`, `Services/GuideMarkdown.cs`)
+- [x] Guide search + filter, with matches highlighted in the body — 2026-12-17 (`GuideTests.Search_*`, `Phase6GuideTests.Search_HighlightsMatchesInTheRenderedBody`)
+- [x] F1 opens and focuses the search box; Escape returns to the previous tab — 2026-12-17 (`Phase6GuideTests.F1_*`, `Escape_*`)
+- [x] Contextual "?" icons open the mapped section — 2026-12-17 (`InfoIcon.HelpRequested`, `ConfigPanel` handler, `GuideViewModel.AnchorSections`; `Phase6GuideTests.ConfigHelpIcon_*`)
+- [x] CI test: embedded markdown == repository markdown — 2026-12-17 (`GuideTests.EmbeddedManual_MatchesRepositoryFile`)
 
 ### Preset System (FR-UI-19, AGENTS §17.2) — REBUILD REQUIRED
 > Delivered 2026-09-14, then deleted by the GUI rebuild (`2a7bd0b`, 2026-09-15). These rows still said `[x]` until 2026-12-15 (D-265); Phase 6 reimplements the store and manager in the current shell.
