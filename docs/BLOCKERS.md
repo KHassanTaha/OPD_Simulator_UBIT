@@ -7,14 +7,14 @@ Anything preventing progress, with owner and needed action. A task in
 
 > Saved 2026-11-19 at the owner's request. This is the single consolidated list of
 > everything that needs **you**; the entries below carry the full detail and history.
-> The agent must not merge branches, open PRs, or close these items without a ruling.
+> The agent must not merge branches, open PRs, or close these items without a ruling (owner ruling 2026-12-18 directed the integration merge into `main`; D-268).
 
 | # | What is needed from you | Detail | State |
 |---|---|---|---|
 | 1 | **Look at the unreviewed headless frames** — now **38**, including the two Phase 6 frames (`logs/screenshots/phase-6-guide.png` and `logs/screenshots/phase-6-presets.png`) and the two Phase 9Q frames (`phase-9q-theory-mm1.png` and `phase-9q-theory-gg1.png`). Start with those four, then `phase-9a-fit-mode.png`, `phase-9a-manual-mode.png`, `phase-9p-time-unit-selector.png`, `phase-9p-time-unit-hours.png`, then the 9C frame. | B-012 | Blocking visual acceptance |
 | 2 | **Run the keyboard-only acceptance pass** in the live app (AGENTS §16.8): Tab/Shift+Tab, Escape, Enter/Space, focus restore, validation. | B-007 | Blocking final UI acceptance |
 | 3 | **Windows dead-state verification** — provide a Windows machine, or rule that green `windows-latest` CI is enough. | B-006 | Blocking cross-platform claim |
-| 4 | **Review and merge seven delivered branches.** No PRs were opened by the agent: `feat/foundation-unit-and-authority`, `feat/wait-histogram-bins`, `feat/queue-chart-operating-time`, `feat/theory-tab`, `feat/panel-relevance`, `feat/run-follows-data` (9C, head `bceba46`), `feat/phase-6-guide-presets` (Phase 6 guide + presets). | Branch list here | Awaiting your review |
+| 4 | **Review and merge seven delivered branches.** No PRs were opened by the agent: `feat/foundation-unit-and-authority`, `feat/wait-histogram-bins`, `feat/queue-chart-operating-time`, `feat/theory-tab`, `feat/panel-relevance`, `feat/run-follows-data` (9C, head `bceba46`), `feat/phase-6-guide-presets` (Phase 6 guide + presets). | Branch list here | **Resolved 2026-12-18** — owner directed merging all delivered branches into `main` (D-268); merged, gated and pushed. |
 | 5 | Confirm the daily patient cap with clinic management. | B-001 | Pending |
 | 6 | Confirm the 08:15 AM arrival start with real data. | B-002 | Pending |
 | 7 | Confirm "first distribution" = inter-arrival with the professor. | B-003 | Pending |

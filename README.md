@@ -6,14 +6,25 @@ chi-square goodness-of-fit, and an Avalonia desktop UI.
 
 ## Quick Start
 
-See [`docs/DEV_LAUNCH.md`](docs/DEV_LAUNCH.md) for full instructions.
+Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). Full
+Linux/Windows setup, sample-data walkthroughs and troubleshooting live in
+[`docs/DEV_LAUNCH.md`](docs/DEV_LAUNCH.md).
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/KHassanTaha/OPD_Simulator_UBIT.git opd-simulator
 cd opd-simulator
 dotnet restore OpdSimulator.sln
 dotnet run --project src/OpdSimulator.App
 ```
+
+No git? On GitHub use **Code → Download ZIP** or the
+[Releases](https://github.com/KHassanTaha/OPD_Simulator_UBIT/releases) page,
+unpack the archive, and run the same `dotnet restore` and `dotnet run` commands
+from the folder.
+
+- Sample data to load in the app: `samples/sample_3stage_variable.csv` (or
+  `samples/sample_patients.csv`).
+- Run the test suite: `dotnet test OpdSimulator.sln`
 
 ## Documentation
 
