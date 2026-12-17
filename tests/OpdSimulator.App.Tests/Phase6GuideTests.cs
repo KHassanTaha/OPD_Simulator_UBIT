@@ -31,7 +31,7 @@ public class Phase6GuideTests
         window.KeyPress(Key.F1, RawInputModifiers.None, PhysicalKey.F1, "");
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(2, tabs.SelectedIndex);
+        Assert.Equal(3, tabs.SelectedIndex);
         var search = guide.FindControl<TextBox>("SearchBox");
         Assert.NotNull(search);
         Assert.True(search!.IsFocused, "F1 must move focus to the guide search box");
@@ -52,7 +52,7 @@ public class Phase6GuideTests
 
         window.KeyPress(Key.F1, RawInputModifiers.None, PhysicalKey.F1, "");
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(2, tabs.SelectedIndex);
+        Assert.Equal(3, tabs.SelectedIndex);
 
         window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, "");
         Dispatcher.UIThread.RunJobs();
@@ -76,7 +76,7 @@ public class Phase6GuideTests
         icon.RaiseEvent(new HelpRequestedEventArgs("inter-arrival-distribution"));
         Dispatcher.UIThread.RunJobs();
 
-        Assert.Equal(2, tabs.SelectedIndex);
+        Assert.Equal(3, tabs.SelectedIndex);
         Assert.Contains("Config fields", vm.Guide.Selected!.Title);
         Assert.True(guide.FindControl<TextBox>("SearchBox")!.IsFocused);
         window.Close();
@@ -89,7 +89,7 @@ public class Phase6GuideTests
         window.Show();
         var tabs = window.FindControl<TabControl>("MainTabs")!;
         var guide = window.FindControl<GuidePanel>("GuideView")!;
-        tabs.SelectedIndex = 2;
+        tabs.SelectedIndex = 3;
         Dispatcher.UIThread.RunJobs();
 
         var vm = (MainViewModel)window.DataContext!;
@@ -113,7 +113,7 @@ public class Phase6GuideTests
         window.Show();
         var tabs = window.FindControl<TabControl>("MainTabs")!;
         var guide = window.FindControl<GuidePanel>("GuideView")!;
-        tabs.SelectedIndex = 2;
+        tabs.SelectedIndex = 3;
         Dispatcher.UIThread.RunJobs();
 
         var list = guide.GetVisualDescendants().OfType<ListBox>().Single();

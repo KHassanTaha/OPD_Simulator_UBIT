@@ -16,6 +16,9 @@ namespace OpdSimulator.App.Views;
 /// </summary>
 public partial class MainWindow : Window
 {
+    /// <summary>Zero-based index of the Help tab in the four-tab shell (Phase 9Q inserted Theory at 2).</summary>
+    private const int HelpTabIndex = 3;
+
     private int _tabBeforeHelp;
 
     public MainWindow()
@@ -36,10 +39,10 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnHelpRequested(object? sender, string anchor)
     {
-        if (MainTabs.SelectedIndex != 2)
+        if (MainTabs.SelectedIndex != HelpTabIndex)
         {
             _tabBeforeHelp = MainTabs.SelectedIndex;
-            MainTabs.SelectedIndex = 2;
+            MainTabs.SelectedIndex = HelpTabIndex;
         }
 
         if (DataContext is MainViewModel vm)
@@ -66,17 +69,17 @@ public partial class MainWindow : Window
 
         if (e.Key == Key.F1)
         {
-            if (MainTabs.SelectedIndex != 2)
+            if (MainTabs.SelectedIndex != HelpTabIndex)
             {
                 _tabBeforeHelp = MainTabs.SelectedIndex;
-                MainTabs.SelectedIndex = 2;
+                MainTabs.SelectedIndex = HelpTabIndex;
             }
             Dispatcher.UIThread.Post(() => GuideView.FocusSearch());
             e.Handled = true;
             return;
         }
 
-        if (e.Key == Key.Escape && MainTabs.SelectedIndex == 2)
+        if (e.Key == Key.Escape && MainTabs.SelectedIndex == HelpTabIndex)
         {
             MainTabs.SelectedIndex = _tabBeforeHelp;
             MainTabs.Focus();

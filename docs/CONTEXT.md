@@ -666,6 +666,22 @@ working. The fix list is therefore 8T.1 (sessions), 8T.2 (per-session figures so
 the difference between sessions is *shown* rather than inferred) and 8T.4 (the
 rejected-arrival note, so the 3,201 are accounted for).
 
+**[VERIFIED] G/G/1 has no simple exact steady-state mean formula (Phase 9Q,
+D-246).** The two-moment Allen–Cunneen / Kingman expression used by Core is exact
+for M/G/1 when `Ca² = 1` (Poisson arrivals) and asymptotically correct in heavy
+traffic, but it is a heuristic for general G/G/1. The Theory tab therefore says
+"approximation" next to the answer and omits P(wait), which needs arrival-epoch
+information beyond `Ca²` and `Cs²`. Sources consulted: Whitt (Columbia), Adan &
+Resing (TU Eindhoven), MIT 6.263 lecture notes.
+
+**[UNVERIFIED] Owner's 2026-11-18 phrase "give user ability to manage sigma and other variables" was interpreted as two more spread entry forms — standard deviation (σ) and squared coefficient of variation (C²) — alongside the existing CV, variance and second moment (D-247).** Rationale: σ is the textbook parameter the user wants to type directly, and C² is the quantity that actually appears in the Pollaczek–Khinchine and Kingman formulas. This does NOT change which models are offered or any formula. Owner confirmation still needed; if a different variable was meant, add it as another entry form rather than replacing these.
+
+**[VERIFIED — implementation fact, Phase 9Q.2, 2026-11-18, D-248]** The solution's only configured NuGet source is `https://api.nuget.org/v3/index.json`; all 133 resolved packages were hash-matched against the NuGet catalogue and carry signature metadata, and each direct package ID maps to a recognised upstream project (Avalonia, MathNet.Numerics, LiveCharts2, CsvHelper, ClosedXML, Serilog, CommunityToolkit.Mvvm, xunit). No C# `using` or XAML `xmlns` in `src/` or `tests/` references an unrecognised namespace. `dotnet list "$PWD/OpdSimulator.sln" package --vulnerable --include-transitive` reports no vulnerable packages after the D-248 pins.
+
+**[VERIFIED — implementation fact, Phase 9Q.2, 2026-11-18, D-249]** The Theory tab holds exactly three single-server models (M/M/1, M/G/1, G/G/1) in answer-key mode, and all comments in its six source/test files were removed. Two false behaviours the comments had obscured were corrected rather than merely reworded: the Variability caption now names all five entry forms for every model, and an inline validation error waits for explicit blur **and clears immediately when the value is corrected** (FR-UI-17). The only `//` sequences remaining in those files are the two XAML namespace URLs, which are URI syntax rather than comments.
+
+**[VERIFIED — owner ruling + implementation fact, Phase 9Q.3, 2026-11-18, D-250]** Mean-wise is an *input convention*, not a second queueing model. `AnalyticalModels.TryCompute` remains the single arithmetic authority; the App inverts each typed mean to a per-minute rate and shows that inversion in the worked substitution before evaluating it. For λ = 0.5/min and μ = 0.8/min typed as means 2 and 1.25, ρ reads `(1 / 2) / (1 / 1.25) = 0.5 / 0.8 = 0.625`. The λ/μ fields relabel to "Mean inter-arrival time 1/λ" / "Mean service time 1/μ" with unit `time`; the formula sheet stays in rate notation. Rate-wise output is byte-for-byte unchanged and the two modes give the same physical answer (existing `RateWiseAndMeanWise_SamePhysicalInputs_GiveTheSameAnswer` still passes). Owner ruled on 2026-11-18: keep one canonical formula set, show the inversion step.
+
 ## Phase 8Z findings — the FEL always drains; the histogram's problem was binning (2026-11-19)
 
 **[VERIFIED] A GUI run never leaves a patient queued at the run end.** `RunCore`

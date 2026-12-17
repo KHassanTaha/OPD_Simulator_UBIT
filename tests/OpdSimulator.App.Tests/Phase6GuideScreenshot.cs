@@ -25,7 +25,7 @@ public class Phase6GuideScreenshot
         try
         {
             var tabs = window.FindControl<TabControl>("MainTabs")!;
-            tabs.SelectedIndex = 2;
+            tabs.SelectedIndex = 3; // Help (Theory inserted at 2 by Phase 9Q)
             Dispatcher.UIThread.RunJobs();
 
             var guide = window.FindControl<GuidePanel>("GuideView")!;

@@ -207,6 +207,110 @@ None.
 Notes for Next Session
 Session stopped at the 9C.1–9C.3 checkpoint on the per-session token budget. The 9C.4–9C.9 tasks are in TODO with 9C.4 IN PROGRESS. `planning.md` is deliberately untracked and now gitignored. Owner merges remain deferred; do not merge or open a PR.
 
+Session Handoff — 2026-11-19 03:21
+Branch: feat/panel-relevance
+Status: Clean
+
+Done
+9A.1 — data-source strip (G1) — `[x]` in `TODO.md` this session.
+
+9A.2 — stage-count dependents (G3) — `[x]` in `TODO.md` this session.
+
+9A.3 — dynamic λ/μ/spread labels (G6) — `[x]` in `TODO.md` this session.
+
+9A.4 — entity flow, derived notation and read-only inflow (G7) — `[x]` in `TODO.md` this session.
+
+9A.5 — intent tests, two new frames and gate greps — `[x]` in `TODO.md` this session.
+
+9A.6 — documentation (PRD v1.17.0, REQUIREMENTS, both manuals, §18 table, ρ line) — `[x]` in `TODO.md` this session.
+
+9A.7 — dead-state gates, builds, tests, launch and D-255 boundary check — `[x]` in `TODO.md` this session.
+
+In Progress
+None
+
+What is complete:
+The configuration panel now hides the data-source strip on the manual path, hides both routing overrides below two stages, composes every λ/μ/spread caption from `FittingTimeUnits`, derives each row's Kendall first letter from the Model section (keeping G/G/c for auto-fit), and shows a read-only `Inflow λᵢ / ρᵢ` line formatted from 9P's topology. 35 targeted 9A tests plus two new headless frames; full suite 1030/1030 green in Release and Debug from a dead state, 0 warnings; app launched cleanly; branch boundary against `feeb362` contains only 9A-owned files.
+
+What remains:
+Owner review and merge of `feat/panel-relevance` and the four earlier pushed branches (9P, 8Z, 8Y, 9Q.3); owner visual inspection of the two new frames; keyboard-only acceptance; Windows dead-state verification; the 9C brief when one is supplied.
+
+Next Session Should Start With
+9A.8 — owner visual review of `phase-9a-fit-mode.png` and `phase-9a-manual-mode.png` (`[?] BLOCKED`, B-012).
+Owner review/merge of `feat/panel-relevance`; do not merge, force-push or open a PR without instruction.
+9C planning brief (next phase in the plan's order) once supplied.
+
+Blocked
+9A.8 / B-012 — owner visual inspection of the two new frames (see `docs/BLOCKERS.md`; agent has no image input, D-089)
+B-007 — owner keyboard-only acceptance pass (see `docs/BLOCKERS.md`)
+B-006 — Windows dead-state verification (see `docs/BLOCKERS.md`)
+
+Git State
+Commits made this session: 979e2f3 feat: make configuration panel relevance and notation honest, 678697d docs: record Phase 9A session handoff, plus this push-completion commit
+Pushed to origin: Yes — `feat/panel-relevance` tracks `origin/feat/panel-relevance`; owner defers review and merges (D-255), and no PR was opened.
+Uncommitted changes: None (`planning.md` is an untracked owner brief, intentionally never committed)
+
+Build & Test
+dotnet build: PASS (Release and Debug from a dead state, 0 warnings / 0 errors)
+dotnet test: PASS — 1030 passed, 0 failed in each configuration (Core 183 / Data 139 / Cli 45 / App 663)
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.App/ViewModels/ConfigPanelViewModel.cs: modified (visibility flags, dynamic captions, derived arrival push, inflow formatting)
+src/OpdSimulator.App/ViewModels/StageRow.cs: modified (ArrivalLetter, ModelOptions, InflowLabel, captions)
+src/OpdSimulator.App/Views/ConfigPanel.axaml, Controls/StageRowControl.axaml, Controls/ValidatedField.axaml.cs, Views/ControlsDemo.axaml: modified
+tests/OpdSimulator.App.Tests/Phase9ARelevanceTests.cs, Phase9AScreenshots.cs: added
+tests/OpdSimulator.App.Tests/Phase7BTests.cs, Phase7CTests.cs, Phase8KTests.cs, Phase8KScreenshots.cs, Phase8RTests.cs: modified
+docs/PRD.md, REQUIREMENTS.md, TODO.md, DECISIONS.md, DEV_LAUNCH.md, USER_MANUAL.md, USER_MANUAL_FULL.md, WORKFLOW_DIAGRAM.md, BLOCKERS.md, PROGRESS.md: modified
+
+Decisions Made
+D-225 — hide irrelevant controls; dimming reserved for optional-section bodies (see `docs/DECISIONS.md`)
+D-229 — engine-wide arrival family; per-stage arrival dropdown removed, inflow derived (see `docs/DECISIONS.md`)
+D-255 — branch from the 9P tip `feeb362`; boundary check against that tip; merges deferred (see `docs/DECISIONS.md`)
+D-256 — FR-UI-45–48 and PRD v1.17.0; FR-UI-44 left to 9Q (see `docs/DECISIONS.md`)
+
+Assumptions Added/Changed
+None
+
+Notes for Next Session
+`planning.md` remains untracked and is never committed. The nine remaining branch merges must follow plan order (9P, 9A; 8Y, 8Z) with shared-doc reconciliation. Headless frames are structural evidence only until the owner looks (D-089); B-012 now lists twenty-nine frames. No PR was opened.
+
+### Phase 9A requirement verification (AGENTS §18) — 2026-11-19
+
+Host cannot drive a physical display (D-089), so each interaction below is a
+headless walkthrough of the same click sequence against `MainWindow` at its
+declared 1200×760 size (D-166). No screenshot cited here was overwritten.
+
+| Requirement | Executed sequence | Observed result | Evidence |
+|---|---|---|---|
+| FR-UI-45 | Launch in default Fit-from-data; find **Manage input →**; switch **Data source → Enter manually**; re-render | Strip present then absent from the visual tree (`IsEffectivelyVisible` true → false); **Input** remains a top tab | `Phase9ARelevanceTests.FitMode_ShowsDataSourceStrip`, `ManualMode_HidesDataSourceStrip`; `phase-9a-fit-mode.png`, `phase-9a-manual-mode.png` |
+| FR-UI-46 | Set stages 3 → 1, then 1 → 2, checking both routing fields each time | Both overrides leave and re-enter the visible set; `Phase8RTests` confirms the 3→1 VM flag; the 0.5 optional-body opacity rule is unchanged (Phase4b) | `Phase9ARelevanceTests.StageCountDropsToOne_HidesPBypass`, `StageCountRisesToTwo_ShowsPBypass`, `Phase8RTests.ConfigPanel_BypassIsOfferedOnlyWhenThereIsAStageToSkip` |
+| FR-UI-47 | For all five units in both rate/mean shapes, read every λ/μ/spread caption and badge; then bind a `ValidatedField` and change mode | All 30 label cases match strings composed from `FittingTimeUnits`; the bound field's `Label`/`Unit` follow the change without reconstruction | `Phase9ARelevanceTests.LambdaLabel_FollowsTimeUnitAndParameterMode` (10), `MuLabel_…` (10), `SpreadLabel_FollowsTimeUnit` (5), `Captions_AreBoundOnTheInputFields` |
+| FR-UI-48 | Load `sample_3stage_variable.csv`, set p_exit/p_bypass, switch the Model-section arrival family through Exponential/Deterministic/Gamma, compare each row's inflow/ρ against an independently built `NetworkTopology` | No per-stage arrival dropdown exists; every row's first letter and offered shortcuts track the Model section; G/G/c stays present; all 3 inflow/ρ strings match the topology exactly | `Phase9ARelevanceTests.NoPerStageArrivalDropdown_Exists`, `NotationFirstLetter_TracksTheModelSection`, `InflowLine_EqualsTheTopology_ForEveryStage` |
+
+**Not verified here:** human inspection of the two frames (B-012 — this host has
+no image input, so the frames prove layout structure and visibility only) and
+the physical keyboard-only pass (B-007). Both remain open blockers; neither
+requirement is claimed as visually accepted by a person.
+
+## Phase 9A implementation log (branch `feat/panel-relevance`, base `feeb362`)
+
+- 2026-11-19 03:19 — **9A.7 `[x]`** — dead-state gate executed exactly as recorded in `docs/DEV_LAUNCH.md`: removed all 16 `bin/`/`obj/` directories, `dotnet restore --nologo`, `dotnet build --no-restore -c Debug --no-incremental --nologo` (0 warnings, 0 errors), `dotnet test --no-build -c Debug --nologo` (1030/1030: Core 183, Data 139, Cli 45, App 663), same build/test in Release (0/0, 1030/1030). `timeout 20s dotnet run --project src/OpdSimulator.App -c Release --no-build` logged `Application started. Main window created.` at 03:17:58; newest crash log remains `logs/crash-20260916.log`. Boundary check against the recorded 9P tip `feeb362` lists only 9A-owned files; no Core or 9P-owned surface changed. D-256 records the FR-UI-45–48 / v1.17.0 numbering decision; B-012 was updated to twenty-nine frames including the two new 9A frames. 9A.8 moved to `[?] BLOCKED` on B-012 (owner visual inspection; this host has no image input, D-089).
+
+
+- 2026-11-19 03:13 — **9A.6 `[x]`** — documentation reconciled with the built panel: PRD v1.17.0 adds FR-UI-45–48 and a previous/new-state changelog row (FR-UI-44 left to 9Q's branch); REQUIREMENTS gains four `[x]` rows with Source/Test/Decision and was recounted from the matrix (102 rows, 80 `[x]`, 78.4 %); both manuals describe the fit-path-only strip, the ≥2-stage routing overrides, the derived Kendall first letter, the removed per-stage arrival dropdown, the read-only inflow line and a single cross-reference to 9P's unit section; `WORKFLOW_DIAGRAM.md` names λᵢ as routed inflow; `docs/PROGRESS.md` gained the §18 verification table. Anti-drift greps show one canonical home for each changed sentence; the embedded manual is a direct resource link, so no embedded copy can drift. Verified by reading the edited files and grepping, no build change in this step.
+
+
+- 2026-11-19 03:07 — **9A.5 `[x]`** — expanded `Phase9ARelevanceTests` to all ten plan-named intent tests (35 cases), including `InflowLine_EqualsTheTopology_ForEveryStage`, which builds 9P's `NetworkTopology` independently from `TryBuildRunParameters()` and requires every on-screen inflow/ρ number to match. Writing that test exposed a real 9A.4 gap: changing the Model-section arrival family did not re-push `ArrivalFamily` to the rows, so their derived `ArrivalLetter`/`ModelOptions` stayed stale — fixed by calling `RefreshStageSourceLabels()` from `OnInterArrivalDistributionChanged` (§5.4 step 2). Added the 3→1 `PBypassVisible` case to `Phase8RTests`; Phase4b's optional-body 0.5-opacity assertion was already present, so no duplicate was added. Saved two new frames at MainWindow's declared size (D-166): `logs/screenshots/phase-9a-fit-mode.png`, `logs/screenshots/phase-9a-manual-mode.png`. Gate greps: hard-coded `/ min` only in `CalculationsTextBuilder` result text; no `Arrival distribution` string in src; no empty catch; boundary diff touches no 9P-owned surface. Verified: full App suite 661/661 green in Debug. Frames are structural evidence only and await owner visual inspection (D-089, B-012).
+
+- 2026-11-19 02:57 — **9A.4 `[x]`** — G7 entity flow: deleted the per-stage `Arrival distribution` dropdown and the `Default arrival family` dropdown; added `ArrivalLetter` derived from the recorded arrival family and `ModelOptions` filtered to that letter (G/G/c deliberately retained because G names no family and the auto-fit path depends on it — a finding from the G/G/1 frame test, where the ComboBox cleared a null selection when the option vanished). Added `InflowLabel` formatted from 9P's `EffectiveArrivalRate`/`RhoFor`, placed outside `IsRateSourceVisible` so it shows in both paths. Guarded the panel's arrival-family push on actual change so an unchanged refresh cannot rebase a valid G/G/1 notation. `Apply to all stages` now writes only the service family; rewrote the ρ and Apply tooltips. Updated Phase7B/Phase8K expectations (filtered options, no arrival dropdown, engine-wide arrival family). Verified: focused 106/106 and full App suite 644/644 green in Debug.
+
+- 2026-11-19 02:42 — **9A.3 `[x]`** — G6 dynamic captions: added one `FieldCaption` helper composing every label from `FittingTimeUnits` (no unit literal, no conversion), panel `LambdaFieldLabel/Unit` and `MuFieldLabel/Unit`, `RaiseUnitDependents()` from the unit/mode changes, and pushed `MuLabel/MuUnit/SpreadLabel/SpreadUnit` onto each row. Bound all four field groups in `ConfigPanel.axaml` / `StageRowControl.axaml`. Switched Phase7C, Phase8K and Phase8KScreenshots from label-text to HelpAnchor lookups because captions now vary. Cleared the `/ min` guard in `ControlsDemo.axaml` and two XML comments. Verified: full App suite 644/644 green in Debug; `grep '/ min' src/OpdSimulator.App` returns only prose words.
+
+- 2026-11-19 02:31 — **9A.2 `[x]`** — G3 stage-count dependents: added one `RaiseStageCountDependents()` raising both `PExitVisible` and `PBypassVisible`, called from `OnStageCountEdited` and `EnsureStageCount`'s tail. New `Phase9ARelevanceTests` proves 3→1 hides and 1→3 restores both fields via `IsEffectivelyVisible` (fields located by `HelpAnchor`; no control sizing supplied, D-166). Verified: `dotnet test ... --filter FullyQualifiedName~Phase9A` — 2/2 green in Debug.
+
+- 2026-11-19 02:29 — **9A.1 `[x]`** — G1 data-source strip: renamed `IsDataSectionVisible` → `IsDataSourceStripVisible` (property, doc, raise site), bound `IsVisible` on the strip `Border` in `ConfigPanel.axaml`, renamed the Phase 7C test to `ModeSelector_SwitchToManual_HidesStatusStrip` and inverted its manual-mode assertion. Used `IsEffectivelyVisible` rather than the local flag because the binding sits on the parent `Border` (D-169). Verified: `dotnet test ... --filter FullyQualifiedName~Phase7C` — 16/16 green in Debug.
+
 Session Handoff — 2026-11-19 02:17
 Branch: feat/wait-histogram-bins
 Status: In-Progress (8Z code and docs complete and committed; owner review and visual inspection outstanding)
@@ -348,6 +452,347 @@ The D-166 incident is real and unrecoverable: the retired 8T3 screenshot writer 
 - **Boundary check:** `git diff --name-only main...HEAD` touches only the three owned App source files and their tests/docs; no Core, config-panel, unit or fit-histogram file.
 - **Incident:** the retired 8T3 frame writer ran once before deletion and overwrote `phase-8t3-queue-session-selected.png` (gitignored, unrecoverable). Recorded in D-223 and B-012.
 - **Owner visual inspection of the two new frames remains required** (§18, B-012).
+
+Session Handoff — 2026-11-18 05:00 — Phase 9P LANDED on its own branch (D-251)
+Branch: feat/foundation-unit-and-authority
+Status: In-Progress (awaiting owner review; no PR opened)
+
+Done
+Phase 9P landing — the 23 modified/deleted paths plus 4 untracked 9P files that were sitting on `feat/theory-tab` were stashed and applied to this `main`-based branch. Four documentation conflicts (DECISIONS, PRD, REQUIREMENTS, TODO) were resolved preserving **only** 9P content; all D-246…D-250 Theory decisions, FR-UI-44 and PRD v1.16.5…v1.16.9 rows were excluded. The 9P planning block D-239…D-245 came across from the 9Q commits, because it had never had a 9P commit of its own. `feat/theory-tab` remains untouched with 9Q.3 pushed.
+
+Verification table (AGENTS §18 — the four 9P requirements)
+| Requirement | How it was verified | Result |
+|---|---|---|
+| FR-UI-41 one unit axis | `Phase9PUnitAxisTests` (five-unit mutual-inverse round trip, λ/μ in days and sessions, exactly one selector in the visual tree, no fitting-unit state, keyboard reachability) and `Phase9PScreenshots` frames `phase-9p-time-unit-selector.png` / `phase-9p-time-unit-hours.png`; numeric geometry assertions only | green in Release and Debug; human inspection outstanding (B-012) |
+| FR-UI-42 one μ resolver | `Phase9PResolutionTests`: fit default, pre-existing value does not override, explicit edit reaches `ManualServiceRates`, provenance label, `ApplyFittedShape` never writes μ, mode-aware `ApplyFittedSpec` | green in both configurations |
+| FR-UI-43 honest Start gate | `HiddenField_NeverBlocksStart`, `StartBlockedMessage_IsNeverEmptyWhenStartIsDisabled`, `InvalidPBypass_DisablesStartAndNamesTheField`, `IsAutoFitting_True_BlocksStartWithItsOwnReason` | green in both configurations |
+| FR-STAT-12 ρ parity | `RhoSummary_WithExit_MatchesTopologyRhoForEveryStage`, `..._WithBypass_...`, `..._UnknownInputs_RendersDashNotZero`; parity previously proven non-vacuous against pre-change HEAD | green in both configurations |
+
+Dead-state gate executed 2026-11-18 04:52: all `bin`/`obj` removed, restore, Release build and test, Debug build and test: **0 warnings / 0 errors**, **993 green in each** (Core 183 / Data 139 / Cli 45 / App 626 — one more App test than the 992 recorded in the original 9P prose; the discrepancy is recorded here rather than hidden). Real launch `timeout 20s dotnet run --project src/OpdSimulator.App -c Release --no-build` logged `Application started. Main window created.`; no new crash log.
+
+Docs reconciled on this branch: PRD v1.16.4, REQUIREMENTS matrix + header, TODO, DECISIONS D-239…D-245 + D-251, both manuals, DEV_LAUNCH, BLOCKERS (B-012 frame count), PROGRESS.
+
+Session Handoff — 2026-11-18 04:58
+Branch: feat/foundation-unit-and-authority
+Status: Clean
+
+Done
+Phase 9P landing — move the uncommitted 9P work onto `feat/foundation-unit-and-authority` based on `main`, gate, push, and reconcile the persistent docs (owner ruling D-251) — `[~]` → `[x]` in `TODO.md` this session.
+
+In Progress
+None
+
+What is complete:
+23 modified/deleted paths plus 4 untracked 9P files were moved off `feat/theory-tab` onto a `main`-based branch; four 3-way doc conflicts were resolved with 9P-only content; D-239…D-245 were carried over because they had been recorded inside 9Q commits; dead-state Release and Debug gates passed with 993/993 tests and zero warnings; the app launched cleanly; the branch was pushed. D-252 records the owner's rulings to ignore the stale `AGENTS.md` §19.6 shell wording and to cancel 8Y for now.
+
+What remains:
+Owner review and merge of `feat/foundation-unit-and-authority` and of the already-pushed `feat/theory-tab` (9Q.3); a written 8Y brief before that phase restarts; human inspection of 27 headless frames; the keyboard-only acceptance pass; Windows dead-state verification; confirmation of the σ/C² interpretation in `CONTEXT.md`.
+
+Next Session Should Start With
+UI acceptance of the 8 controls at M5-D screens — §16.7/§16.8 keyboard checklist — currently `[?] BLOCKED` on B-007 in `TODO.md`
+Fade-out on "Start Calculation" click (≤ 300 ms) — first open `[ ]` item under Upcoming
+
+Blocked
+B-012 — 27 headless screenshot frames await human visual inspection (see `docs/BLOCKERS.md`)
+B-007 — owner keyboard-only acceptance pass (see `docs/BLOCKERS.md`)
+B-006 — Windows dead-state verification (see `docs/BLOCKERS.md`)
+
+Git State
+Commits made this session: 8919a5e feat: land Phase 9P foundation on its own branch, 8fcafde docs: defer Phase 8Y and record stale AGENTS.md ruling
+Pushed to origin: Yes — both commits on feat/foundation-unit-and-authority
+Uncommitted changes: None
+
+Build & Test
+dotnet build: PASS (Release and Debug, dead state, 0 warnings / 0 errors)
+dotnet test: PASS — 993 passed, 0 failed in each configuration (Core 183 / Data 139 / Cli 45 / App 626)
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.App/Models/TimeUnit.cs: modified (five-unit axis + shared minute mapping)
+src/OpdSimulator.App/Models/MuProvenance.cs: added
+src/OpdSimulator.App/ViewModels/ConfigPanelViewModel.cs: modified (resolver, gate, ρ preview, fit split)
+src/OpdSimulator.App/ViewModels/StageRow.cs: modified (provenance, fit shape)
+src/OpdSimulator.App/ViewModels/InputTabViewModel.cs, MainViewModel.cs: modified (derived fit unit, wiring)
+src/OpdSimulator.App/Models/SimulationParameters.cs, Services/SimulationCoordinator.cs: modified (routing helpers)
+src/OpdSimulator.App/Controls/TimeUnitSelector.axaml.cs, Controls/StageRowControl.axaml, Views/ConfigPanel.axaml: modified
+tests/OpdSimulator.App.Tests/Phase9PResolutionTests.cs, Phase9PUnitAxisTests.cs: added; Phase9PScreenshots.cs: renamed from Phase8WScreenshots.cs
+tests/OpdSimulator.App.Tests/Phase7CTests.cs, Phase8KTests.cs, Phase8RScreenshots.cs, Phase8WFittingUnitTests.cs, Phase8XTests.cs: modified
+docs/PRD.md, REQUIREMENTS.md, TODO.md, DECISIONS.md, DEV_LAUNCH.md, USER_MANUAL.md, USER_MANUAL_FULL.md, BLOCKERS.md, PROGRESS.md: modified
+
+Decisions Made
+D-251 — land 9P on its own branch off main; 8Y next then stop (see docs/DECISIONS.md)
+D-252 — defer 8Y and treat the AGENTS.md §19.6 edit as stale (see docs/DECISIONS.md)
+
+Assumptions Added/Changed
+None
+
+Notes for Next Session
+No 8Y brief exists in any file or branch; D-241 assigns only the verb "8Y owns the queue-length chart". Do not restart 8Y until the brief and D-223…D-228 decisions are supplied. `feat/theory-tab` (9Q.3) remains separate and pushed. The backup stash from the branch move was dropped after verification. The stale `AGENTS.md` §19.6 wording is a recorded drift, not a task.
+
+Session Handoff — 2026-11-18 04:39
+Branch: feat/theory-tab
+Status: In-Progress (owner review pending; no PR opened)
+
+Done
+Phase 9Q.3 — Mean-wise Theory display: canonical rate formulas + inversion step (FR-UI-44 `[UPDATED]`, D-250) — `[~]` → `[x]` in `TODO.md` this session. Mean-wise substitutions now show the reciprocal of each typed mean followed by its evaluation (`ρ = (1 / 2) / (1 / 1.25) = 0.5 / 0.8 = 0.625`; same inversion on Wq, Lq, W, L); the λ/μ fields switch to "Mean inter-arrival time 1/λ" / "Mean service time 1/μ" with unit `time` and mean watermarks; validation errors name the visible label. Core's `AnalyticalModels.TryCompute` stays the single arithmetic authority and the formula sheet stays in rate notation in both modes; rate-wise output is byte-for-byte unchanged. Seven new tests; non-vacuity proved by reverting the inversion flag (2 tests failed) and restoring it.
+
+Verification table (AGENTS §18 — requirement touched this session)
+| Requirement | How it was verified | Result |
+|---|---|---|
+| FR-UI-44 mean-wise display | `View_MeanWise_BindsMeanTimeLabelsAndUnits` headless walkthrough: opened Theory tab, switched Parameter mode to Mean-wise, observed rendered labels/units change to "Mean inter-arrival time 1/λ" / `time`; exact-string tests pin all five substitutions plus unchanged rate-wise output and formula-sheet parity; `RateWiseAndMeanWise_SamePhysicalInputs_GiveTheSameAnswer` still passes | PASS (headless, 38/38 Phase9Q) |
+| FR-UI-44 evidence frames | `logs/screenshots/phase-9q-theory-mm1.png` (134,219 B) and `phase-9q-theory-gg1.png` (143,975 B) re-rendered at the declared 1200×760; geometry assertions green | Rendered; human inspection still outstanding (B-012) |
+
+FR-UI-44 (mean-wise display) verified on 2026-11-18 by agent: clicked [Theory tab → Parameter mode = Mean-wise], observed [mean-time labels and `time` units on both fields; worked substitutions showing `(1 / typed mean)` then the evaluated rate], screenshots at `logs/screenshots/phase-9q-theory-mm1.png` and `logs/screenshots/phase-9q-theory-gg1.png`.
+
+In Progress
+None. (B-012 and B-007 are owner-pending acceptance tasks, not agent work items.)
+
+What is complete:
+Code, tests, dead-state gate and all six living documents (PRD v1.16.9, REQUIREMENTS, DEV_LAUNCH, USER_MANUAL, USER_MANUAL_FULL, CONTEXT, BLOCKERS, TODO) are synced. Feature commit `625dc98` is pushed to `origin/feat/theory-tab`.
+
+What remains:
+Owner review/merge of the branch (no PR opened by request); human inspection of the 27 outstanding headless frames (B-012); owner confirmation of the `[UNVERIFIED]` σ/C² entry-form interpretation in `CONTEXT.md`; relaunch of the app for owner testing; merge of the uncommitted Phase 9P work on its own branch.
+
+Next Session Should Start With
+- [?] UI acceptance of the 8 controls at M5-D screens: §16.7/§16.8 keyboard checklist, focus restore on dialogs, tooltips on hover — deferred to when the real panels land — **BLOCKED B-007** (owner must run the keyboard pass)
+- [ ] Fade-out on "Start Calculation" click (≤ 300 ms) — card swaps out instantly today; animated fade deferred
+
+Blocked
+- B-012 — owner human review of 27 headless frames, including the two re-rendered Phase 9Q frames; see `docs/BLOCKERS.md`.
+- B-007 — owner keyboard acceptance pass; see `docs/BLOCKERS.md`.
+
+Git State
+Commits made this session: `625dc98 feat: show mean-wise inversion step in Theory worked solutions`. This handoff is recorded in a separate following docs commit.
+Pushed to origin: Yes — `625dc98` is on `origin/feat/theory-tab`; no PR opened (owner reviews and merges).
+Uncommitted changes: Phase 9P work only — `src/OpdSimulator.App/Controls/StageRowControl.axaml`, `src/OpdSimulator.App/Controls/TimeUnitSelector.axaml.cs`, `src/OpdSimulator.App/Models/SimulationParameters.cs`, `src/OpdSimulator.App/Models/TimeUnit.cs`, `src/OpdSimulator.App/Services/SimulationCoordinator.cs`, `src/OpdSimulator.App/ViewModels/ConfigPanelViewModel.cs`, `src/OpdSimulator.App/ViewModels/InputTabViewModel.cs`, `src/OpdSimulator.App/ViewModels/MainViewModel.cs`, `src/OpdSimulator.App/ViewModels/StageRow.cs`, `src/OpdSimulator.App/Views/ConfigPanel.axaml`, `tests/OpdSimulator.App.Tests/Phase7CTests.cs`, `Phase8KTests.cs`, `Phase8RScreenshots.cs`, `Phase8WFittingUnitTests.cs`, `Phase8WScreenshots.cs` (deleted), `Phase8XTests.cs`, plus untracked `src/OpdSimulator.App/Models/MuProvenance.cs` and `tests/OpdSimulator.App.Tests/Phase9P{Resolution, Screenshots, UnitAxis}Tests.cs`. None of these were staged.
+
+Build & Test
+dotnet build: PASS (Release and Debug, dead state, 0 warnings / 0 errors)
+dotnet test: PASS — 1032 passed, 0 failed (Core 183 / Data 139 / Cli 45 / App 665) in Release **and** Debug; `--filter Phase9Q` 38/38 in both
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.App/Services/TheoryWorkedSolutionBuilder.cs: modified (mode-aware reciprocal substitution lines)
+src/OpdSimulator.App/ViewModels/TheoryTabViewModel.cs: modified (mode-aware field labels/watermarks/units, error names, inversion inputs)
+src/OpdSimulator.App/Views/TheoryTab.axaml: modified (bound Label/Watermark/Unit)
+tests/OpdSimulator.App.Tests/Phase9QTheoryTests.cs: modified (7 new tests)
+docs/PRD.md: modified (FR-UI-44 mean-wise clause, v1.16.9 changelog)
+docs/REQUIREMENTS.md: modified (v1.16.9 header, FR-UI-44 38-test evidence, changelog)
+docs/DECISIONS.md: modified (D-250)
+docs/TODO.md: modified (Phase 9Q.3 `[x] DONE`)
+docs/DEV_LAUNCH.md: modified (verified commands/numbers, changelog)
+docs/USER_MANUAL.md: modified (mean-wise field reference)
+docs/USER_MANUAL_FULL.md: modified (§7a mean-wise reference)
+docs/CONTEXT.md: modified (verified D-250 implementation fact)
+docs/BLOCKERS.md: modified (B-012 re-render note)
+docs/PROGRESS.md: modified (this handoff)
+logs/screenshots/phase-9q-theory-mm1.png, phase-9q-theory-gg1.png: re-rendered at 1200×760
+
+Decisions Made
+D-250 — Mean-wise Theory mode keeps Core's rate formulas and shows the inversion step (`docs/DECISIONS.md`, Phase 9Q.3 owner ruling 2026-11-18)
+
+Assumptions Added/Changed
+None added. Existing `[UNVERIFIED]` in `docs/CONTEXT.md` — owner phrase "give user ability to manage sigma and other variables" interpreted as σ/C² entry forms — is unchanged and still awaits confirmation.
+
+Notes for Next Session
+The app was stopped for the dead-state gate and is not running; relaunch with `dotnet run --project src/OpdSimulator.App -c Release --no-build`. Keep Phase 9P paths unstaged until their own branch/PR. No PR was opened for `feat/theory-tab` by request.
+
+Session Handoff — 2026-11-18 04:13
+Branch: feat/theory-tab
+Status: In-Progress (awaiting owner review; no PR opened)
+
+Done
+Phase 9Q.2 — package/import supply-chain audit + Theory comment truthfulness audit and removal (D-248, D-249) — `[~]` → `[x]` in `TODO.md` this session. Inventoried all 133 resolved NuGet packages against the single registered source, checked every direct package against its upstream, and enumerated every C# `using` and XAML `xmlns`; no suspicious import or maintainer found. Remediated three advisories by pinning patched versions without upgrading parent frameworks. Removed every Theory-tab comment and fixed the two false behaviours they concealed before deleting them: the Variability caption now names all five entry forms for every model, and a blur-created inline error clears immediately when the field is corrected. Synced all living docs.
+
+Verification table (AGENTS §18 — every requirement this phase touched)
+| Requirement | How it was verified | Result |
+|---|---|---|
+| Owner audit request — packages/imports | `dotnet list "$PWD/OpdSimulator.sln" package --vulnerable --include-transitive`, `dotnet nuget list source`, package/catalogue hash match, `using`/`xmlns` inventory | 133 packages hash-matched, one source, no advisories, no suspicious imports |
+| FR-UI-17 — inline error clears on fix | `InlineError_ClearsImmediatelyWhenFieldIsCorrected` (still-invalid typing keeps the error; corrected value clears flag + message and restores the solution) | PASS, non-vacuous against the pre-fix code |
+| FR-UI-44 — five forms named | `View_VariabilityControls_DescribeAllFiveEntryForms` | PASS for all three models |
+| FR-UI-44 — validation waits for blur | `InlineError_WaitsForExplicitValidation` | PASS |
+| AGENTS §10.4 — dead state | deleted all `bin`/`obj`, restore, Release+Debug `--no-restore` build and `--no-build` test | 0/0 warnings/errors; 1025/1025 in both |
+| AGENTS §18 — evidence | two 9Q frames re-rendered by the dead-state gate | 1200×760, 134,219 B and 143,975 B, unreviewed (B-012) |
+
+In Progress
+None
+
+What is complete:
+All 9Q.2 code, tests and living docs. `feat/theory-tab` carries four previously pushed commits plus this session's `d644e1b`; no PR opened.
+
+What remains:
+Owner review of `feat/theory-tab` and merge to `main`. The uncommitted Phase 9P set stays untouched and unstaged. Owner visual inspection of 27 headless frames (B-012).
+
+Next Session Should Start With
+Owner review of `feat/theory-tab`, then merge to `main`.
+
+Close the two re-rendered Phase 9Q frames in B-012 after the owner looks at them.
+
+Blocked
+B-012 — owner visual inspection of the 27-frame headless screenshot backlog, including the two re-rendered Phase 9Q frames (does not block code or this phase).
+
+Git State
+Commits made this session: `d644e1b` — `fix: audit dependencies and remove Theory tab comments` (20 files, +311/−294; only 9Q.2 paths, no 9P work staged).
+Pushed to origin: Yes — `feat/theory-tab` → `origin/feat/theory-tab` (`827c5e5..749cf99`); no PR opened (owner review required).
+Uncommitted changes: the entire uncommitted Phase 9P source/test/doc set remains preserved and unstaged.
+
+Build & Test
+dotnet build: PASS — dead-state Release and Debug, 0 errors / 0 warnings; pre-commit Release rerun also 0/0.
+dotnet test: PASS — **1025/1025 in both configurations** (Core 183 / Data 139 / Cli 45 / App 658); `--filter Phase9Q` **31/31 in both**.
+Warnings: 0.
+
+Files Touched
+src/OpdSimulator.App: modified `OpdSimulator.App.csproj` (three D-248 pins), `Services/TheoryWorkedSolutionBuilder.cs` and `Views/TheoryTab.axaml(.cs)` (all comments removed), `ViewModels/TheoryTabViewModel.cs` (comments removed, `ClearErrorIfNowValid`, five-form caption text).
+
+tests: modified all four test `.csproj` files (D-248 pins), `Phase9QTheoryTests.cs` (two audit tests + one FR-UI-17 clearing test; comments removed), `Phase9QScreenshots.cs` (comments removed).
+
+docs: `PRD.md` (v1.16.7 request + v1.16.8 completion), `REQUIREMENTS.md` (FR-UI-44 evidence 31 tests, D-249, header v1.16.8), `DECISIONS.md` (D-248/D-249), `DEV_LAUNCH.md` (pins, exact commands, verification, changelog), `USER_MANUAL.md` + `USER_MANUAL_FULL.md` (blur/clear wording), `CONTEXT.md` (two verified audit facts), `BLOCKERS.md` (B-012 re-render note), `TODO.md`, this `PROGRESS.md`.
+
+Decisions Made
+D-248 — pin `Tmds.DBus.Protocol 0.21.3`, `System.Net.Http 4.3.4`, `System.Text.RegularExpressions 4.3.1` rather than upgrading Avalonia/xunit (`docs/DECISIONS.md`).
+
+D-249 — remove all Theory comments, overriding the general XML-doc rule for those six files only; correct false UI text and blur validation first (`docs/DECISIONS.md`).
+
+Assumptions Added/Changed
+No new assumptions. The existing **[UNVERIFIED]** σ/C² interpretation from D-247 remains open in `docs/CONTEXT.md`; two **[VERIFIED]** implementation facts about the dependency/import audit were added there.
+
+Notes for Next Session
+Local SDK is 8.0.134 (`global.json` pins 8.0.100, `rollForward: latestFeature`); older DEV_LAUNCH rows cite 8.0.131 and are historical. The app process launched at 03:12 exited **normally** at 04:15:34 (`Application exiting.`, no `crash-*.log`); the four `Ignoring known Wayland DBus quirk` lines in `logs/app-20261118.log` are the handled `com.canonical.AppMenu.Registrar` absence on this headless Wayland host, not a failure, and predate the D-248 pins. It was relaunched at **04:21** with the D-248-pinned build (`dotnet run --project src/OpdSimulator.App -c Release --no-build`, logged `Application started. Main window created.`) and is open for owner testing. Stage only 9Q.2 paths with `git add -p` or blobs — the Phase 9P hunks in `docs/PRD.md`, `docs/REQUIREMENTS.md` and `docs/TODO.md` are still unstaged and must stay that way.
+
+Session Handoff — 2026-11-18 03:18 — Phase 9Q.1 IMPLEMENTED (Theory answer-key review fixes; owner-verifiable build running)
+Branch: feat/theory-tab
+Status: In-Progress (awaiting owner review; no PR opened)
+
+Done
+Phase 9Q.1 — Theory-tab answer-key review fixes (FR-UI-44 `[UPDATED]`, D-247) — `[~]` → `[x]` in `TODO.md` this session. Applied all five owner notes: removed the redundant PASTA caption; one formula per sheet line and one arithmetic step per substitution line; added σ and squared-CV (C²) spread forms with an exponential-spread hint; relabelled `60·Lq` "Aggregate customer wait per hour"; added a dedicated full-name column. Fixed a real defect found by the new tests — `TheoryTabViewModel.SetVariabilityMode` threw `ArgumentOutOfRangeException` for the two new modes.
+
+Verification table (AGENTS §18 — every requirement this phase touched)
+| Requirement | How it was verified | Result |
+|---|---|---|
+| FR-UI-44 — five spread forms | `Variability_SigmaAndSquaredCv_MatchCv`, existing three-form test | σ and C² display the textbook quantity and agree with CV; 5/5 forms in the dropdown |
+| FR-UI-44 — models coincide at Cs² = 1 | `SpreadHint_ExplainsWhyMm1AndMg1Agree`, `Builder_Gg1_WithPoissonArrivals_ReducesToMg1` | Amber hint appears for M/G/1 default and G/G/1 defaults; disappears at Cs² = 0.25 |
+| FR-UI-44 — full names, stepped substitutions, aggregate-wait label | `WorkedRows_HaveFullNamesAndSteppedSubstitutions`, `View_ShowsFullNameColumnAndSpreadHint`, `View_FullNameColumn_StaysOnScreenAtProductionSize` | Name column present and on-screen at 1200×760; each step on its own line; `Wait/h` row says "Aggregate customer wait per hour" |
+| FR-UI-44 — one formula per line | `FormulaSheet_PutsEachFormulaOnItsOwnLine` | No line carries two formulas in M/M/1 or M/G/1 sheets |
+| FR-UI-44 — no redundant PASTA caption | `PWaitNote_OnlyExplainsTheOmittedGg1Row` | Empty for M/M/1 and M/G/1; G/G/1 still explains the omitted row |
+| §18 click-through | `Phase9QScreenshots` re-rendered on the real `MainWindow` at its declared 1200×760 | New frames 134,219 B and 143,975 B; structural assertions green; **owner visual inspection pending (B-012)** |
+| Build / gate | Dead-state `restore` → Release build+test → Debug build+test; clean 9Q-only tree in a temp worktree | 0 errors / 0 warnings; **1022/1022 both configurations**; clean 9Q-only tree **995/995**; `--filter Phase9Q` **28/28** |
+
+In Progress
+None — 9Q.1 is committed (`471fe6a`) and pushed; the uncommitted 9P work is deliberately preserved for its own branch.
+
+What is complete:
+The D-247 code, tests and all living docs: PRD **v1.16.6**, **D-247**, REQUIREMENTS FR-UI-44 `[x]`, both user manuals, `DEV_LAUNCH.md`, `BLOCKERS.md` B-012, `CONTEXT.md`'s `[UNVERIFIED]` σ interpretation, `TODO.md`, `PROGRESS.md`, the two re-rendered §18 frames, and the dead-state gates in both configurations plus the clean 9Q-only tree.
+
+What remains:
+Owner review and merge of `feat/theory-tab` (commits `1a92e4f`, `40fe117`, `471fe6a`, pushed). Owner visual inspection of the re-rendered frames — B-012 — does not block the code. Owner confirmation of the σ/C² interpretation in `CONTEXT.md` (tagged `[UNVERIFIED]`). The uncommitted Phase 9P work must be committed on its own branch, not with 9Q.
+
+Next Session Should Start With
+Owner review of `feat/theory-tab`, then merge to `main`.
+
+Inspect the relaunched app (started 2026-11-18 03:12 with `dotnet run --project src/OpdSimulator.App -c Release --no-build`) and confirm the D-247 notes on screen; close the B-012 Phase 9Q frames.
+
+Blocked
+B-012 — owner visual inspection of the headless screenshot backlog, including the two re-rendered Phase 9Q frames (does not block code or this phase).
+
+Git State
+Commits made this session: `471fe6a` — `feat: refine Theory answer key from owner review` (13 files, +355/−71; only 9Q.1 paths, no 9P work).
+Pushed to origin: Yes — `feat/theory-tab` → `origin/feat/theory-tab` (`40fe117..471fe6a`); no PR opened (owner review required).
+Uncommitted changes: the entire uncommitted Phase 9P source/test/doc set remains preserved and unstaged.
+
+Build & Test
+dotnet build: PASS — dead-state Release and Debug, 0 errors / 0 warnings; clean 9Q-only tree Release also 0/0.
+dotnet test: PASS — **1022/1022 in both configurations** (Core 183 / Data 139 / Cli 45 / App 655); clean 9Q-only tree **995/995**; `--filter Phase9Q` **28/28**.
+Warnings: 0.
+
+Files Touched
+src/OpdSimulator.App: modified `Services/TheoryWorkedSolutionBuilder.cs` (`Name` field, stepped substitutions, σ/C² forms, one-formula-per-line sheet, PASTA caption removal), `ViewModels/TheoryTabViewModel.cs` (five spread modes, `SpreadHint`, `SetVariabilityMode` fix), `Views/TheoryTab.axaml` (Name column, hint, visibility converter).
+
+tests/OpdSimulator.App.Tests: modified `Phase9QTheoryTests.cs` (+7 D-247 tests); `Phase9QScreenshots.cs` unchanged but its two frames were re-rendered by the gate.
+
+docs: `PRD.md` (v1.16.6), `DECISIONS.md` (D-247), `REQUIREMENTS.md` (FR-UI-44), `TODO.md`, `DEV_LAUNCH.md`, `USER_MANUAL.md`, `USER_MANUAL_FULL.md`, `BLOCKERS.md` (B-012), `CONTEXT.md`, this `PROGRESS.md`.
+
+Decisions Made
+D-247 — five spread forms, exponential-spread hint, full-name column, one-step-per-line substitutions, honest aggregate-wait label, remove the PASTA caption (`docs/DECISIONS.md#d-247`).
+
+Assumptions Added/Changed
+**[UNVERIFIED] "give user ability to manage sigma and other variables" was interpreted as adding σ and squared-CV (C²) entry forms** — added to `docs/CONTEXT.md`; owner confirmation still needed.
+
+Notes for Next Session
+The staged 9Q.1 commit was verified from a detached worktree built from `git write-tree` — a clean tree with no 9P files — at 995 green, so the branch stays reviewable independently. Patch-level staging kept the mixed docs' 9P hunks unstaged; `git diff` still shows all 9P work. The two evidence frames remain unreviewed (D-166 permits regeneration until the owner has looked).
+
+---
+
+Session Handoff — 2026-11-18 02:10 — Phase 9Q IMPLEMENTED (single-server Theory tab; four-tab shell; honest Kingman wording; green)
+Branch: feat/theory-tab
+Status: In-Progress (awaiting owner review; no PR opened)
+
+Done
+Phase 9Q — Single-server Theory tab (FR-UI-44, D-246) — `[~]` → `[x]` in `TODO.md` this session. Created `TheoryTabViewModel`, `TheoryWorkedSolutionBuilder`, `TheoryTab.axaml(.cs)`; inserted the tab between Input and Help (`TabIndex=2` / Help `3`); corrected the Core/CLI Kingman wording without changing a formula; added 21 behaviour/view tests and two §18 frames; made the tab self-contained so it builds without the uncommitted Phase 9P helper.
+
+Verification table (AGENTS §18 — every requirement this phase touched)
+| Requirement | How it was verified | Result |
+|---|---|---|
+| FR-UI-44 — three single-server models, answer key | `Phase9QTheoryTests.Builder_Mm1_MatchesCoreErlangC`, `Builder_Mg1_UsesPollaczekKhinchine`, `Builder_Gg1_UsesKingmanAndOmitsPWait`, `Builder_Gg1_WithPoissonArrivals_ReducesToMg1` | All three answers equal Core `AnalyticalModels.TryCompute`; G/G/1 reduces to M/G/1 at Ca² = 1 |
+| FR-UI-44 — rate-wise/mean-wise, one time unit | `RateWiseAndMeanWise_SamePhysicalInputs_GiveTheSameAnswer`, `UnitChange_RewritesNumbersButKeepsTheAnswer`, `UnitChange_RescalesVarianceByTheSquareOfTheUnit` | Same physical λ/μ give the same Wq/Lq; switching units rewrites the text, not the answer |
+| FR-UI-44 — CV / variance / second moment | `Variability_CvVarianceSecondMoment_ProduceTheSameAnswer`, `Variability_SecondMomentBelowMeanSquared_IsRefused`, `Variability_CvZero_IsDeterministicAndValid` | All three forms agree; impossible moments refused; CV 0 accepted |
+| FR-UI-44 — worked substitutions, formula sheet | `Builder_SerialNumbers_AreContiguousFromOne`, `View_ShowsWorkedRowsAndHidesTheApproximationNoticeForMm1`, `View_FormulaSheet_IsCollapsedThenExpands` | Serials from 1; table rendered; sheet starts collapsed and opens |
+| FR-UI-44 — G/G/1 approximation notice, no P(wait) | `View_Gg1_ShowsProminentNoticeAndNoPWaitRow`, `Builder_Gg1_UsesKingmanAndOmitsPWait` | Amber notice visible above the numbers; no P(wait) row; Core `FormulaName` and CLI note corrected |
+| FR-UI-44 — invalid / unstable inputs | `UnstableArrivalRate_IsRefusedWithCause`, `BlankRate_NamesTheFieldAndDoesNotShowZero` | Named cause, no zero-filled answer |
+| Tab order (four tabs) | `Phase3ShellTests.MainWindow_HasFourTabs_InExpectedOrder`, arrow-key test; `Phase7DTests.Shell_Tabs_AreSimulationInputTheoryHelp`, `TabIndex_TheoryIsTwo`, `TabIndex_HelpIsThree` | Simulation \| Input \| Theory \| Help; keyboard navigation reaches Theory then Help |
+| FR-UI-36 — listing table serials | `Builder_SerialNumbers_AreContiguousFromOne` | Worked rows numbered from 1 |
+| §18 click-through | `Phase9QScreenshots` — headless walkthrough on the real `MainWindow` at its declared 1200×760, selecting M/M/1 and G/G/1 and observing the notice/table/sheet | Frames `phase-9q-theory-mm1.png`, `phase-9q-theory-gg1.png`; structural assertions green; **owner visual inspection pending (B-012)** |
+| Build / gate | Dead-state `restore` → Release build+test → Debug build+test | 0 errors / 0 warnings, **1015/1015** in both; 9Q-only tree **988/988**; filter 21/21 |
+
+In Progress
+None — 9Q is committed (`1a92e4f`) and pushed; the uncommitted 9P work is deliberately preserved for its own branch.
+
+What is complete:
+The Theory tab and its four-tab shell, the honest Kingman wording in Core and CLI, PRD **v1.16.5**, **D-246** (including the self-containment amendment), REQUIREMENTS FR-UI-44 `[x]`, both user manuals, `DEV_LAUNCH.md`, `BLOCKERS.md` B-012, `CONTEXT.md`'s verified G/G/1 note, and both dead-state gates.
+
+What remains:
+Owner review and merge of `feat/theory-tab` (commit `1a92e4f`, pushed). Owner visual inspection of the two new frames — B-012 — does not block the code. The uncommitted Phase 9P work must be committed on its own branch, not with 9Q.
+
+Next Session Should Start With
+Owner review of `feat/theory-tab`, then merge to `main`.
+
+Commit the uncommitted Phase 9P work on its own branch when it is ready; it was deliberately not staged here.
+
+Blocked
+B-012 — owner visual inspection of the headless screenshot backlog, including the two new Phase 9Q frames (does not block code or this phase).
+
+Git State
+Commits made this session: `1a92e4f` — `feat: add single-server Theory tab answer key` (23 files, +1826/−34; only 9Q paths, no 9P work).
+Pushed to origin: Yes — `feat/theory-tab` → `origin/feat/theory-tab`, upstream tracking set; no PR opened (owner review required).
+Uncommitted changes: the entire uncommitted Phase 9P source/test/doc set remains preserved and unstaged.
+
+Build & Test
+dotnet build: PASS — dead-state Release and Debug, 0 errors / 0 warnings.
+dotnet test: PASS — **1015/1015 in both configurations** (Core 183 / Data 139 / Cli 45 / App 648); clean 9Q-only tree 988/988; `--filter Phase9Q` 21/21.
+Warnings: 0.
+
+Files Touched
+src/OpdSimulator.App: new `Services/TheoryWorkedSolutionBuilder.cs`, `ViewModels/TheoryTabViewModel.cs`, `Views/TheoryTab.axaml(.cs)`; modified `ViewModels/MainViewModel.cs` (TheoryTab only), `Views/MainWindow.axaml`.
+
+src/OpdSimulator.Core / src/OpdSimulator.Cli: `Analytics/AnalyticalModels.cs`, `Commands/ValidateCommand.cs` — Kingman wording only, no formula change.
+
+docs: `PRD.md` (v1.16.5), `DECISIONS.md` (D-246 + amendment), `REQUIREMENTS.md` (FR-UI-44), `TODO.md`, `DEV_LAUNCH.md`, `USER_MANUAL.md`, `USER_MANUAL_FULL.md`, `BLOCKERS.md`, `CONTEXT.md`, this `PROGRESS.md`, plus the §19.6 tab note in `AGENTS.md`.
+
+tests/OpdSimulator.App.Tests: new `Phase9QTheoryTests.cs`, `Phase9QScreenshots.cs`; updated `Phase3ShellTests.cs`, `Phase7DTests.cs`.
+
+Decisions Made
+D-246 — The Theory tab reuses Core's closed forms and labels G/G/1 honestly; owner ruled it self-contained rather than depending on the uncommitted 9P unit helper (`docs/DECISIONS.md#d-246`).
+
+Assumptions Added/Changed
+**[VERIFIED] G/G/1 has no simple exact steady-state mean formula** — two-moment Allen–Cunneen / Kingman is exact at Ca² = 1 and a heuristic otherwise; added to `docs/CONTEXT.md`.
+
+Notes for Next Session
+The 9Q-only commit intentionally carries PRD **v1.16.5** without the uncommitted **v1.16.4** 9P row, so the change history will show a gap until 9P lands; that is the price of keeping 9P reviewable and uncommitted, and no requirement was renumbered. `TheoryTabViewModel` converts units by enum name through `FittingTimeUnits`, so adding a sixth `TimeUnit` member in 9P requires the same name to exist in `FittingTimeUnit`. The two evidence frames were re-rendered by the dead-state gate and remain unreviewed (D-166 permits regeneration until the owner has looked).
+
+---
+
+## Resume — 2026-11-18 01:36 — reconciled: 3 findings
+
+Findings: (1) recorded branch `feat/general-arrivals` disagreed with reality (`feat/foundation-unit-and-authority`); (2) uncommitted Phase 9P source/test/doc changes are preserved and not staged by Phase 9Q; (3) `AGENTS.md` §19.6 still says "tab 2 of four: Simulation | Input | Token Generator | Help" while the app and PRD say three tabs — reconciled here as four tabs with Theory at index 2 and Help at index 3. Branch `feat/theory-tab` created from current HEAD.
 
 Session Handoff — 2026-11-11 06:15 — Phase 8X IMPLEMENTED (quiet launch, prebuilt dropdowns, moved fitting unit, three-tab shell, full manual; green)
 Branch: feat/general-arrivals
