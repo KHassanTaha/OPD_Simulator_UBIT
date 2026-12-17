@@ -7,10 +7,12 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using LiveChartsCore;
 using LiveChartsCore.Defaults;
+using LiveChartsCore.Kernel;
 using LiveChartsCore.Measure;
 using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Avalonia;
 using LiveChartsCore.SkiaSharpView.Painting;
+using LiveChartsCore.SkiaSharpView.Painting.Effects;
 using SkiaSharp;
 
 /// <summary>
@@ -264,6 +266,7 @@ public static class ChartControlBuilder
             .OrderByDescending(s => s.Points.Count == 0 ? 0 : s.Points.Average(p => p.Length))
             .ToList();
 
+        var timeAxis = data.TimeAxis;
         var series = new List<ISeries>();
         foreach (var stage in ordered)
         {
@@ -272,17 +275,28 @@ public static class ChartControlBuilder
             // events. A straight segment would draw an average that never
             // existed, and smoothing would invent the same fiction more
             // prettily. Numeric X pairs time/length directly.
-            series.Add(new StepLineSeries<ObservablePoint>
+            var line = new StepLineSeries<ObservablePoint>
             {
                 Name = stage.StageName,
                 Values = stage.Points
-                    .Select(p => new ObservablePoint(p.Time, p.Length))
+                    .Select(p => new ObservablePoint(p.Time, p.IsSeam ? double.NaN : p.Length))
                     .ToList(),
                 Stroke = new SolidColorPaint(
                     SeriesPaletteColor(stage.StageIndex), 2),
                 Fill = null,
                 GeometrySize = 0,
-            });
+                // The service inserts a NaN point at each session seam; without
+                // this the line would join the last point of Day n to the first
+                // of Day n+1 across the display-only gutter (D-223).
+                EnableNullSplitting = true,
+            };
+
+            if (timeAxis is not null)
+            {
+                line.XToolTipLabelFormatter = point => timeAxis.FormatTooltip(point.Model?.X ?? 0d);
+            }
+
+            series.Add(line);
         }
 
         // +1 headroom: the queue length steps to whole numbers, so an axis that
@@ -293,28 +307,60 @@ public static class ChartControlBuilder
             .DefaultIfEmpty(0)
             .Max() + 1;
 
-        // When one operating session is selected the service has rebased time
-        // to minutes from the opening and reports the window length, so pin the
-        // X axis to 0…165 (FR-UI-40). "All sessions" keeps the automatic
-        // absolute-clock range.
-        var xAxis = data.XAxisMaximum is { } sessionMinutes
-            ? new Axis { MinLimit = 0, MaxLimit = sessionMinutes }
-            : null;
+        // The service owns the axis contract (D-223). A plain-horizon run has
+        // no TimeAxis and keeps LiveCharts' automatic absolute-clock range;
+        // session runs pin the range and the labeler published by the service.
+        var xAxis = timeAxis is null
+            ? null
+            : new Axis
+            {
+                MinLimit = timeAxis.Minimum,
+                MaxLimit = timeAxis.Maximum,
+                Name = timeAxis.Compressed
+                    ? "Operating minutes (closed time removed)"
+                    : "Minutes from session open",
+            };
 
-        return CreateChart(
+        var chart = CreateChart(
             series,
-            xLabeler: value => value.ToString("0.##", CultureInfo.InvariantCulture),
+            xLabeler: timeAxis is null
+                ? value => value.ToString("0.##", CultureInfo.InvariantCulture)
+                : timeAxis.FormatTick,
             yAxisOverride: new Axis { MinLimit = 0, MaxLimit = yMax },
             xAxisOverride: xAxis);
+
+        // A selected session can extend past 165 while its queue drains. The
+        // marker is a chart section, not another series, so it adds no legend
+        // entry and no data point (checked in the builder test).
+        if (data.ArrivalsCloseAt is { } arrivalsClose)
+        {
+            chart.Sections = new IChartElement[]
+            {
+                new RectangularSection
+                {
+                    Xi = arrivalsClose,
+                    Xj = arrivalsClose,
+                    Fill = null,
+                    Stroke = new SolidColorPaint(SKColors.Gray, 1)
+                    {
+                        PathEffect = new DashEffect(new float[] { 4, 4 }),
+                    },
+                    Label = "arrivals close",
+                },
+            };
+        }
+
+        return chart;
     }
 
     /// <summary>
-    /// Creates the waiting-time histogram (FR-UI-4 P2, Phase 6c.5): one column
-    /// series for the selected stage, X = equal-width waiting-time bins, Y =
-    /// patient count. With <paramref name="logScale"/> the Y axis becomes a
-    /// base-10 <see cref="LogarithmicAxis"/> — for long tails; bins with zero
-    /// patients are dropped then (log 0 is undefined and empty bins carry no
-    /// visual mass on a log axis anyway). Returns null for a seriesless card.
+    /// Creates the waiting-time histogram (FR-UI-4 P2, Phase 6c.5, reshaped in
+    /// Phase 8Z / D-224): one column series for the selected stage, X = short
+    /// waiting-time bin labels, Y = patient count with named axes and integer
+    /// ticks. With <paramref name="logScale"/> the Y axis becomes a named base-10
+    /// <see cref="LogarithmicAxis"/>; bins with zero patients are dropped then
+    /// (log 0 is undefined) and the caption says so. Returns null for a
+    /// seriesless card.
     /// </summary>
     public static CartesianChart? BuildWaitHistogramChart(WaitHistogramData data, bool logScale)
     {
@@ -335,13 +381,33 @@ public static class ChartControlBuilder
                 Values = values,
                 Fill = new SolidColorPaint(SeriesPaletteColor(data.StageIndex)),
                 MaxBarWidth = 26,
+                // Hover answers "how many patients, what share" (D-224 §5.6).
+                YToolTipLabelFormatter = point => WaitHistogramService.BarTooltip(data, point.Index),
             },
         };
+
+        // One series, and the widget title, stage selector and caption already
+        // name the stage — a legend would repeat it (D-224 §7.2).
+        Axis yAxis = logScale
+            ? new LogarithmicAxis(10)
+            {
+                Name = "Patients per bin (log scale)",
+                MinLimit = 1,
+            }
+            : new Axis
+            {
+                Name = "Patients per bin",
+                MinLimit = 0,
+                MinStep = 1,
+            };
+        yAxis.Labeler = value => value.ToString("0", CultureInfo.InvariantCulture);
 
         return CreateChart(
             series,
             data.Categories,
-            yAxisOverride: logScale ? new LogarithmicAxis(10) : null);
+            showLegend: false,
+            xAxisOverride: new Axis { Name = "Waiting time (minutes)", LabelsRotation = 0 },
+            yAxisOverride: yAxis);
     }
 
     /// <summary>
