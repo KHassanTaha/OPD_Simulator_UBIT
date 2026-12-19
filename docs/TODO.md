@@ -1,6 +1,6 @@
 # TODO.md
 
-Last updated: 2026-12-18
+Last updated: 2026-12-20
 > **Completion rule:** A task that adds/removes a feature is not `[x] DONE`
 > until `DEV_LAUNCH.md` reflects the change (if build/launch affected) and
 > `USER_MANUAL.md` reflects the change (if UI/workflow affected) — see
@@ -11,6 +11,8 @@ Last updated: 2026-12-18
 > updated with Source + Test.
 
 ## Active
+
+- [x] DONE — **Issue #1 — two Windows-only test failures fixed** (2026-12-20, D-269, D-270): `PresetStore.FindExistingFile` resolves existing files from the directory listing so case-variant saves preserve the on-disk casing on Windows; `StageFamilyDispatchTests` pins the raw uniform-draw hash on all platforms and the sample-byte hashes on Linux, and `DistributionSamplerTests.Exponential_MatchesInverseCdfTransform_ForBothSamplers` pins the inverse-CDF transform on the running platform. Dead-state Release and Debug gates **1,200/1,200 green each, 0 warnings / 0 errors**. Windows host execution not run locally (Linux host); B-006 remains the wider Windows gate.
 
 - [x] DONE — **Integration merge — all delivered branches and reference docs on `main`** (2026-12-18, owner direct instruction, D-268): merged 9P, 9A, 9C, 8Y (via 8Z), 8Z, 9Q Theory and Phase 6 guide/presets into `integration/2026-12-17` then fast-forwarded `main`; imported deep-dive, calculations/flow, reference set, cleanup plan and report; preserved archive branches (`docs/archive-deep-dive-2026-12-17`, `docs/reference-plan-2026-12-17`, `archive/m6-charts-wip-2026-12-17`); resolved 10 doc conflicts as chronological unions and restored the truncated 9P/9A/9Q PROGRESS entries; set Help to tab index 3 (`HelpTabIndex`) and updated the Phase 6 guide tests/screenshot; Release gate **0 warnings / 0 errors, 1,177/1,177 tests green** (Data 139 / Cli 45 / Core 192 / App 801); public fresh clone of `main` re-verified with same build/test result and CLI `verify` on the sample CSV; release `feedback-2026-12-18` provides the downloadable snapshot; `planning.md` remains untracked. See `docs/PROGRESS.md` and D-268.
 
