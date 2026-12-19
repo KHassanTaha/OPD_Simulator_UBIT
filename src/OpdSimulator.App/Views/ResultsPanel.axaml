@@ -78,7 +78,7 @@
                               Margin="0,0,0,4"
                               VerticalAlignment="Top"
                               Click="OnCustomiseToggled"
-                              ToolTip.Tip="Choose which result widgets are visible (FR-UI-14)"/>
+                              ToolTip.Tip="Choose which result widgets are visible"/>
             </Grid>
 
             <!-- Widget-visibility chooser. -->
@@ -92,7 +92,7 @@
                                FontSize="{DynamicResource FontSizeCaption}"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource BrushTextSecondary}"
-                               ToolTip.Tip="Widget visibility is remembered; configuration and results are not (FR-UI-21)"/>
+                               ToolTip.Tip="Widget visibility is remembered; configuration and results are not"/>
                     <UniformGrid Columns="2">
                         <CheckBox IsChecked="{Binding ShowMetrics, Mode=TwoWay}" Content="Metrics"/>
                         <CheckBox IsChecked="{Binding ShowChiSquare, Mode=TwoWay}" Content="Chi-square"/>
@@ -139,7 +139,7 @@
                         Command="{Binding ShowCalculationsCommand}"
                         IsVisible="{Binding HasCalculations}"
                         VerticalAlignment="Center"
-                        ToolTip.Tip="Show the formulas and inputs behind every number on this tab (Phase 8M)."/>
+                        ToolTip.Tip="Show the formulas and inputs behind every number on this tab."/>
             </Grid>
 
             <!-- Metrics widget (FR-STAT-6/7). -->

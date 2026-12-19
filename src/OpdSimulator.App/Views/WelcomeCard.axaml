@@ -25,7 +25,7 @@
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource BrushTextPrimary}"
                        HorizontalAlignment="Center"/>
-            <TextBlock Text="{Binding CourseCode} — {Binding CourseName}"
+            <TextBlock Text="{Binding CourseIdentity}"
                        FontSize="{DynamicResource FontSizeBody}"
                        Foreground="{DynamicResource BrushTextSecondary}"
                        HorizontalAlignment="Center"/>

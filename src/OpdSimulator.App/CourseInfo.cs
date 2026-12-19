@@ -8,7 +8,7 @@ namespace OpdSimulator.App;
 public static class CourseInfo
 {
     /// <summary>Full course name shown on the welcome card.</summary>
-    public const string CourseName = "Simulation & Modelling";
+    public const string CourseName = "Modelling and Simulation";
 
     /// <summary>Course code as it appears on the transcript (CS-577).</summary>
     public const string CourseCode = "CS-577";
@@ -28,6 +28,20 @@ public static class CourseInfo
         "M. Shayan Ghouri",
         "Zayan Ali",
         "Yahya Arif Butt",
+    };
+
+    /// <summary>
+    /// Roll numbers aligned with <see cref="Members"/> by index, shown beside
+    /// each member on the welcome card.
+    /// </summary>
+    public static readonly string[] RollNumbers =
+    {
+        "EB-24210006122",
+        "EB-24210006013",
+        "EB-24210006025",
+        "EB-24210006073",
+        "EB-24210006119",
+        "EB-24210006130",
     };
 
     /// <summary>

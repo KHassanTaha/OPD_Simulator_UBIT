@@ -44,7 +44,7 @@
                                FontSize="{DynamicResource FontSizeTitle}"
                                FontWeight="Bold"
                                Foreground="{DynamicResource BrushTextPrimary}"/>
-                    <TextBlock Text="Simulation &amp; Modelling — Weekday Clinic"
+                    <TextBlock Text="Modelling and Simulation — Weekday Clinic"
                                Classes="Caption"/>
                 </StackPanel>
             </StackPanel>

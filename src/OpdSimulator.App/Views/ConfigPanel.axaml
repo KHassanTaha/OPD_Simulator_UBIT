@@ -107,7 +107,7 @@
                 <!-- ───── 2 · Model ────────────────────────────────────── -->
                 <controls:CollapsibleSection Title="2 · Model"
                                              IsExpanded="{Binding IsModelSectionExpanded, Mode=TwoWay}"
-                                             HelpText="Distribution shapes and how the entered numbers are interpreted (rate-wise vs mean-wise, CONTEXT §5.6).">
+                                             HelpText="Distribution shapes and how the entered numbers are interpreted (rate-wise vs mean-wise).">
                     <StackPanel Spacing="{DynamicResource SpaceM}">
                         <controls:DropdownField Label="Inter-arrival distribution"
                                                      Placeholder="Choose a distribution…"
@@ -166,7 +166,7 @@
                                              IsExpanded="{Binding IsParametersSectionExpanded, Mode=TwoWay}"
                                              IsOptional="True"
                                              IsEnabledToggle="{Binding ParametersIsOptionalEnabled, Mode=TwoWay}"
-                                             HelpText="Optional overrides; blanks fall back to the fitted values (manual input takes precedence, CONTEXT §5.6).">
+                                             HelpText="Optional overrides; blanks fall back to the fitted values (manual input takes precedence).">
                     <StackPanel Spacing="{DynamicResource SpaceM}">
                         <!-- Phase 7A: the parameter-mode radio lives here (was
                              in Model) alongside the unit of the λ / μ entries,
@@ -216,7 +216,7 @@
                                        FontSize="{DynamicResource FontSizeBody}"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource BrushTextPrimary}"
-                                       ToolTip.Tip="ρᵢ = λᵢ / (cᵢ·μᵢ). λᵢ is this stage's inflow after p_exit and p_bypass routing — not the front-door λ. Values below 1 are required for a stable queue (CONTEXT §2.3)."/>
+                                       ToolTip.Tip="ρᵢ = λᵢ / (cᵢ·μᵢ). λᵢ is this stage's inflow after p_exit and p_bypass routing — not the front-door λ. A stable queue needs ρ below 1."/>
                             <TextBlock Text="{Binding RhoSummary}"
                                        Classes="Caption"
                                        TextWrapping="Wrap"/>
@@ -279,7 +279,7 @@
                 <!-- ───── 4 · Stages (1–5) ─────────────────────────────── -->
                 <controls:CollapsibleSection Title="4 · Stages"
                                              IsExpanded="{Binding IsStagesSectionExpanded, Mode=TwoWay}"
-                                             HelpText="Named stages through which every patient flows. The stage list defines topology only (name + server count); the service rate μ comes from the loaded data or the Parameters section (5d.1, D-112).">
+                                             HelpText="Named stages through which every patient flows. The stage list defines topology only (name + server count); the service rate μ comes from the loaded data or the Parameters section.">
                     <StackPanel Spacing="{DynamicResource SpaceM}">
                         <!-- Phase 8K (D-150, task 8K.4): the defaults that seed NEW
                              rows. Deliberately not a run-wide override — a stage's own
@@ -291,7 +291,7 @@
                                    Foreground="{DynamicResource BrushTextSecondary}"/>
                         <TextBlock Classes="Caption"
                                    TextWrapping="Wrap"
-                                   Text="Stages added from now on start with this service family. Stages already listed keep whatever they have; use Apply to all stages to change them. Arrivals are engine-wide and fixed by the Model section (9A, D-229)."/>
+                                   Text="Stages added from now on start with this service family. Stages already listed keep whatever they have; use Apply to all stages to change them. Arrivals are engine-wide and fixed by the Model section."/>
                         <StackPanel Spacing="{DynamicResource SpaceM}">
                             <controls:DropdownField Label="Default service family for new stages"
                                                          Placeholder="e.g., Exponential"
@@ -331,7 +331,7 @@
                 <!-- ───── 5 · Horizon ──────────────────────────────────── -->
                 <controls:CollapsibleSection Title="5 · Horizon"
                                              IsExpanded="{Binding IsHorizonSectionExpanded, Mode=TwoWay}"
-                                             HelpText="Simulation length, run mode and the clinic opening pattern (Mon–Thu &amp; Sat, 08:15–11:00, CONTEXT §1.1). The diagnostic trace mode runs a bounded minutes-horizon simulation that records every event (D-105, D-174).">
+                                             HelpText="Simulation length, run mode and the clinic opening pattern (Mon–Thu and Sat, 08:15–11:00). The diagnostic trace mode runs a bounded minutes-horizon simulation that records every event.">
                     <StackPanel Spacing="{DynamicResource SpaceM}">
                         <!-- Run mode first, then the duration control that applies to
                              it. D-174 removed the old "Time span" dropdown: it drove
@@ -416,7 +416,7 @@
                                              IsExpanded="{Binding IsAdvancedSectionExpanded, Mode=TwoWay}"
                                              IsOptional="True"
                                              IsEnabledToggle="{Binding AdvancedIsOptionalEnabled, Mode=TwoWay}"
-                                             HelpText="Reproducibility and the per-event trace detail written by a diagnostic-trace run (only that run mode records a trace — D-105).">
+                                             HelpText="Reproducibility and the per-event trace detail written by a diagnostic-trace run (only that run mode records a trace).">
                     <StackPanel Spacing="{DynamicResource SpaceM}">
                         <controls:ValidatedField x:Name="SeedField"
                                                  Label="Random seed"
