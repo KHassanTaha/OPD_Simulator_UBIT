@@ -6,7 +6,7 @@ spec → code → test → decision.
 **Source of truth:** `PRD.md` (master). If this file disagrees with PRD.md,
 PRD.md wins.
 
-**Last synced with PRD.md:** 2026-12-20 (v1.18.2)
+**Last synced with PRD.md:** 2026-12-20 (v1.18.3)
 **Status vocabulary:** `[ ]` TODO · `[~]` IN PROGRESS · `[x]` DONE ·
 `[?]` BLOCKED · `[-]` CANCELLED
 
@@ -37,7 +37,7 @@ PRD.md wins.
 | FR-UI-19 | Preset save/load/import/export; schemaVersion JSON | [x] | `App/Services/Preset.cs`, `PresetNaming.cs`, `PresetStore.cs`, `PresetMapping.cs`, `App/ViewModels/ConfigPanelViewModel.Presets.cs`, `App/Views/PresetManagerDialog.cs`, `App/Views/ConfigPanel.axaml(.cs)`, `App/Controls/ThemedDialog.axaml.cs` (`ShowPromptAsync`), `App/ViewModels/ResultsPanelViewModel.cs` (`ApplyVisibleWidgets`) | `PresetStoreTests` (round-trip, v99 schema both ways, sanitisation, collisions, case-insensitive save/rename/duplicate, rename name update, ApplicationData path, export/import cycle, I/O wrapping, mapping), `Phase6PresetsTests` (save/load, missing-file exact inline message and stale binding cleared, no-data clears previous file, view prefs round-trip and disk persistence, save prompt, Ctrl+O), `Phase6PresetsScreenshot` | D-265, D-267, D-269 (supersedes D-083's deleted implementation) |
 | FR-UI-20 | Selected data preview table (read-only, virtualised, sortable) | [x] | Controls/DataPreviewTable.axaml + Services/DataPreviewStore.cs + Models/DataBindingResult.cs (src/OpdSimulator.App) + Views/ResultsPanel.axaml (preview widget) | DataPreviewStoreTests (App.Tests) | D-080, D-081, D-104 |
 | FR-UI-21 | Empty startup; explicit preset selection; no auto-restore | [x] | ConfigPanelViewModel factory defaults, ResultsPanelViewModel (welcome card shown until first run), MainWindow (Ctrl+O opens Manage presets), PresetStore (no `_lastSession.json` read; legacy file not listed) | Phase5RunFlowTests.WelcomeCard_VisibleInitially_ReplacedByFirstRunAttempt; Phase6PresetsTests.Startup_ShowsNone_EvenWhenPresetsExistOnDisk, Startup_IgnoresALegacyLastSessionFile, CtrlO_OpensThePresetManagerDialog | D-083, D-104, D-267 |
-| FR-UI-22 | Time unit selector (min/sec/hr) with conversion to minutes at parameter-build time. Results-panel captions that display a rate SHALL reflect the user's chosen unit. | [~] — declaration + conversion implemented; results-panel unit display pending | Models/TimeUnit.cs, Controls/TimeUnitSelector.axaml, ViewModels/ConfigPanelViewModel.cs (ToPerMinute) | Phase7ATests.TimeUnit_Default_IsMinutes, ToPerMinute_Seconds_MultipliesBy60, ToPerMinute_Hours_DividesBy60, TimeUnitSelector_BindsToViewModel | D-125 |
+| FR-UI-22 | Time unit selector (min/sec/hr) with conversion to minutes at parameter-build time. Results-panel captions that display a rate SHALL reflect the user's chosen unit. | [x] | Models/TimeUnit.cs (`RateFromPerMinute`), Controls/TimeUnitSelector.axaml, ViewModels/ConfigPanelViewModel.cs (`ToPerMinute`), ViewModels/ResultsPanelViewModel.cs (`TimeUnit`, `StageRatesCaption`, `SetMetrics`), ViewModels/MainViewModel.cs (TimeUnit sync), Views/ResultsPanel.axaml (`StageRatesCaption`) | Phase7ATests.TimeUnit_Default_IsMinutes, ToPerMinute_Seconds_MultipliesBy60, ToPerMinute_Hours_DividesBy60, TimeUnitSelector_BindsToViewModel; ResultsUnitCaptionTests (5: default minutes, unit change after run, unit before run, MainViewModel propagation, headless walkthrough) | D-125, D-272 |
 | FR-UI-23 | Parameter mode (Rate-wise / Mean-wise) toggle in the Parameters section | [x] | ViewModels/ConfigPanelViewModel.cs (ParameterMode), Views/ConfigPanel.axaml | Phase7ATests (ParameterMode_Default_IsRateWise, RateWise_LambdaPassesThrough, MeanWise_LambdaIsInverseOfMean, MeanWise_SecondsMean_ConvertsCorrectly) | D-125 |
 | FR-UI-24 | Horizon Duration, diagnostic mode only (time-span presets removed; **Days field owns the calendar length and counts operating sessions**, D-199) | [x] | src/OpdSimulator.App/ViewModels/ConfigPanelViewModel.cs (`DiagnosticDurationPreset {OneHour, FifteenMinutes, CustomMinutes}`, `ResolveDiagnosticMinutes`, `DefaultDiagnosticMinutes=60`, `IsCustomMinutesVisible`), Views/ConfigPanel.axaml (Duration dropdown + custom-minutes `ValidatedField`), Views/ConfigPanel.axaml.cs (blur validation → `ValidateCustomMinutes`) | Phase7ATests (Duration_DefaultsToOneHour, Duration_FifteenMinutes_ReturnsHorizonMinutes15, Duration_OneHour_ReturnsHorizonMinutes60, Duration_FirstOptionIsTheDefault, DurationOptions_AreOrderedForTheDefault); Phase8OTests (Horizon_DiagnosticDurationDoesNotDriveCalendarRunLength, Horizon_HiddenCustomMinutesErrorDoesNotBlockTheRun, CalendarMode_IgnoresAnInvalidDiagnosticDuration, DiagnosticMode_RefusesAnInvalidDuration) | **D-174**; the operating-day reading of the Days field is **FR-SIM-12**, planned for 8T.1 |
 | FR-UI-27 | Stage-identical chart colour from one shared stage-index palette; hue-wrap past the fourth stage; reordering must not change colour | [x] | src/OpdSimulator.App/Services/StageColourPalette.cs (ForStageIndex, HueStepDegrees=15 × floor(i/4)), Assets/Theme.axaml (ColorChartSeries1..4), Assets/ChartTheme.axaml (BrushChartSeries1..4 repointed) | Phase8MPaletteTests (Palette_DifferentIndices_ReturnDifferentColours, Palette_SameIndexAlwaysReturnsSameColour, Palette_BeyondFourStagesRotatesHueInsteadOfRepeating, Palette_BrushMatchesColourForSameIndex, Palette_AmberIsDistinctFromEveryStageColour); Phase8MQueueAndCalculationsTests (QueueChart_CarriesAStageIndexForTheSharedPalette, StageLegend_MatchesTheChartsOwnStages); Phase8MChartTests (UtilisationChart_StagesRenamedStillMapToPaletteByIndex) | D-163 |
@@ -149,13 +149,13 @@ PRD.md wins.
 ## Coverage Summary
 
 - Total requirements: 102
-- `[x]` DONE: 81
-- `[~]` IN PROGRESS: 10
+- `[x]` DONE: 82
+- `[~]` IN PROGRESS: 9
 - `[ ]` TODO: 11
 - `[?]` BLOCKED: 0
 - `[-]` CANCELLED: 0
 
-**Coverage:** 79.4% (81/102)
+**Coverage:** 80.4% (82/102)
 
 **9A recount — 2026-11-19, PRD v1.17.0.** Four rows were added `[x]`
 (FR-UI-45, FR-UI-46, FR-UI-47, FR-UI-48) for the built and verified panel-relevance
@@ -257,6 +257,7 @@ but no source or test.
 
 | Date | Change |
 |------|--------|
+| 2026-12-20 | FR-UI-22 `[x]` — results-panel throughput and per-stage λ/μ are converted to the selected Time unit and named in captions; durations remain minutes; execution and headless walkthrough recorded in `ResultsUnitCaptionTests` (D-272; frame `fr-ui-22-unit-captions.png`, unreviewed B-012). Recount: 102 total / 82 `[x]` / 9 `[~]` / 11 `[ ]` = 80.4%. |
 | 2026-12-20 | FR-UI-13 `[x]` — Clear All confirmation + Undo toast implemented with config/results snapshots and the headless click walkthrough (`ClearAllUndoTests`, D-271; frame `fr-ui-13-clear-all-undo.png`, unreviewed B-012). Matrix counts recounted: 102 total / 81 `[x]` / 10 `[~]` / 11 `[ ]` = 79.4%. |
 | 2026-11-19 | Phase 9A traceability against PRD **v1.17.0**: **FR-UI-45/46/47/48** added `[x]` with source files, named tests and decision IDs. No existing status changed; the four new PRD rows are all built, tested and covered by the §18 verification entry in `docs/PROGRESS.md`. Full App suite 661/661 green at the time of writing; Release/Debug and dead-state verification recorded in `docs/PROGRESS.md`. |
 | 2026-11-18 | Phase 9Q.3 traceability against PRD **v1.16.9**: **FR-UI-44** evidence extended from 31 to **38** tests — seven mean-wise display tests (`MeanWiseSubstitution_ShowsTheReciprocalStep`, `RateWiseSubstitution_RemainsCanonicalAndUnchanged`, `MeanWiseFormulaSheet_StaysInRateNotation`, `MeanWiseFields_ShowMeanTimeLabelsAndUnits`, `MeanWiseSubstitution_UsesTheTypedTimeUnit`, `MeanWise_InvalidFieldError_NamesTheVisibleLabel`, `View_MeanWise_BindsMeanTimeLabelsAndUnits`) — and decision **D-250** added. Requirement text records that mean-wise substitutions show the reciprocal/evaluation step while formulas stay canonical. No requirement ID was added or removed, so the matrix stays in sync with PRD v1.16.9 and has no orphan rows; header updated from v1.16.8. |

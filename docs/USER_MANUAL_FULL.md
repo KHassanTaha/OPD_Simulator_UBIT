@@ -226,7 +226,7 @@ Blank fields fall back to fitted values; typed values win.
 | Control | What it controls |
 |---------|------------------|
 | **Parameter mode** radios | How λ/μ are typed: **Rate-wise** (events per minute) or **Mean-wise** (minutes per event). |
-| **Time unit** | The **one** unit for λ, both μ entries and the service spread: `minutes` (default), `seconds`, `hours`, `days` (1,440 min) or `sessions` (165 min). The Input tab fits and reports in this same unit; the engine stays per minute. Gamma `k` is unitless and the arrival spread stays in minutes. |
+| **Time unit** | The **one** unit for λ, both μ entries and the service spread: `minutes` (default), `seconds`, `hours`, `days` (1,440 min) or `sessions` (165 min). The Input tab fits and reports in this same unit, and Results-panel rates (throughput, per-stage λ and μ) are displayed and captioned in it; the engine stays per minute. Gamma `k` is unitless and the arrival spread stays in minutes. |
 | **Manual λ** | Overrides the fitted arrival rate. Its caption and badge name the selected **Time unit** and rate/mean shape. |
 | **Manual μ per stage** | Comma-list fallback for a stage with no fitted rate. Hidden in manual mode (rows own their μ there). An explicit per-stage edit still outranks it. |
 | **Utilisation ρ per stage** | Read-only ρ from the **same `NetworkTopology` as the run**, using routed inflow and the same μ resolver; p_exit/p_bypass edits update it immediately. `—` means the form cannot yet produce a number, not zero. |

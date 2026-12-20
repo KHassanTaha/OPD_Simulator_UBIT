@@ -220,6 +220,11 @@ Two values do **not** convert: the Gamma shape `k` is unitless,
 and the **arrival spread** stays in minutes. There is no second "distribution
 fitting unit" dropdown. The choice is never saved.
 
+On the **Results** panel, every rate follows this same unit: the **Throughput**
+line and the per-stage **λ** and **μ** columns are converted, and the per-stage
+table carries a caption naming the unit (for example `Rates (λ, μ) per hour`).
+Durations on that panel — waits, drains and operating time — stay in minutes.
+
 ### Per-stage service rate μ (fit default, manual override)
 
 For a stage the loaded file covers, the **fitted** μ is the default the run

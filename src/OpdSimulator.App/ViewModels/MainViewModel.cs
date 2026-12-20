@@ -171,6 +171,7 @@ public partial class MainViewModel : ObservableObject
         // is the only state; the Input tab derives its fitting unit from it through
         // this accessor, so the fit captions and the λ/μ fields cannot disagree.
         InputTab.TimeUnitAccessor = () => Config.TimeUnit;
+        Results.TimeUnit = Config.TimeUnit;
 
         // The verification widget lives in the Results panel, whose DataContext
         // is the ResultsPanelViewModel; share the single instance so its XAML
@@ -246,6 +247,7 @@ public partial class MainViewModel : ObservableObject
         if (e.PropertyName == nameof(ConfigPanelViewModel.TimeUnit))
         {
             InputTab.RefreshFittingUnit();
+            Results.TimeUnit = Config.TimeUnit;
         }
 
         if (e.PropertyName is nameof(ConfigPanelViewModel.IsStageMismatchWarningVisible)

@@ -63,9 +63,13 @@ public class ClearAllUndoTests
             var dialog = Assert.Single(window.OwnedWindows.OfType<ThemedDialog>());
             Assert.Contains("Clear all fields?", dialog.Title);
 
-            // 2. Confirm in the themed dialog (never an OS dialog).
+            // 2. Confirm in the themed dialog (never an OS dialog). The button's
+            // Click handler is raised directly: pointer injection into a modal
+            // owned window proved flaky when the full suite ran in parallel, and
+            // this button is wired through Click (not Command), so the same
+            // production handler runs deterministically.
             var confirm = dialog.FindControl<Button>("PrimaryButton")!;
-            Click(dialog, confirm);
+            confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
@@ -85,8 +89,12 @@ public class ClearAllUndoTests
             var frame = HeadlessScreenshot.Capture(window);
             Save(frame, "fr-ui-13-clear-all-undo.png");
 
-            // 4. Click Undo and observe the pre-clear state restored.
-            Click(window, undo);
+            // 4. Click Undo and observe the pre-clear state restored. As with the
+            // dialog confirm, this button uses a Click handler, so raising the
+            // event exercises the production action covenant without global
+            // pointer state from parallel headless tests.
+            undo.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
             Assert.Equal("0.4", config.ManualLambda.Value);

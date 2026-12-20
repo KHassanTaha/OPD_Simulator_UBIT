@@ -445,7 +445,9 @@ public partial class ResultsPanelViewModel : ObservableObject
         SystemMetrics.Add(new MetricRow("Average wait (min)", N0(result.AverageWaitMinutes)));
         SystemMetrics.Add(new MetricRow("Average queue length", N0(result.AverageQueueLength)));
         SystemMetrics.Add(new MetricRow("Average system time (min)", N0(result.AverageSystemTimeMinutes)));
-        SystemMetrics.Add(new MetricRow("Throughput (per min)", N0(result.ThroughputPerMinute)));
+        SystemMetrics.Add(new MetricRow(
+            $"Throughput (per {TimeUnits.RateUnit(TimeUnit)})",
+            N0(TimeUnits.RateFromPerMinute(result.ThroughputPerMinute, TimeUnit))));
         SystemMetrics.Add(new MetricRow("Operating time (min)", N0(result.OperatingTimeMinutes)));
 
         StabilityRows.Clear();
@@ -457,9 +459,9 @@ public partial class ResultsPanelViewModel : ObservableObject
             StageRows.Add(new StageMetricRow(
                 $"{serial++}",
                 stage.StageName,
-                N0(stage.ArrivalRate),
+                N0(TimeUnits.RateFromPerMinute(stage.ArrivalRate, TimeUnit)),
                 $"{stage.ServerCount}",
-                N0(stage.ServiceRate),
+                N0(TimeUnits.RateFromPerMinute(stage.ServiceRate, TimeUnit)),
                 N0(stage.Rho),
                 $"{stage.PatientsServed}",
                 N0(stage.AverageWaitMinutes),
@@ -899,6 +901,36 @@ public partial class ResultsPanelViewModel : ObservableObject
 
     /// <summary>System-totals rows of the metrics widget.</summary>
     public ObservableCollection<MetricRow> SystemMetrics { get; } = new();
+
+    /// <summary>
+    /// The time unit the input panel's rates were entered in. Results-panel
+    /// rates are displayed per this unit (FR-UI-22); durations stay in minutes.
+    /// </summary>
+    /// <remarks>
+    /// Kept in sync by <see cref="MainViewModel"/> from
+    /// <see cref="ConfigPanelViewModel.TimeUnit"/>, which is the single unit
+    /// state in the app (D-240). Changing it reformats the already-completed
+    /// run through the same <see cref="SetMetrics"/> pass a new run uses, so
+    /// the two paths cannot produce different numbers.
+    /// </remarks>
+    [ObservableProperty]
+    private TimeUnit _timeUnit = TimeUnit.Minutes;
+
+    partial void OnTimeUnitChanged(TimeUnit value)
+    {
+        OnPropertyChanged(nameof(StageRatesCaption));
+        if (_lastResult is not null)
+        {
+            SetMetrics(_lastResult);
+        }
+    }
+
+    /// <summary>
+    /// Caption above the per-stage table stating which time unit the λ and μ
+    /// columns are expressed in (FR-UI-22).
+    /// </summary>
+    public string StageRatesCaption =>
+        $"Rates (λ, μ) per {TimeUnits.RateUnit(TimeUnit)}";
 
     /// <summary>Per-stage rows of the metrics widget.</summary>
     public ObservableCollection<StageMetricRow> StageRows { get; } = new();

@@ -71,4 +71,14 @@ public static class TimeUnits
     /// <param name="unit">The unit.</param>
     /// <returns>The denominator suffix.</returns>
     public static string RateUnit(TimeUnit unit) => FittingTimeUnits.RateUnit(ToFitting(unit));
+
+    /// <summary>
+    /// Converts a per-minute rate to a rate per <paramref name="unit"/>
+    /// (e.g. 0.5/min is 30/hour).
+    /// </summary>
+    /// <param name="ratePerMinute">The rate in events per minute.</param>
+    /// <param name="unit">The unit to express the rate in.</param>
+    /// <returns>The rate per <paramref name="unit"/>.</returns>
+    public static double RateFromPerMinute(double ratePerMinute, TimeUnit unit) =>
+        FittingTimeUnits.RateFromPerMinute(ratePerMinute, ToFitting(unit));
 }

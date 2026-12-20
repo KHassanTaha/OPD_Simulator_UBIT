@@ -131,7 +131,7 @@ Last updated: 2026-12-20
 ### Phase 8D polish (capture-only — 2026-09-18)
 > Same capture-only rule as Post-Phase-5 polish (above): visual / UX nits are
 > **logged here, not fixed**. A row here is never `[x] DONE` until the fix lands.
-- [ ] Results-panel captions: show rate values in the user's chosen time unit (min/sec/hr). Required by FR-UI-22 as currently marked `[~]` (declaration + conversion landed in Phase 7A; D-125).
+- [x] Results-panel captions: show rate values in the user's chosen time unit (min/sec/hr). Required by FR-UI-22 as currently marked `[~]` (declaration + conversion landed in Phase 7A; D-125). **DONE 2026-12-20 (D-272):** throughput and per-stage λ/μ convert to the selected Time unit and carry unit captions; `ResultsUnitCaptionTests` + frame `fr-ui-22-unit-captions.png` (unreviewed B-012).
 - [ ] Consider a "steady-state hint" in the Analytical validation widget: when the widget is hidden because the horizon is < 100,000 min, show a short line explaining what horizon would unlock it. Defer.
 - [ ] **`Phase7DScreenshots` flaked once under full-suite load** (8D gate observation): align its frame-capture harness with `HeadlessScreenshot.Capture` (the 8D/8C helper) so all screenshot tests share one dispatcher-safe path, then re-run the suite twice to confirm the flake is gone.
 

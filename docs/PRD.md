@@ -1,6 +1,6 @@
 # Product Requirements Document – OPD Clinic Queue Simulator
 
-**Version:** v1.18.2
+**Version:** v1.18.3
 **Date:** 2026-12-20
 **Author:** Taha Hassan
 **Course:** Simulation & Modelling
@@ -698,6 +698,7 @@ The event trace table (FR-UI-39) SHALL render a multi-day run's trace — tens o
 
 | Version | Date | Change | Sections Impacted |
 |---|---|---|---|
+| v1.18.3 | 2026-12-20 | **FR-UI-22 `[FIXED]` — results-panel rate captions follow the chosen time unit (D-272).** Previous state: the Parameters selector and engine-boundary conversion existed (D-125), but the Results panel always printed rates per minute and carried no chosen-unit caption (matrix `[~]`). New state: the Results panel converts throughput and the per-stage λ and μ columns into the selected unit and names it in the Throughput label and the per-stage rate caption; durations remain minutes, results stay per-minute, and changing the unit reformats a completed run without re-running it. | §5.1 (FR-UI-22), §10 |
 | v1.18.2 | 2026-12-20 | **FR-UI-13 `[FIXED]` — Clear All is undoable (D-271).** Previous state: Clear All asked for confirmation and then reset the configuration, uploaded file and results with no way back (the PRD requirement still read `[ ]` in REQUIREMENTS). New state: `MainWindow` hosts a bottom-right toast overlay; a confirmed Clear All captures the config panel's full state (via the preset mapping plus provenance/fit disclosures) and the results panel's last completed run, then publishes an **Undo** toast whose action restores the configuration, uploaded binding, run results, verification widgets and α caption. Undo is one-shot and in-session only. | §5.1 (FR-UI-13), §10 |
 | v1.18.1 | 2026-12-20 | **[FIXED] Two Windows-only test failures (issue #1).** Preset saves resolve existing files from the directory listing so a case-variant save keeps the on-disk casing on Windows (D-269); the exponential golden-hash test pins the raw uniform stream on every platform and keeps raw sample-byte hashes on Linux, with a sampler inverse-CDF test on the running platform's `Math.Log` (D-270). No requirement status changed. | §10 |
 | v1.17.6 | 2026-12-17 | **FR-19 `[FIXED]` — the preset system is rebuilt (D-267).** Previous state: presets shipped in M5, were deleted by the GUI rebuild (`2a7bd0b`), and the matrix still claimed them done (D-265). New state: the Simulation tab carries **Preset**, **Save preset…** (with overwrite confirmation) and **Manage presets…** (load, rename, duplicate, delete, export, import; **Ctrl+O**); presets are `schemaVersion` JSON files under `<ApplicationData>/OpdSimulator/presets/`, store every config field plus the data-file path, visible result widgets and collapsed sections, compare names case-insensitively, and sanitise file names. A missing data file loads the rest of the preset, clears the file field and shows the exact inline message *"The file referenced by this preset was not found. Please reselect it."* Startup remains `(none)`; a legacy `_lastSession.json` is ignored and not listed; no demo preset is seeded (D-267). | §5.1 (FR-UI-19, FR-UI-21), §10 |

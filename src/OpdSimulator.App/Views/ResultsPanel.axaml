@@ -188,6 +188,10 @@
                     <TextBlock Text="Per stage"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <TextBlock x:Name="StageRatesCaption"
+                               Text="{Binding StageRatesCaption}"
+                               FontSize="{DynamicResource FontSizeCaption}"
+                               Foreground="{DynamicResource BrushTextMuted}"/>
                     <!-- The "#" column is the 8Q.5 serial-number rule, applied here
                          because this is the per-stage listing (Phase 8Q.3). -->
                     <Grid ColumnDefinitions="30,86,52,40,58,52,56,64,64,64" ColumnSpacing="8">
