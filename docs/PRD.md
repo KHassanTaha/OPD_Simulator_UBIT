@@ -1,6 +1,6 @@
 # Product Requirements Document – OPD Clinic Queue Simulator
 
-**Version:** v1.18.3
+**Version:** v1.18.4
 **Date:** 2026-12-20
 **Author:** Taha Hassan
 **Course:** Simulation & Modelling
@@ -698,6 +698,7 @@ The event trace table (FR-UI-39) SHALL render a multi-day run's trace — tens o
 
 | Version | Date | Change | Sections Impacted |
 |---|---|---|---|
+| v1.18.4 | 2026-12-20 | **FR-DATA-10 `[FIXED]` — optional per-server columns compute historical per-server utilisation (D-273).** Previous state: files with optional `reception_server`, `screening_server` or `doctor_server` columns loaded (extra columns were retained), but the Input tab showed only the stage-level figure and stated that per-server utilisation was assumed even. New state: each stage with a server-ID column groups served rows by trimmed, case-insensitive server identity, shows each server's busy minutes and `utilisation = busy ÷ operating minutes`, warns when max − min > 0.15 (FR-STAT-7's analytical threshold), excludes a blank server cell on a served row with a warning while ignoring blanks on unserved rows, and says whether the file supplied the split or an even share is assumed. Files without the columns still load without issue and fall back to stage-level only. | §5.2 (FR-DATA-10), §10 |
 | v1.18.3 | 2026-12-20 | **FR-UI-22 `[FIXED]` — results-panel rate captions follow the chosen time unit (D-272).** Previous state: the Parameters selector and engine-boundary conversion existed (D-125), but the Results panel always printed rates per minute and carried no chosen-unit caption (matrix `[~]`). New state: the Results panel converts throughput and the per-stage λ and μ columns into the selected unit and names it in the Throughput label and the per-stage rate caption; durations remain minutes, results stay per-minute, and changing the unit reformats a completed run without re-running it. | §5.1 (FR-UI-22), §10 |
 | v1.18.2 | 2026-12-20 | **FR-UI-13 `[FIXED]` — Clear All is undoable (D-271).** Previous state: Clear All asked for confirmation and then reset the configuration, uploaded file and results with no way back (the PRD requirement still read `[ ]` in REQUIREMENTS). New state: `MainWindow` hosts a bottom-right toast overlay; a confirmed Clear All captures the config panel's full state (via the preset mapping plus provenance/fit disclosures) and the results panel's last completed run, then publishes an **Undo** toast whose action restores the configuration, uploaded binding, run results, verification widgets and α caption. Undo is one-shot and in-session only. | §5.1 (FR-UI-13), §10 |
 | v1.18.1 | 2026-12-20 | **[FIXED] Two Windows-only test failures (issue #1).** Preset saves resolve existing files from the directory listing so a case-variant save keeps the on-disk casing on Windows (D-269); the exponential golden-hash test pins the raw uniform stream on every platform and keeps raw sample-byte hashes on Linux, with a sampler inverse-CDF test on the running platform's `Math.Log` (D-270). No requirement status changed. | §10 |

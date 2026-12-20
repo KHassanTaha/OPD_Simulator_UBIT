@@ -3,9 +3,21 @@ namespace OpdSimulator.App.Services;
 using OpdSimulator.App.Models;
 
 /// <summary>
+/// One server's recorded busy time and historical utilisation at a stage,
+/// computed from an optional <c>{stage}_server</c> column (FR-DATA-10).
+/// </summary>
+/// <param name="ServerId">Server identity as recorded in the file, trimmed.</param>
+/// <param name="BusyMinutes">Sum of the stage's recorded service minutes assigned to this server.</param>
+/// <param name="Utilisation">Busy minutes divided by the operating minutes (server's own share).</param>
+public sealed record HistoricalServerMetrics(
+    string ServerId,
+    double BusyMinutes,
+    double Utilisation);
+
+/// <summary>
 /// One stage's historical utilisation, computed from a loaded data file and the
 /// number of servers the user records as having been open when the data was
-/// collected (Phase 8Q.1, D-178).
+/// collected (Phase 8Q.1, D-178; optional per-server columns FR-DATA-10, D-273).
 /// </summary>
 /// <param name="StageName">Clinic stage name as detected from the file's columns.</param>
 /// <param name="ServerCount">Servers recorded as present at this stage during collection (c).</param>
@@ -21,12 +33,22 @@ using OpdSimulator.App.Models;
 /// was this stage?" and not "how busy was server 3?".
 /// </para>
 /// <para>
-/// <b>Per-server utilisation is assumed even.</b> The clinic data carries
-/// <c>&lt;stage&gt;_start</c>/<c>&lt;stage&gt;_end</c> pairs and no server-ID column,
-/// so there is nothing in the file that says <i>which</i> table a given patient
-/// occupied. A per-server split would require inventing that assignment. The
-/// figure shown per server is therefore the stage figure itself, and the UI says
-/// so in words rather than implying the data supports a finer answer.
+/// <b>Per-server figures when the file carries server IDs.</b> If the file has
+/// the optional <c>{stage}_server</c> column (<c>reception_server</c>,
+/// <c>screening_server</c>, <c>doctor_server</c>), <see cref="PerServer"/> holds
+/// each recorded server's busy minutes ÷ operating minutes (FR-DATA-10, FR-STAT-7).
+/// Its imbalance flag is max − min &gt; 0.15. If the column is absent the list is
+/// empty and the readout falls back to stage-level only; absence never rejects the
+/// file. A blank server cell on a row that has service time at that stage is
+/// excluded from the per-server figures and counted in
+/// <see cref="BlankServerCellsExcluded"/>.
+/// </para>
+/// <para>
+/// <b>When there are no server-ID columns, per-server utilisation is assumed
+/// even.</b> The clinic data then carries only <c>&lt;stage&gt;_start</c>/<c>&lt;stage&gt;_end</c>
+/// pairs, so there is nothing in the file that says <i>which</i> table a given
+/// patient occupied. A per-server split would require inventing that assignment;
+/// the UI says so in words rather than implying the data supports a finer answer.
 /// </para>
 /// </remarks>
 public sealed record HistoricalStageMetrics(
@@ -36,6 +58,84 @@ public sealed record HistoricalStageMetrics(
     double OperatingMinutes,
     double StageUtilisation)
 {
+    /// <summary>
+    /// Per-server utilisation records computed from the optional server-ID column,
+    /// in server-ID order. Empty when the column is absent or no served row names
+    /// a server.
+    /// </summary>
+    public IReadOnlyList<HistoricalServerMetrics> PerServer { get; init; }
+        = Array.Empty<HistoricalServerMetrics>();
+
+    /// <summary>True when at least one per-server record was computed for this stage.</summary>
+    public bool HasPerServer => PerServer.Count > 0;
+
+    /// <summary>
+    /// Number of rows with service time at this stage whose server cell was blank,
+    /// so they were left out of <see cref="PerServer"/> (CONTEXT §5.7 assumption).
+    /// </summary>
+    public int BlankServerCellsExcluded { get; init; }
+
+    /// <summary>
+    /// True when the loaded file has an optional <c>{StageName}_server</c> column,
+    /// even if every served row left it blank.
+    /// </summary>
+    public bool HasServerColumn { get; init; }
+
+    /// <summary>
+    /// Data-quality warning when blank server cells were excluded from per-server
+    /// utilisation; empty when none were excluded.
+    /// </summary>
+    public string PerServerWarning => BlankServerCellsExcluded > 0
+        ? $"{BlankServerCellsExcluded} row(s) with {StageName} service time have no server ID; "
+          + "they are excluded from per-server utilisation."
+        : "";
+
+    /// <summary>
+    /// Spread between the busiest and quietest observed server: max − min, in
+    /// utilisation fraction units. Zero when fewer than two servers were observed.
+    /// </summary>
+    public double ServerUtilisationRange
+    {
+        get
+        {
+            if (PerServer.Count < 2)
+                return 0;
+
+            double max = PerServer.Max(s => s.Utilisation);
+            double min = PerServer.Min(s => s.Utilisation);
+            return max - min;
+        }
+    }
+
+    /// <summary>
+    /// True when at least two servers were observed and the spread exceeds the
+    /// 0.15 imbalance threshold (FR-STAT-7, strictly greater).
+    /// </summary>
+    public bool HasImbalance =>
+        PerServer.Count >= 2
+        && ServerUtilisationRange > HistoricalMetricsService.ImbalanceThreshold;
+
+    /// <summary>
+    /// Warning naming the busiest and quietest servers when <see cref="HasImbalance"/>
+    /// is true; empty otherwise.
+    /// </summary>
+    public string ImbalanceWarning
+    {
+        get
+        {
+            if (!HasImbalance)
+                return "";
+
+            var busiest = PerServer.MaxBy(s => s.Utilisation)!;
+            var quietest = PerServer.MinBy(s => s.Utilisation)!;
+            double range = ServerUtilisationRange;
+            return $"{StageName} per-server utilisation is imbalanced: max \u2212 min = "
+                + $"{range * 100:F1} pp (above {HistoricalMetricsService.ImbalanceThreshold * 100:F1} pp) "
+                + $"\u2014 {busiest.ServerId} {busiest.Utilisation * 100:F1}% vs "
+                + $"{quietest.ServerId} {quietest.Utilisation * 100:F1}%.";
+        }
+    }
+
     /// <summary>
     /// True when the stage's busy time exceeds its available server-time.
     /// </summary>
@@ -134,6 +234,12 @@ public static class HistoricalMetricsService
     private const double MinutesPerSession = 165.0;
 
     /// <summary>
+    /// Imbalance threshold for historical per-server utilisation (FR-STAT-7,
+    /// max − min strictly greater than 0.15).
+    /// </summary>
+    public const double ImbalanceThreshold = 0.15;
+
+    /// <summary>
     /// Computes historical utilisation per stage.
     /// </summary>
     /// <param name="binding">The analysed data file.</param>
@@ -171,15 +277,110 @@ public static class HistoricalMetricsService
                 continue;
 
             double total = times.Sum();
+            var perServer = ComputePerServer(binding, stage, operating.Minutes.Value);
             result.Add(new HistoricalStageMetrics(
                 stage,
                 servers,
                 total,
                 operating.Minutes.Value,
-                total / (servers * operating.Minutes.Value)));
+                total / (servers * operating.Minutes.Value))
+            {
+                PerServer = perServer.Servers,
+                BlankServerCellsExcluded = perServer.BlankCells,
+                HasServerColumn = perServer.HasColumn,
+            });
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Computes per-server busy minutes and utilisation from the optional
+    /// <c>{stage}_server</c> column (FR-DATA-10).
+    /// </summary>
+    /// <param name="binding">The analysed data file.</param>
+    /// <param name="stage">Detected clinic stage name.</param>
+    /// <param name="operatingMinutes">The operating-time divisor.</param>
+    /// <returns>
+    /// Per-server records ordered by server ID, the number of served rows
+    /// excluded because their server cell was blank, and whether the optional
+    /// column exists in the file at all. Empty records when absent.
+    /// </returns>
+    private static (IReadOnlyList<HistoricalServerMetrics> Servers, int BlankCells, bool HasColumn)
+        ComputePerServer(DataBindingResult binding, string stage, double operatingMinutes)
+    {
+        if (binding.DataSet is not { } dataSet)
+            return (Array.Empty<HistoricalServerMetrics>(), 0, false);
+
+        string? serverColumn = FindColumn(dataSet.Columns, $"{stage}_server");
+        string? startColumn = FindColumn(dataSet.Columns, $"{stage}_start");
+        string? endColumn = FindColumn(dataSet.Columns, $"{stage}_end");
+        if (serverColumn is null || startColumn is null || endColumn is null)
+            return (Array.Empty<HistoricalServerMetrics>(), 0, serverColumn is not null);
+
+        // Server IDs are opaque identities: trim surrounding whitespace and group
+        // case-insensitively so "S1" and "s1" are one server, keeping the first
+        // spelling seen as the label.
+        var busy = new Dictionary<string, (string Label, double Minutes)>(StringComparer.OrdinalIgnoreCase);
+        int blankCells = 0;
+
+        foreach (var row in dataSet.Rows)
+        {
+            if (!TryServiceMinutes(row, startColumn, endColumn, out double minutes))
+                continue;
+
+            row.TryGetValue(serverColumn, out string? raw);
+            string id = raw?.Trim() ?? "";
+            if (id.Length == 0)
+            {
+                blankCells++;
+                continue;
+            }
+
+            busy[id] = busy.TryGetValue(id, out var existing)
+                ? (existing.Label, existing.Minutes + minutes)
+                : (id, minutes);
+        }
+
+        var servers = busy.Values
+            .OrderBy(v => v.Label, StringComparer.OrdinalIgnoreCase)
+            .Select(v => new HistoricalServerMetrics(
+                v.Label,
+                v.Minutes,
+                v.Minutes / operatingMinutes))
+            .ToList();
+
+        return (servers, blankCells, true);
+    }
+
+    /// <summary>Finds a column name case-insensitively in the file's header list.</summary>
+    private static string? FindColumn(IReadOnlyList<string> columns, string name) =>
+        columns.FirstOrDefault(c => c.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Reads one row's service minutes for a stage, or false when the pair is
+    /// blank, unparseable or inverted.
+    /// </summary>
+    private static bool TryServiceMinutes(
+        IReadOnlyDictionary<string, string> row,
+        string startColumn,
+        string endColumn,
+        out double minutes)
+    {
+        minutes = 0;
+        if (!row.TryGetValue(startColumn, out string? startText)
+            || string.IsNullOrWhiteSpace(startText)
+            || !row.TryGetValue(endColumn, out string? endText)
+            || string.IsNullOrWhiteSpace(endText)
+            || !OpdSimulator.Data.Preprocess.TimeParser.TryParse(startText, out double start)
+            || !OpdSimulator.Data.Preprocess.TimeParser.TryParse(endText, out double end)
+            || end < start)
+        {
+            return false;
+        }
+
+        minutes = end - start;
+        return true;
     }
 
     /// <summary>

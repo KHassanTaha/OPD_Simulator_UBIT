@@ -304,10 +304,10 @@ Milestone 3 (multi-stage network) sub-block plan (kickoff 2026-09-13):
 - [ ] Implement clinic calendar (hours 8:15–11:00, closed Fri/Sun, daily cap, run-mode × horizon per D-009)
 - [x] Implement event log and step-by-step trace (viva trace file) — 2026-09-14 (first-class `trace` feature: Trace namespace D-055; level-blind engine via ITraceSink with passive TraceRandomSource D-057; `trace` CLI D-059; golden fixture + regression tests incl. draw-by-draw RNG parity and stats cross-check D-058; CLI end-to-end trace tests; 176 green, 0 warnings; commits f6b95e7/94a2d8e/e40e1e3; DEV_LAUNCH §6+§7.6, USER_MANUAL §7.6, REQUIREMENTS FR-VAL-4 refresh + coverage recompute to 63.0%, DECISIONS D-055..D-059, VIVA_ANSWERS +5 trace Q&As. Pending: owner review/merge of feat/milestone-4-event-trace)
 - [x] Engine: assign patient to random idle server (log the policy) — 2026-09-13 (IRandomServerSelectionPolicy D-050; RandomIdleSelection default, LowestIdSelection test-only; balance + negative regression tests green)
-- [ ] Statistics: track per-server busy time, compute per-server + stage-level utilisation
-- [ ] Statistics: flag imbalance when max−min utilisation > 0.15 (both simulated + historical)
-- [ ] Loader: parse optional server-ID columns for historical validation only
-- [ ] UI: metrics table shows per-server AND stage-level utilisation columns
+- [x] Statistics: track per-server busy time, compute per-server + stage-level utilisation — 2026-12-20 (simulated engine already had per-server `StageMetrics`; historical per-server added by FR-DATA-10/D-273)
+- [x] Statistics: flag imbalance when max−min utilisation > 0.15 (both simulated + historical) — 2026-12-20 (simulated FR-STAT-7 and historical `HistoricalStageMetrics.HasImbalance`, D-273)
+- [x] Loader: parse optional server-ID columns for historical validation only — 2026-12-20 (retained by DataSet; parsed in `HistoricalMetricsService.ComputePerServer`; absent columns never reject, D-273)
+- [x] UI: metrics table shows per-server AND stage-level utilisation columns — 2026-12-20 (Input tab shows per-server rows beside the stage-level figure with divisions and warnings; Results tab shows simulated per-server utilisation in the chart/calculations, D-273/D-171)
 - [ ] Build Avalonia UI (left config panel + right results panel; background-thread run + progress)
 - [x] Implement event log rendering — shipped with the Phase 6C trace widget (reconciled during 8D, 2026-09-18)
 - [x] (M5) Add LiveCharts2 NuGet package (update DEV_LAUNCH in the same change) — shipped Phase 6c.1 (D-116; `LiveChartsCore.SkiaSharpView.Avalonia 2.0.5`; reconciled during 8D, 2026-09-18)

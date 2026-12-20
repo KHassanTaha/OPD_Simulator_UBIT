@@ -1314,38 +1314,40 @@ without guessing. See [§6.11](#611-reading-the-calculations-dialog).
 
 <a id="historical-server-counts"></a>
 
-The Input tab asks you one thing the file cannot answer: **how many servers were
-working at each stage while the data was being collected.** There is one field
-per stage the file's own columns describe, in clinic order, each starting at 1.
+The Input tab asks you one thing the file cannot always answer: **how many servers were working at each stage while the data was being collected.** There is one field per stage the file's own columns describe, in clinic order, each starting at 1.
 
-These fields say "recorded during data collection" because that is what they
-are — your record, not a value in the file. The note under them says plainly
-that **server-ID columns are not present**: no column in the file says which
-server a patient saw, so the count you type is an assumption about how many
-could work at once. If two tables shared one queue, the accurate answer is 1 for
-that stage.
+These fields say "recorded during data collection" because that is what they are — your record, not a value the file has to contain. If the file has no server-ID columns, the note under them says plainly that **server-ID columns are not present**: no column says which server a patient saw, so the count you type is an assumption about how many could work at once. If two tables shared one queue, the accurate answer is 1 for that stage. If the file includes an optional server-ID column (`reception_server`, `screening_server` or `doctor_server`), the note changes to say the per-server figures come from the file's columns, which are shown separately below.
 
-Enter a whole number of 1 or more. A blank or non-numeric field is refused in
-place with a message saying what to type, rather than being quietly read as 1.
+Enter a whole number of 1 or more. A blank or non-numeric field is refused in place with a message saying what to type, rather than being quietly read as 1.
 
 #### Historical utilisation, and how to check it
 
-Underneath, each stage shows what utilisation *would* have been over the period
-you recorded. It is calculated as:
+Underneath, each stage shows what utilisation *would* have been over the period you recorded. It is calculated as:
 
 ```
 utilisation = total service minutes recorded ÷ (servers × operating minutes)
 ```
 
-So the number depends on the count you typed. Change the count and the figure
-changes — that is the point of showing them together.
+So the number depends on the count you typed. Change the count and the figure changes — that is the point of showing them together.
 
-Every row prints the division that produced it, so you never have to trust a
-percentage:
+Every row prints the division that produced it, so you never have to trust a percentage:
 
 ```
 Screening   48.5 %   = 80.0 ÷ (1 × 165.0)   (observed window)
 ```
+
+When the file names individual servers, each one also gets its own row:
+
+```
+S1: 6.1% = 10.0 ÷ 165.0
+S2: 24.2% = 40.0 ÷ 165.0
+```
+
+A per-server row divides that server's recorded busy minutes by the operating time. The stage-level row still divides the stage's total busy minutes by `(servers × operating time)`. Server names are trimmed and grouped without regard to letter case (`S1` and ` s1 ` are one server).
+
+**Server-ID columns and blank cells.** The server-ID columns are optional: a file without them is valid and falls back to the stage-level figure. The app never rejects a file for lacking them. If a row has service time at a stage but its server cell is blank, the row is excluded from that stage's per-server rows and a warning says how many rows were excluded. A blank cell on a row that was not served at that stage (for example, a Screening exit with no doctor visit) is expected and is ignored silently.
+
+**When per-server load is imbalanced.** If at least two servers are observed and the busiest server's utilisation exceeds the quietest by more than **15 percentage points** (`max − min > 0.15`), the stage shows an imbalance warning naming the two servers and the gap. This is the same strict threshold as the analytical per-server rule used for simulation results.
 
 **Which operating minutes are used.** The app always names the basis, because
 the two available answers are different numbers:

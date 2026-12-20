@@ -300,7 +300,7 @@ trace.
 | **Clear File** | Unloads the file and clears preview and fit cards. |
 | Status text | File name, row count, or the load failure summary. |
 | **Data preview** | Read-only, sortable table of the loaded rows; invalid rows are outlined red with the reason in a tooltip. First sheet only. |
-| **Servers** (per stage, when the file records them) | How many servers worked each stage; **Use for simulation →** copies them into the Stages configuration once. Historical utilisation is shown beside with its division. |
+| **Servers** (per stage, when the file records them) | How many servers worked each stage; **Use for simulation →** copies them into the Stages configuration once. Historical utilisation is shown beside with its division; optional `{stage}_server` columns add per-server busy minutes/util, blank-cell warnings and a >15 pp imbalance warning, while absent columns fall back to stage-level only. |
 | **Arrival rate (λ)** card | Both λ estimates; the radio picks which drives the run. |
 | **Distribution fit** cards | Histogram + fitted curve + chi-square verdict per series (inter-arrival, each stage's service). Reported in the same unit as the Simulation tab's **Time unit** selector (Workflow E). |
 

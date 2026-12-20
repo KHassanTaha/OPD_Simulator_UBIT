@@ -170,11 +170,21 @@ public partial class HistoricalMetricsViewModel : ObservableObject
         foreach (var metric in HistoricalMetricsService.ComputeFor(binding, counts))
             Stages.Add(new HistoricalStageRow(metric));
 
-        PerServerNote = Stages.Count > 0
-            ? "Per-server utilisation is assumed even; server-ID columns are not present "
-              + "in the loaded file, so a stage's busy time cannot be split between its "
-              + "individual servers."
-            : "";
+        bool hasPerServerFigures = Stages.Any(s => s.HasPerServer);
+        bool hasServerColumns = Stages.Any(s => s.HasServerColumn);
+        PerServerNote = Stages.Count == 0
+            ? ""
+            : hasPerServerFigures
+                ? "Per-server utilisation is computed from the file's server-ID columns: "
+                  + "each server's busy minutes ÷ the operating time. Stages without a "
+                  + "server-ID column show the stage-level figure only."
+                : hasServerColumns
+                    ? "Server-ID columns are present, but no served row names a server; "
+                      + "per-server utilisation cannot be split and only the stage-level "
+                      + "figure is shown."
+                    : "Per-server utilisation is assumed even; server-ID columns are not present "
+                      + "in the loaded file, so a stage's busy time cannot be split between its "
+                      + "individual servers.";
 
         RaiseHasMetrics();
     }
@@ -185,6 +195,21 @@ public partial class HistoricalMetricsViewModel : ObservableObject
         OnPropertyChanged(nameof(EmptyMessage));
     }
 }
+
+/// <summary>One observed server's displayed historical utilisation at a stage (FR-DATA-10).</summary>
+/// <param name="ServerId">Server identity as recorded in the file.</param>
+/// <param name="BusyMinutes">Total recorded service minutes for this server.</param>
+/// <param name="Utilisation">Utilisation fraction (busy ÷ operating minutes).</param>
+/// <param name="BusyTimeText">Total recorded service minutes formatted for display.</param>
+/// <param name="UtilisationText">Utilisation as a percentage.</param>
+/// <param name="DivisionText">The division behind the percentage, for checking on screen.</param>
+public sealed record HistoricalServerRow(
+    string ServerId,
+    double BusyMinutes,
+    double Utilisation,
+    string BusyTimeText,
+    string UtilisationText,
+    string DivisionText);
 
 /// <summary>One stage's displayed historical-utilisation row.</summary>
 public partial class HistoricalStageRow : ObservableObject
@@ -212,6 +237,25 @@ public partial class HistoricalStageRow : ObservableObject
 
         HasCapacityWarning = metrics.ExceedsCapacity;
         CapacityWarning = metrics.CapacityWarning;
+
+        PerServer = metrics.PerServer
+            .Select(s => new HistoricalServerRow(
+                s.ServerId,
+                s.BusyMinutes,
+                s.Utilisation,
+                $"{s.BusyMinutes:F1} min",
+                $"{s.Utilisation * 100:F1}%",
+                $"{s.Utilisation * 100:F1}% = {s.BusyMinutes:F1} ÷ {metrics.OperatingMinutes:F1}"))
+            .ToList();
+        PerServerHeading =
+            $"Per server (each server's busy minutes ÷ {metrics.OperatingMinutes:F1} operating minutes)";
+        HasPerServer = PerServer.Count > 0;
+        HasServerColumn = metrics.HasServerColumn;
+        PerServerWarning = metrics.PerServerWarning;
+        HasPerServerWarning = metrics.BlankServerCellsExcluded > 0;
+        HasImbalance = metrics.HasImbalance;
+        ImbalanceWarning = metrics.ImbalanceWarning;
+        ServerUtilisationRangeText = $"{metrics.ServerUtilisationRange * 100:F1} pp";
     }
 
     /// <summary>The detected clinic stage name.</summary>
@@ -249,4 +293,31 @@ public partial class HistoricalStageRow : ObservableObject
 
     /// <summary>Why the figure is above 100%, naming the likely causes.</summary>
     public string CapacityWarning { get; }
+
+    /// <summary>Per-server rows from the optional server-ID column; empty when absent.</summary>
+    public IReadOnlyList<HistoricalServerRow> PerServer { get; }
+
+    /// <summary>True when per-server figures were computed from a server-ID column.</summary>
+    public bool HasPerServer { get; }
+
+    /// <summary>True when the loaded file has this stage's optional server-ID column.</summary>
+    public bool HasServerColumn { get; }
+
+    /// <summary>Caption naming the per-server divisor.</summary>
+    public string PerServerHeading { get; }
+
+    /// <summary>True when blank server cells excluded served rows from per-server figures.</summary>
+    public bool HasPerServerWarning { get; }
+
+    /// <summary>Warning naming the number of rows excluded for a blank server cell.</summary>
+    public string PerServerWarning { get; }
+
+    /// <summary>True when observed per-server utilisation spread exceeds 0.15 (FR-STAT-7).</summary>
+    public bool HasImbalance { get; }
+
+    /// <summary>Warning naming the busiest and quietest servers when imbalanced.</summary>
+    public string ImbalanceWarning { get; }
+
+    /// <summary>Max − min server utilisation as a percentage-point range.</summary>
+    public string ServerUtilisationRangeText { get; }
 }

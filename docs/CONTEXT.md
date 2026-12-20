@@ -13,7 +13,7 @@
 - **Operating days:** Monday–Thursday and Saturday.
 - **Closed:** Friday, Sunday.
 - **Official hours:** 8:15 AM – 11:00 AM (165 operating minutes). _(Corrected 2026-09-29, D-172 — was recorded as 9:00 AM.)_
-- **Server count per stage is user-recorded, not file-recorded.** _(Owner ruling 2026-10-03, D-178.)_ The clinic capture has **no server-ID columns**: nothing in it says which server a patient saw, so the per-stage count on the Input tab is an **assumption about how many could work simultaneously**, and the UI says so. A stage served by two tables sharing one queue is honestly `1`. The historical utilisation figure therefore divides by a number the user supplied, which is why the Input tab shows the count, the figure and the division together rather than the percentage alone.
+- **Server count per stage is user-recorded unless optional server-ID columns are supplied.** _(Owner ruling 2026-10-03, D-178; optional columns D-273.)_ The operational clinic capture has **no server-ID columns**: nothing in it says which server a patient saw, so the per-stage count on the Input tab is an **assumption about how many could work simultaneously**, and the UI says so. A stage served by two tables sharing one queue is honestly `1`. The historical utilisation figure therefore divides by a number the user supplied, which is why the Input tab shows the count, the figure and the division together rather than the percentage alone. A file MAY carry optional `{stage}_server` columns; when present, per-server historical utilisation is computed from each named server's busy minutes ÷ operating time (D-273).
 
 - **Observed reality:** Patients begin arriving around **8:15 AM**; tokens issued from reception; screening service can begin as early as **8:45 AM**.
 - **Patient cap:** Observed average of roughly 80–100 patients/day (subject to confirmation). Modelled implicitly; not enforced as a hard constraint unless the user sets it.
@@ -394,11 +394,15 @@ engine defines as the mean of its per-server utilisations (D-121).
 > |util − stage mean| > 0.15 (owner's 6c.4 decision message, D-121) — a
 > per-server visual variant, because max−min only ever contrasts the two
 > extreme servers of a stage and cannot say *which* of the others deviate.
-> The historical per-server source was not implemented (the sample data has
-> no server-ID columns), so the widget flag applies to simulated engine runs
-> only, on the Results tab (run-derived figure — AGENTS §16.12).
+> Historical per-server utilisation is now implemented from the optional
+> `{stage}_server` columns (D-273): each observed server's busy minutes ÷
+> operating time, flagged when `max − min > 0.15` with a warning naming the
+> busiest and quietest servers. The operational capture has no such columns,
+> so for it only the stage-level figure is available; the simulated widget
+> flag still applies to engine runs only on the Results tab (run-derived
+> figure — AGENTS §16.12).
 
-> **[UNVERIFIED — assumption, 2026-09-13]** Blank cells inside an optional
+> **[UNVERIFIED — assumption, 2026-09-13; implemented 2026-12-20, D-273]** Blank cells inside an optional
 > server-ID column: where the patient WAS served at that stage, a blank
 > server cell is a **data-quality warning** and the row is excluded from
 > that stage's per-server calculation; where the patient was NOT served at

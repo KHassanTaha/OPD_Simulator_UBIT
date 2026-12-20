@@ -172,6 +172,39 @@
                                                 Message="{Binding CapacityWarning}"
                                                 Severity="Warning"
                                                 IsVisible="{Binding HasCapacityWarning}"/>
+
+                                            <!-- FR-DATA-10: per-server rows appear
+                                                 only when the file has a server-ID
+                                                 column for this stage. Each row
+                                                 prints its own division (D-176). -->
+                                            <StackPanel Spacing="2"
+                                                        Margin="0,4,0,0"
+                                                        IsVisible="{Binding HasPerServer}">
+                                                <TextBlock Text="{Binding PerServerHeading}"
+                                                           Classes="Caption"
+                                                           TextWrapping="Wrap"/>
+                                                <ItemsControl ItemsSource="{Binding PerServer}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:HistoricalServerRow">
+                                                            <TextBlock TextWrapping="Wrap"
+                                                                       Classes="Caption">
+                                                                <Run Text="{Binding ServerId, Mode=OneWay}"
+                                                                     FontWeight="SemiBold"/>
+                                                                <Run Text=": "/>
+                                                                <Run Text="{Binding DivisionText, Mode=OneWay}"/>
+                                                            </TextBlock>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <controls:ErrorBanner
+                                                    Message="{Binding PerServerWarning}"
+                                                    Severity="Warning"
+                                                    IsVisible="{Binding HasPerServerWarning}"/>
+                                                <controls:ErrorBanner
+                                                    Message="{Binding ImbalanceWarning}"
+                                                    Severity="Warning"
+                                                    IsVisible="{Binding HasImbalance}"/>
+                                            </StackPanel>
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
