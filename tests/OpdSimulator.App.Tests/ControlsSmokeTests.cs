@@ -164,6 +164,34 @@ public class ControlsSmokeTests
     }
 
     [AvaloniaFact]
+    public void ThemedToast_ActionButton_ExecutesActionThenClosesToast()
+    {
+        var toast = new ThemedToast();
+        var window = Host(toast);
+
+        int actions = 0;
+        int closes = 0;
+        var item = ToastItem.WithAction(
+            "Configuration cleared.",
+            "Undo",
+            new CommunityToolkit.Mvvm.Input.RelayCommand(() => actions++));
+        toast.Item = item;
+        toast.CloseCommand = new CommunityToolkit.Mvvm.Input.RelayCommand<ToastItem>(_ => closes++);
+
+        var action = toast.GetVisualDescendants().OfType<Button>()
+            .Single(b => b.Content?.ToString() == "Undo");
+        Assert.True(action.IsEffectivelyVisible, "an action toast must show its Undo button");
+        Assert.Equal("Undo", AutomationProperties.GetName(action));
+
+        action.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        Assert.Equal(1, actions);
+        Assert.Equal(1, closes);
+
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void PinnedFooterBar_PrimaryCommand_ExecutesAndDisabledDimmed()
     {
         var footer = new PinnedFooterBar { PrimaryText = "Start Calculation", PrimaryIsEnabled = false };

@@ -93,7 +93,28 @@ public partial class ThemedToast : UserControl
         };
         MessageText.Text = item.Message;
 
+        bool hasAction = !string.IsNullOrWhiteSpace(item.ActionLabel)
+            && item.ActionCommand is not null;
+        ActionButton.IsVisible = hasAction;
+        ActionButton.Content = item.ActionLabel ?? string.Empty;
+        if (hasAction)
+        {
+            AutomationProperties.SetName(ActionButton, item.ActionLabel!);
+        }
+
         AutomationProperties.SetName(this, $"Toast {SeverityLabel.Text}: {item.Message}");
+    }
+
+    private void OnActionClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (Item is { ActionCommand: { } command } && command.CanExecute(null))
+        {
+            command.Execute(null);
+        }
+
+        // The action has been taken, so the toast has done its job and closes
+        // itself (FR-UI-13: Undo is a one-shot affordance).
+        OnCloseClick(sender, e);
     }
 
     private void OnCloseClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

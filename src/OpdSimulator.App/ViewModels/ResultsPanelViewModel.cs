@@ -185,6 +185,20 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// <summary>Direct-to-Doctor probability the last run actually used (D-179).</summary>
     private double _effectiveBypassProbability;
 
+    /// <summary>
+    /// The state <see cref="CompleteRun"/> produced, kept so Clear All can be
+    /// undone (FR-UI-13). Null until the first completed (or refused) run.
+    /// </summary>
+    private ResultsUndoState? _lastCompletedState;
+
+    /// <summary>Everything a Clear All destroys about the results panel (FR-UI-13).</summary>
+    internal sealed record ResultsUndoState(
+        RunOutcome Outcome,
+        SimulationParameters? Parameters,
+        string? SourceDescription,
+        DataBindingResult? Binding,
+        string ChiSquareCaption);
+
     /// <summary>Welcome-card content (FR-UI-5).</summary>
     public WelcomeCardViewModel Welcome { get; } = new();
 
@@ -336,6 +350,29 @@ public partial class ResultsPanelViewModel : ObservableObject
         SetUtilisation(outcome.Result);
         SetQueueLength(outcome.Result);
         SetWaitHistogram(outcome.Result);
+
+        // Captured after every widget has been fed, so replaying it reproduces
+        // the same panel (FR-UI-13 Undo). Reset deliberately leaves it in place:
+        // it is the state the next Undo restores.
+        _lastCompletedState = new ResultsUndoState(
+            outcome, parameters, sourceDescription, binding, ChiSquareCaption);
+    }
+
+    /// <summary>Returns the pre-Clear-All snapshot, or null when no run has completed (FR-UI-13).</summary>
+    internal ResultsUndoState? CaptureUndoState() => _lastCompletedState;
+
+    /// <summary>
+    /// Replays a snapshot taken by <see cref="CaptureUndoState"/>: the caption
+    /// the run used plus a full <see cref="CompleteRun"/> pass, so every widget
+    /// is rebuilt from the same outcome the user was looking at.
+    /// </summary>
+    /// <param name="state">The snapshot to restore.</param>
+    internal void RestoreUndoState(ResultsUndoState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        ChiSquareCaption = state.ChiSquareCaption;
+        CompleteRun(state.Outcome, state.Parameters, state.SourceDescription, state.Binding);
     }
 
     private static string N0(double v) => $"{v:0.###}";

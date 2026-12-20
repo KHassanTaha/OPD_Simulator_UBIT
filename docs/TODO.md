@@ -189,7 +189,7 @@ Last updated: 2026-12-20
 - [x] Left config panel with scroll when overflow — 2026-09-14 (ConfigPanel axaml; Grid column 2*:5* with ScrollViewer + GridSplitter in MainWindow)
 - [x] Pinned "Start Calculation" footer — 2026-09-14 (PinnedFooterBar: Start RunCommand / Reset ResetAllCommand / Guide OpenGuideCommand)
 - [x] Collapsible sections with persisted state — 2026-09-14 (CollapsibleSection + SessionKey; collapsed state persisted via WidgetPreferences.CollapsedSections)
-- [ ] "Clear All" with confirmation dialog + Undo toast — Reset is instant + toast; confirmation/Undo deferred
+- [x] "Clear All" with confirmation dialog + Undo toast — 2026-12-20 (D-271; `ClearAllUndoTests` + headless click walkthrough; frame `fr-ui-13-clear-all-undo.png`; unreviewed visual B-012)
 
 ### Results Panel (FR-UI-14)
 - [x] Customisable widget selector — 2026-09-14 (Customise toggle in ResultsPanel; bindings from ResultsViewModel.WidgetKeys)

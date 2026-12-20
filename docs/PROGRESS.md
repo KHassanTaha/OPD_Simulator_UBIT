@@ -1,3 +1,14 @@
+## FR-UI-13 — Clear All confirmation + Undo toast — 2026-12-20
+
+- **Built:** `ToastItem` optional action (`WithAction`) + `ThemedToast` `ActionButton` (after the close button, so the close button remains the first button in visual tree order); `MainWindow` shell toast host bound to `MainViewModel.Toasts`; `MainViewModel.ResetAll` captures `ConfigPanelViewModel.CaptureUndoState()` and `ResultsPanelViewModel.CaptureUndoState()` before resetting and publishes one Undo toast; `UndoClearAllCommand` is one-shot, replays config through `PresetMapping.Apply` + provenance/disclosures/row extras (`ConfigPanelViewModel.Undo.cs`), replays results through `CompleteRun` with the saved outcome/parameters/binding and α caption (`ResultsPanelViewModel`), and rebuilds the two verification widgets with `_isRestoringUndo` suppressing a fresh auto-fit pass. `StageRow.RestoreModelState` restores Kendall notation under `_suppressModelChange`.
+- **Tests:** `ClearAllUndoTests` (3: toast + config restore; completed run + α caption restore; real `MainWindow` headless click walkthrough with themed dialog → toast → Undo, including position check on the Undo button and the saved frame), `ControlsSmokeTests.ThemedToast_ActionButton_ExecutesActionThenClosesToast`. Full Release suite **1,204/1,204** at time of writing (Core 193 / Data 139 / Cli 45 / App 827).
+- **Docs:** D-271; PRD v1.18.2 (FR-UI-13 `[FIXED]`); REQUIREMENTS FR-UI-13 `[x]` + recount 81/102 = 79.4%; TODO Layout row `[x]`; USER_MANUAL step 14 + USER_MANUAL_FULL footer row; new frame `logs/screenshots/fr-ui-13-clear-all-undo.png` (unreviewed, B-012).
+
+### Verification table (§18)
+| Requirement | How verified | Evidence |
+|---|---|---|
+| FR-UI-13 | Executed headless click walkthrough on the real `MainWindow`: clicked **Clear All** (pointer click driving the command), observed the **Clear all fields?** themed dialog, clicked **Clear** (`PrimaryButton`), observed configuration reset to defaults and the results welcome card, observed the **Undo** toast realised and positioned inside the window, clicked **Undo**, observed `ManualLambda`/`ManualMuPerStage`/`Seed` restored and the completed run (system metrics present, welcome card hidden) restored with the toast dismissed. | `logs/screenshots/fr-ui-13-clear-all-undo.png` (unreviewed; owner visual inspection B-012); `ClearAllUndoTests` green |
+
 ## Issue #1 — two Windows-only test failures fixed — 2026-12-20 02:47
 
 - **Preset casing (issue #1, D-269):** `PresetStore.FindExistingFile` now resolves existing preset files from `Directory.GetFiles(_directory, "*.json")`, preferring an exact ordinal stem match and then a case-insensitive match, instead of probing `File.Exists(PathFor(name))` first. On Windows that probe succeeded for a caller's `casey` against on-disk `Casey.json` and returned the wrong casing, so `Save` canonicalised the name to `casey`. `PresetStoreTests` (21) and `PresetLifecycleTests` (11) pass.

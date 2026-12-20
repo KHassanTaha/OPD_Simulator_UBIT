@@ -640,6 +640,10 @@ to the program.
     app to the fresh-launch state: every field back to default, the uploaded
     file unloaded, the results panel cleared and the welcome card shown
     again. (Which result widgets you chose to show or hide are kept.)
+    An **Undo** toast then appears at the bottom right — click its **Undo**
+    button to restore the previous configuration, uploaded file and results
+    (undo lasts for the current session; it is one-shot and is not kept after
+    you close the app).
 
 The run is refused — with an explanation banner, never silently — if no
 arrival rate is available (you entered no λ in **Parameters** and loaded no

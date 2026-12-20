@@ -15,7 +15,7 @@
             BoxShadow="{DynamicResource ShadowCard}"
             Padding="{DynamicResource ThicknessSpaceM}">
 
-        <Grid ColumnDefinitions="3,Auto,*,Auto">
+        <Grid ColumnDefinitions="3,Auto,*,Auto,Auto">
             <Rectangle Grid.Column="0"
                        x:Name="AccentBar"
                        RadiusX="2"
@@ -42,11 +42,22 @@
                            TextWrapping="Wrap"
                            MaxWidth="420"/>
             </StackPanel>
-            <Button Grid.Column="3"
+            <Button Grid.Column="4"
                     x:Name="CloseButton"
                     Content="&#x2715;"
                     Classes="GhostButton"
                     Click="OnCloseClick"
+                    VerticalAlignment="Top"
+                    Margin="8,0,0,0"/>
+            <!-- Declared after CloseButton so the first button in visual-tree
+                 order stays the dismiss action; laid out to its left so the
+                 action reads before the close glyph. Hidden unless the toast
+                 carries an action (FR-UI-13 Undo). -->
+            <Button Grid.Column="3"
+                    x:Name="ActionButton"
+                    Classes="GhostButton"
+                    IsVisible="False"
+                    Click="OnActionClick"
                     VerticalAlignment="Top"
                     Margin="8,0,0,0"/>
         </Grid>

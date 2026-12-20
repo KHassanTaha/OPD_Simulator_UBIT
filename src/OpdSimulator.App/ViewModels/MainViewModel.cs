@@ -1,8 +1,10 @@
 using System;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using OpdSimulator.App.Models;
 using OpdSimulator.App.Services;
 using Serilog;
@@ -61,6 +63,26 @@ public partial class MainViewModel : ObservableObject
 
     /// <summary>Raised when the view model asks the shell to select a tab index (RULING 2, Phase 7D).</summary>
     public event EventHandler<int>? TabSelectionChanged;
+
+    /// <summary>
+    /// Toasts currently shown over the shell. Used for the post-Clear-All Undo
+    /// affordance (FR-UI-13); a toast lives until dismissed or until its action
+    /// runs, so the user can take their time before deciding.
+    /// </summary>
+    public ObservableCollection<ToastItem> Toasts { get; } = new();
+
+    /// <summary>Snapshot taken immediately before the last Clear All, or null when there is nothing to undo.</summary>
+    private ConfigUndoState? _lastConfigUndo;
+
+    /// <summary>Results-panel snapshot taken immediately before the last Clear All, or null when no run had completed.</summary>
+    private ResultsPanelViewModel.ResultsUndoState? _lastResultsUndo;
+
+    /// <summary>
+    /// True while an Undo is replaying the snapshot. The restored binding must
+    /// reach the Input tab, but it must not start a fresh auto-fit pass: the
+    /// snapshot already carries the fit state that pass would recompute.
+    /// </summary>
+    private bool _isRestoringUndo;
 
     /// <summary>
     /// Which arrival-rate estimate the run should use: MLE or window (D-173,
@@ -267,7 +289,10 @@ public partial class MainViewModel : ObservableObject
 
         UpdateConfigSourceStatus();
         SyncStageMismatchToInputTab();
-        StartAutoFitPass();
+        if (!_isRestoringUndo)
+        {
+            StartAutoFitPass();
+        }
     }
 
     /// <summary>
@@ -448,11 +473,87 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public void ResetAll()
     {
+        // Capture first: these two snapshots are exactly what the Undo toast
+        // promises to put back (FR-UI-13).
+        _lastConfigUndo = Config.CaptureUndoState();
+        _lastResultsUndo = Results.CaptureUndoState();
+
         Config.ResetToDefaults();
         Results.Reset();
         SimulationVerification.Clear();
         AnalyticalValidation.Clear();
+
+        // Only the latest Clear All is undoable; replacing the toast prevents a
+        // stale Undo from restoring a state the user has already moved past.
+        Toasts.Clear();
+        Toasts.Add(ToastItem.WithAction(
+            "Configuration, uploaded file and results cleared.",
+            "Undo",
+            UndoClearAllCommand));
+
         Log.Information("Clear All requested: config, uploaded data and results reset to the launch state");
+    }
+
+    /// <summary>
+    /// Replays the state captured by the most recent <see cref="ResetAll"/>
+    /// (FR-UI-13). The action is one-shot: the snapshot is consumed before it is
+    /// replayed, so a second click cannot restore a state twice.
+    /// </summary>
+    [RelayCommand]
+    private void UndoClearAll()
+    {
+        if (_lastConfigUndo is not { } configUndo)
+        {
+            return;
+        }
+
+        var resultsUndo = _lastResultsUndo;
+        _lastConfigUndo = null;
+        _lastResultsUndo = null;
+        Toasts.Clear();
+
+        _isRestoringUndo = true;
+        try
+        {
+            Config.RestoreUndoState(configUndo);
+        }
+        finally
+        {
+            _isRestoringUndo = false;
+        }
+
+        if (resultsUndo is null)
+        {
+            return;
+        }
+
+        Results.RestoreUndoState(resultsUndo);
+
+        // The two verification widgets are owned here, not by the results panel,
+        // so they are rebuilt from the same outcome the panel just replayed.
+        if (resultsUndo.Outcome.Result is not null && resultsUndo.Parameters is not null)
+        {
+            ApplyVerification(resultsUndo.Outcome, resultsUndo.Parameters);
+            ApplyAnalyticalValidation(resultsUndo.Outcome, resultsUndo.Parameters);
+        }
+        else
+        {
+            SimulationVerification.Clear();
+            AnalyticalValidation.Clear();
+        }
+
+        Log.Information("Clear All undone: configuration, uploaded data and results restored");
+    }
+
+    /// <summary>Dismisses one toast from the shell's toast host.</summary>
+    /// <param name="toast">The toast the user closed, or null when none was supplied.</param>
+    [RelayCommand]
+    private void DismissToast(ToastItem? toast)
+    {
+        if (toast is not null)
+        {
+            Toasts.Remove(toast);
+        }
     }
 
     /// <summary>

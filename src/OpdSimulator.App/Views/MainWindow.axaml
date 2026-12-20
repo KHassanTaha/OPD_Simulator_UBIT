@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:viewModels="using:OpdSimulator.App.ViewModels"
         xmlns:views="using:OpdSimulator.App.Views"
+        xmlns:controls="using:OpdSimulator.App.Controls"
         x:Class="OpdSimulator.App.Views.MainWindow"
         x:DataType="viewModels:MainViewModel"
         Title="OPD Clinic Queue Simulator"
@@ -105,6 +106,25 @@
             </TabItem>
 
         </TabControl>
+
+        <!-- Shell-level toast host (FR-UI-13): floats over the tab content at
+             the bottom right. The Undo action lives on the toast itself, so the
+             user can reverse a Clear All without hunting for a toolbar. -->
+        <ItemsControl Grid.RowSpan="2"
+                      ItemsSource="{Binding Toasts}"
+                      HorizontalAlignment="Right"
+                      VerticalAlignment="Bottom"
+                      Margin="{DynamicResource ThicknessWindowPadding}"
+                      MaxWidth="520">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="viewModels:ToastItem">
+                    <controls:ThemedToast Item="{Binding}"
+                                          HorizontalAlignment="Right"
+                                          Margin="0,4,0,0"
+                                          CloseCommand="{ReflectionBinding DismissToastCommand, RelativeSource={RelativeSource FindAncestor, AncestorType=ItemsControl}}"/>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
 
     </Grid>
 </Window>

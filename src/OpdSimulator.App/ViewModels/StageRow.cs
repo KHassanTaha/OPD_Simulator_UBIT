@@ -42,6 +42,14 @@ public partial class StageRow : ObservableObject
     private bool _suppressNotationSync;
 
     /// <summary>
+    /// Suppresses the notation handler entirely while the parent panel restores
+    /// a cleared panel's exact pre-clear state (FR-UI-13 Undo). Without this a
+    /// restored "G/G/c" would request a fresh auto-fit or a restored standard
+    /// notation would rewrite the families/servers we just put back.
+    /// </summary>
+    private bool _suppressModelChange;
+
+    /// <summary>
     /// Suppresses the "editing clears the error" rule while a family change is
     /// dropping spread values that no longer apply. Those writes are not the
     /// user fixing the field, so they must not hide an error the row still has.
@@ -501,6 +509,11 @@ public partial class StageRow : ObservableObject
     /// </summary>
     partial void OnSelectedModelChanged(string value)
     {
+        if (_suppressModelChange)
+        {
+            return;
+        }
+
         // G/G/c names no family, so it has to be fitted before anything else looks at
         // the value — including the Advanced check below. Restricting auto-fit to Model
         // mode would mean the same dropdown did two different things depending on which
@@ -576,6 +589,25 @@ public partial class StageRow : ObservableObject
         finally
         {
             _suppressModelServerSync = false;
+        }
+    }
+
+    /// <summary>
+    /// Restores a row's Kendall notation without letting the notation handler
+    /// rewrite the families or server count that were restored alongside it
+    /// (FR-UI-13 Undo).
+    /// </summary>
+    /// <param name="value">The notation captured before Clear All.</param>
+    internal void RestoreModelState(string value)
+    {
+        _suppressModelChange = true;
+        try
+        {
+            SelectedModel = value;
+        }
+        finally
+        {
+            _suppressModelChange = false;
         }
     }
 

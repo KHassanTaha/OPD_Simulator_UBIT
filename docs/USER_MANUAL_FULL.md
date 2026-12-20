@@ -267,7 +267,7 @@ Blank fields fall back to fitted values; typed values win.
 | Control | What it controls |
 |---------|------------------|
 | **Start Calculation** | Runs the simulation. It is a **completeness gate**: only visible, in-use fields can block it; hidden or mode-irrelevant fields cannot. An invalid p_bypass is named, and the banner always ends with the section and the fields marked in red (silent until your first click or keystroke in the panel). |
-| **Clear All** | Resets every field to the fresh-launch state, after a confirmation dialog. |
+| **Clear All** | Resets every field to the fresh-launch state, after a confirmation dialog. An **Undo** toast then lets you restore the previous configuration, uploaded file and results for the current session (one-shot). |
 
 ---
 

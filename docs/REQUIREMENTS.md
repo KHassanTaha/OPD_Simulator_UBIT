@@ -6,7 +6,7 @@ spec → code → test → decision.
 **Source of truth:** `PRD.md` (master). If this file disagrees with PRD.md,
 PRD.md wins.
 
-**Last synced with PRD.md:** 2026-12-20 (v1.18.1)
+**Last synced with PRD.md:** 2026-12-20 (v1.18.2)
 **Status vocabulary:** `[ ]` TODO · `[~]` IN PROGRESS · `[x]` DONE ·
 `[?]` BLOCKED · `[-]` CANCELLED
 
@@ -28,7 +28,7 @@ PRD.md wins.
 | FR-UI-10 | Themed dialogs and toasts | [x] | Controls/ThemedDialog.axaml, ThemedToast.axaml, Services/ToastService.cs + ToastLifecycle.cs, ViewModels/ToastItem.cs | ToastServiceTests (App.Tests) | D-080 |
 | FR-UI-11 | Scrollable config panel + pinned "Start Calculation" | [x] | Views/MainWindow.axaml + Views/ConfigPanel.axaml + Controls/PinnedFooterBar.axaml.cs | — (visual acceptance pending) | D-080 |
 | FR-UI-12 | Collapsible config sections (>4 sections) | [x] | Controls/CollapsibleSection.axaml.cs + ControlStyles.axaml | — (visual acceptance pending) | D-080 |
-| FR-UI-13 | Clear All with confirmation + undo | [ ] | — | — | — |
+| FR-UI-13 | Clear All with confirmation + undo | [x] | App/ViewModels/ConfigPanelViewModel.Undo.cs (`CaptureUndoState`/`RestoreUndoState`), App/ViewModels/ResultsPanelViewModel.cs (`ResultsUndoState`, `CaptureUndoState`/`RestoreUndoState`), App/ViewModels/MainViewModel.cs (`Toasts`, `UndoClearAllCommand`), App/ViewModels/ToastItem.cs (`WithAction`), App/Controls/ThemedToast.axaml(.cs) (`ActionButton`), App/ViewModels/StageRow.cs (`RestoreModelState`), App/Views/MainWindow.axaml (toast host) | ClearAllUndoTests (ClearAll_PublishesUndoToast_AndUndoRestoresConfiguration, ClearAll_UndoRestoresCompletedRunAndItsAlphaCaption, ClearAllThenUndo_HeadlessClickWalkthrough_RestoresConfigurationAndResults), ControlsSmokeTests.ThemedToast_ActionButton_ExecutesActionThenClosesToast | D-271 |
 | FR-UI-14 | User-selectable results panel widgets (persisted) — seven widgets; the event trace is **not** one of them (FR-UI-35) | [x] | Views/ResultsPanel.axaml (Customise toggle, no trace checkbox) + ViewModels/ResultsPanelViewModel.cs (seven-key `VisibleWidgets`, `ShowTrace` forced true and ignored as a preference) + Services/WidgetPreferences.cs (seven-key default) | ResultsPanelViewModel widget-visibility logic (smoke); persistence via WidgetPreferences (prefs apply on construction); Phase8BVerificationTests.WidgetSelector_ListsExactlySevenWidgets_After8Q4; Phase6c6WidgetSelectorTests.ResultsPanel_WidgetSelector_ListsExactlySevenResultsWidgets; ResultsPanelBufferTraceTests.WidgetPreferences_OldUiJsonWithTraceKey_DoesNotThrow | D-085, D-104, D-136, D-184, D-185 |
 | FR-UI-15 | Full Tab navigation (focus order, Escape, focus return) | [~] | Views/MainWindow.axaml.cs (guide overlay focus save/restore) + Controls/ThemedDialog.axaml | — (§16.8 keyboard pass required) | — |
 | FR-UI-16 | Persistent labels + format placeholders + units | [x] | Controls/ValidatedField.axaml + Views/ConfigPanel.axaml | — (visual acceptance pending) | D-080 |
@@ -149,13 +149,13 @@ PRD.md wins.
 ## Coverage Summary
 
 - Total requirements: 102
-- `[x]` DONE: 80
+- `[x]` DONE: 81
 - `[~]` IN PROGRESS: 10
-- `[ ]` TODO: 12
+- `[ ]` TODO: 11
 - `[?]` BLOCKED: 0
 - `[-]` CANCELLED: 0
 
-**Coverage:** 78.4% (80/102)
+**Coverage:** 79.4% (81/102)
 
 **9A recount — 2026-11-19, PRD v1.17.0.** Four rows were added `[x]`
 (FR-UI-45, FR-UI-46, FR-UI-47, FR-UI-48) for the built and verified panel-relevance
@@ -257,6 +257,7 @@ but no source or test.
 
 | Date | Change |
 |------|--------|
+| 2026-12-20 | FR-UI-13 `[x]` — Clear All confirmation + Undo toast implemented with config/results snapshots and the headless click walkthrough (`ClearAllUndoTests`, D-271; frame `fr-ui-13-clear-all-undo.png`, unreviewed B-012). Matrix counts recounted: 102 total / 81 `[x]` / 10 `[~]` / 11 `[ ]` = 79.4%. |
 | 2026-11-19 | Phase 9A traceability against PRD **v1.17.0**: **FR-UI-45/46/47/48** added `[x]` with source files, named tests and decision IDs. No existing status changed; the four new PRD rows are all built, tested and covered by the §18 verification entry in `docs/PROGRESS.md`. Full App suite 661/661 green at the time of writing; Release/Debug and dead-state verification recorded in `docs/PROGRESS.md`. |
 | 2026-11-18 | Phase 9Q.3 traceability against PRD **v1.16.9**: **FR-UI-44** evidence extended from 31 to **38** tests — seven mean-wise display tests (`MeanWiseSubstitution_ShowsTheReciprocalStep`, `RateWiseSubstitution_RemainsCanonicalAndUnchanged`, `MeanWiseFormulaSheet_StaysInRateNotation`, `MeanWiseFields_ShowMeanTimeLabelsAndUnits`, `MeanWiseSubstitution_UsesTheTypedTimeUnit`, `MeanWise_InvalidFieldError_NamesTheVisibleLabel`, `View_MeanWise_BindsMeanTimeLabelsAndUnits`) — and decision **D-250** added. Requirement text records that mean-wise substitutions show the reciprocal/evaluation step while formulas stay canonical. No requirement ID was added or removed, so the matrix stays in sync with PRD v1.16.9 and has no orphan rows; header updated from v1.16.8. |
 | 2026-11-18 | Phase 9Q.2 traceability against PRD **v1.16.8**: **FR-UI-44** evidence extended from 28 to **31** tests — `InlineError_WaitsForExplicitValidation` and `View_VariabilityControls_DescribeAllFiveEntryForms` (comment-audit fixes) plus `InlineError_ClearsImmediatelyWhenFieldIsCorrected` (FR-UI-17 gap found while re-verifying) — and decision **D-249** added. The requirement text now carries the comment-free source, five-form caption on every model, and blur/clear validation behaviour. No requirement ID was added or removed, so the matrix stays in sync with PRD v1.16.8 and has no orphan rows. The header was stale at v1.16.6; it is corrected here to v1.16.8. |

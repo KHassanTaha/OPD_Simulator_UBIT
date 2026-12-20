@@ -1,6 +1,6 @@
 # Product Requirements Document – OPD Clinic Queue Simulator
 
-**Version:** v1.18.1
+**Version:** v1.18.2
 **Date:** 2026-12-20
 **Author:** Taha Hassan
 **Course:** Simulation & Modelling
@@ -698,6 +698,7 @@ The event trace table (FR-UI-39) SHALL render a multi-day run's trace — tens o
 
 | Version | Date | Change | Sections Impacted |
 |---|---|---|---|
+| v1.18.2 | 2026-12-20 | **FR-UI-13 `[FIXED]` — Clear All is undoable (D-271).** Previous state: Clear All asked for confirmation and then reset the configuration, uploaded file and results with no way back (the PRD requirement still read `[ ]` in REQUIREMENTS). New state: `MainWindow` hosts a bottom-right toast overlay; a confirmed Clear All captures the config panel's full state (via the preset mapping plus provenance/fit disclosures) and the results panel's last completed run, then publishes an **Undo** toast whose action restores the configuration, uploaded binding, run results, verification widgets and α caption. Undo is one-shot and in-session only. | §5.1 (FR-UI-13), §10 |
 | v1.18.1 | 2026-12-20 | **[FIXED] Two Windows-only test failures (issue #1).** Preset saves resolve existing files from the directory listing so a case-variant save keeps the on-disk casing on Windows (D-269); the exponential golden-hash test pins the raw uniform stream on every platform and keeps raw sample-byte hashes on Linux, with a sampler inverse-CDF test on the running platform's `Math.Log` (D-270). No requirement status changed. | §10 |
 | v1.17.6 | 2026-12-17 | **FR-19 `[FIXED]` — the preset system is rebuilt (D-267).** Previous state: presets shipped in M5, were deleted by the GUI rebuild (`2a7bd0b`), and the matrix still claimed them done (D-265). New state: the Simulation tab carries **Preset**, **Save preset…** (with overwrite confirmation) and **Manage presets…** (load, rename, duplicate, delete, export, import; **Ctrl+O**); presets are `schemaVersion` JSON files under `<ApplicationData>/OpdSimulator/presets/`, store every config field plus the data-file path, visible result widgets and collapsed sections, compare names case-insensitively, and sanitise file names. A missing data file loads the rest of the preset, clears the file field and shows the exact inline message *"The file referenced by this preset was not found. Please reselect it."* Startup remains `(none)`; a legacy `_lastSession.json` is ignored and not listed; no demo preset is seeded (D-267). | §5.1 (FR-UI-19, FR-UI-21), §10 |
 | v1.17.5 | 2026-12-17 | **FR-UI-18 `[FIXED]` — the in-program guide is rebuilt (D-266).** Previous state: the guide shipped in M5, was deleted by the GUI rebuild (`2a7bd0b`), and the matrix still claimed it done (D-265). New state: the Help tab renders the embedded `docs/USER_MANUAL.md` with a searchable section list, highlighted matches, F1/Escape keyboard behaviour, and "?" deep links from every config field. Parser defects found during the rebuild (level-3 headings treated as sections, tagged code fences swallowing the document, tables, numbered markers, wrapped prose) are fixed and tested. | §5.1 (FR-UI-18), §10 |
