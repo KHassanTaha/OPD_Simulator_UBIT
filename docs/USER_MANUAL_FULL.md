@@ -185,7 +185,10 @@ documented with exact commands in `docs/DEV_LAUNCH.md` §7 and
 See `docs/DEV_LAUNCH.md` §7 for the exact commands (`verify`, `fit`,
 `simulate-data`, `simulate-network`, `simulate-params`, `trace`, `validate`).
 The CLI takes the same parameters the GUI does, plus `--fit-unit` on `fit` and
-`simulate-data`.
+`simulate-data`. The headless `validate` command accepts `--replications N`
+(default 1) to run N independent seeds (`seed..seed+N-1`) and, for N ≥ 2,
+report mean Wq and Lq with a two-sided 95% Student-t confidence interval; see
+`docs/USER_MANUAL.md` "The validation report file".
 
 ---
 

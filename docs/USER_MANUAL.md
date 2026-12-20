@@ -1099,6 +1099,17 @@ name, the simulated and analytical wait and queue length with their Δ%, and a
 PASS/FAIL against the 5% tolerance. The header prints the exact command that
 reproduces the file from the seed.
 
+To quantify Monte Carlo uncertainty, add `--replications N` (a whole number of
+1 or more; default 1). The command runs N **independent** replications using
+seeds `seed`, `seed + 1`, …, `seed + N − 1`. When N ≥ 2 the report adds a
+**Replication study** table with each run's Wq and Lq, then prints the mean Wq
+and mean Lq with a **two-sided 95% Student-t confidence interval** (degrees of
+freedom N − 1); the 5% PASS/FAIL gate is applied to those replication means.
+For example, `validate --lambda 0.5 --mu 0.8 --horizon 200000 --seed 42
+--replications 5` runs seeds 42–46. With N = 1 (the default) the report is the
+single-run file described above. An invalid N (0, negative, fractional or
+non-numeric) exits with code 2 and writes no file.
+
 ### 6.10 View Calculations
 
 The **Overview** row of the results panel has a **View calculations** action.

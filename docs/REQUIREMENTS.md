@@ -6,7 +6,7 @@ spec → code → test → decision.
 **Source of truth:** `PRD.md` (master). If this file disagrees with PRD.md,
 PRD.md wins.
 
-**Last synced with PRD.md:** 2026-12-20 (v1.18.4)
+**Last synced with PRD.md:** 2026-12-20 (v1.18.5)
 **Status vocabulary:** `[ ]` TODO · `[~]` IN PROGRESS · `[x]` DONE ·
 `[?]` BLOCKED · `[-]` CANCELLED
 
@@ -120,7 +120,7 @@ PRD.md wins.
 | FR-VAL-2 | Assert 0 ≤ utilisation ≤ 1 | [x] | src/OpdSimulator.Core/Servers/Server.cs, Engine/Engine.cs | ServerTests (Utilisation_StaysWithinUnitInterval), EngineTests | — |
 | FR-VAL-3 | Random seed (default 42, logged) | [x] | src/OpdSimulator.Core/Distributions/SeededRandomSource.cs, Engine/Engine.cs | SeededRandomSourceTests, EngineTests.Run_SameSeed | D-035 |
 | FR-VAL-4 | Event log with all state + RNG draws | [x] | src/OpdSimulator.Core/Engine/Engine.cs (ITraceSink emission) + Trace/ namespace (TraceEvent/TraceFormatter/TraceRandomSource) + Cli/Commands/TraceCommand.cs (`trace`, `--level debug`). The M4 first-class trace supersedes the Serilog Debug channel as the stronger implementation | TraceRegressionTests (golden fixture, draw-by-draw RNG parity), CliTraceTests (end-to-end stdout lock, levels), EventTraceTests (Serilog channel) | D-036, D-055 |
-| FR-VAL-5 | (Stretch) N replications + CI | [ ] | — | — | — |
+| FR-VAL-5 | (Stretch) N replications + CI | [x] | src/OpdSimulator.Core/Analytics/ReplicationStatistics.cs (mean, sample SD, SE, two-sided Student-t CI); src/OpdSimulator.Cli/Commands/ValidateCommand.cs (`--replications`, per-run seeds `seed..seed+N-1`, replication table + 95% CI in `BuildReport`) | ReplicationStatisticsTests (13: hand-computed t interval, df=1, single-run point estimate, confidence-level monotonicity, invalid level/empty/non-finite refusals); ValidateCommandTests (10: replications report/seeds/CI, default single-run unchanged, invalid count leaves no file, help) | D-274 |
 | FR-VAL-6 | Headless `validate` → `validation_report.txt`, sampling the requested Ca²/Cs² | [x] | src/OpdSimulator.Cli/Commands/ValidateCommand.cs (BuildSpec, ApplicabilityRefusal, report); src/OpdSimulator.Cli/Program.cs (dispatch) | ValidateCommandTests (4: writes at the given path with the selected model; unknown model leaves no file; M/G/c refuses general arrivals; G/G/c with Ca² = 0.25 and Cs² = 2 writes a real validation). File on disk verified 2026-11-07: M/M/c 2.69 % PASS, M/G/c 1.70 % PASS, G/G/c 0.66 % PASS at seed 42 | D-210, D-213 |
 
 ## Functional Requirements — Token Generator
@@ -268,6 +268,7 @@ but no source or test.
 
 | Date | Change |
 |------|--------|
+| 2026-12-20 | FR-VAL-5 `[x]` — `validate --replications N` runs N independent replications (seeds `seed..seed+N-1`) and reports per-run Wq/Lq plus a two-sided 95% Student-t confidence interval (df = N−1) for the means when N ≥ 2; N = 1 stays the existing single-run report. Source `ReplicationStatistics.cs` + `ValidateCommand.cs`; tests `ReplicationStatisticsTests` (13) + `ValidateCommandTests` (10); D-274. Recount: 104 total / 86 `[x]` / 9 `[~]` / 9 `[ ]` = 82.7%. |
 | 2026-12-20 | FR-DATA-10 `[x]` — optional per-stage server-ID columns now compute historical per-server utilisation and the strict >0.15 imbalance flag, with blank-cell warning and graceful absent-column fallback (`PerServerColumnTests`, D-273; headless frame `fr-data-10-per-server-utilisation.png`, unreviewed B-012). Recount also restored the missing Phase 9P rows FR-UI-41/42/43 from PRD: 104 total / 85 `[x]` / 9 `[~]` / 10 `[ ]` = 81.7%. |
 | 2026-12-20 | FR-UI-22 `[x]` — results-panel throughput and per-stage λ/μ are converted to the selected Time unit and named in captions; durations remain minutes; execution and headless walkthrough recorded in `ResultsUnitCaptionTests` (D-272; frame `fr-ui-22-unit-captions.png`, unreviewed B-012). Recount: 102 total / 82 `[x]` / 9 `[~]` / 11 `[ ]` = 80.4%. |
 | 2026-12-20 | FR-UI-13 `[x]` — Clear All confirmation + Undo toast implemented with config/results snapshots and the headless click walkthrough (`ClearAllUndoTests`, D-271; frame `fr-ui-13-clear-all-undo.png`, unreviewed B-012). Matrix counts recounted: 102 total / 81 `[x]` / 10 `[~]` / 11 `[ ]` = 79.4%. |

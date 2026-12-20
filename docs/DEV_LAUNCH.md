@@ -567,13 +567,21 @@ dotnet run --project src/OpdSimulator.Cli -- validate --lambda 0.5 --mu 0.8 --se
 
 Writes `validation_report.txt` in the current directory (override with `--out`). Options:
 `--servers`, `--horizon` (default 200,000 minutes; below 100,000 the run is refused as
-transient), `--seed`, `--ca2`, `--cs2`, `--model M/M/c | M/G/c | G/G/c`.
+transient), `--seed`, `--replications` (default 1), `--ca2`, `--cs2`, `--model M/M/c | M/G/c | G/G/c`.
 
 `--ca2` and `--cs2` default to 1, which keeps the exponential process. A non-unit value
 is **sampled by the run**, not just fed to the reference: C² = 1 is exponential, C² = 0
 is Deterministic, and any other value is a Gamma with shape `1/C²` at the requested mean.
 The report names the family that was actually run. M/M/c refuses a Ca² or Cs² other than
 1, and M/G/c refuses a Ca² other than 1; both name the model that accepts the request.
+
+`--replications N` (whole number of 1 or more, default 1) runs N independent replications
+at seeds `seed..seed+N-1`. With N ≥ 2 the report tabulates every run and prints the mean
+Wq and Lq with a two-sided 95% Student-t confidence interval (df = N−1), applying the 5%
+gate to the mean; N = 1 reproduces the historical single-run report. Verified on Ubuntu
+2026-12-20: `dotnet run --project src/OpdSimulator.Cli -c Release -- validate --lambda 0.5
+--mu 0.8 --horizon 200000 --seed 42 --replications 5 --out /tmp/opd-val-reps.txt` wrote
+the replication study with seeds 42..46.
 
 The same command works on Windows with the project path as
 `src\OpdSimulator.Cli`. Exit codes: 0 wrote the report, 1 refused by the engine
@@ -739,6 +747,7 @@ That saves the agent the time of discovering it.
 
 | Date | Change | Verified on |
 |------|--------|-------------|
+| 2026-12-20 | **FR-VAL-5 — `validate --replications N` with Student-t confidence intervals** (D-274): the CLI runs N independent replications using seeds `seed..seed+N-1`; for N ≥ 2 the report shows each run's Wq/Lq and the mean with a two-sided 95% Student-t CI (df = N−1), with the 5% gate on the mean; N = 1 is unchanged. No new package, project, SDK, env var or launch command — §7.x updated. Tests: `ReplicationStatisticsTests` (13), `ValidateCommandTests` (10). | Ubuntu 24.04 (.NET SDK 8.0.131): Release build 0 warnings / 0 errors; `validate --replications 5 --horizon 200000` wrote a five-replication report; focused tests green 2026-12-20 |
 | 2026-12-17 | **Phase 6 — in-program guide (Help tab) + preset system** (`feat/phase-6-guide-presets`): the Help tab renders the embedded `docs/USER_MANUAL.md` with search, highlight, F1/Escape and "?" deep links (D-266); presets save/load/import/export as `schemaVersion` JSON under ApplicationData with UI preferences, case-insensitive sanitised names, overwrite/delete confirmations, Ctrl+O manager, missing-data-file inline message and no auto-restore or seeded demo preset (D-267). Tests: `GuideTests`, `Phase6GuideTests`, `PresetStoreTests`, `Phase6PresetsTests`, `Phase6GuideScreenshot`, `Phase6PresetsScreenshot`. | Ubuntu 24.04 (.NET SDK 8.0.131): Release + Debug 0 warnings / 0 errors; 1,111/1,111 green each; launch smoke passed 2026-12-17; visual inspection of two new frames pending (B-012) |
 | 2026-11-18 | **Phase 9Q.3 — mean-wise Theory display** (`feat/theory-tab`, App + docs; FR-UI-44, D-250): mean-wise worked substitutions now show the reciprocal of each typed mean followed by its evaluation (`ρ = (1 / 2) / (1 / 1.25) = 0.5 / 0.8 = 0.625`; same inversion on Wq, Lq, W, L), and the λ/μ fields switch to "Mean inter-arrival time 1/λ" / "Mean service time 1/μ" with unit `time` and mean-example watermarks; validation errors name the visible label. Core's `AnalyticalModels.TryCompute` remains the single arithmetic authority and the formula sheet stays in rate notation in both modes — no second formula set; rate-wise output is byte-for-byte unchanged and mode parity still holds. Seven new tests. **No new package, project, SDK, env var, config file or launch command** — §§1–§6 unchanged. Two §18 frames re-rendered at the declared 1200×760; owner visual inspection still outstanding (B-012). | **Ubuntu 24.04** (.NET SDK 8.0.134) — dead-state Release **and** Debug 0 errors / 0 warnings, full suite **1032/1032 green in both** (Core 183 / Data 139 / Cli 45 / App 665), Phase9Q filter **38/38 in both**. Commands: `find . -type d \( -name bin -o -name obj \) -not -path './.git/*' -exec rm -rf {} +`, `dotnet restore OpdSimulator.sln --nologo`, `dotnet build OpdSimulator.sln -c {Release\|Debug} --no-restore --nologo`, `dotnet test OpdSimulator.sln -c {Release\|Debug} --no-build --nologo --logger "console;verbosity=minimal"`, `dotnet test tests/OpdSimulator.App.Tests/OpdSimulator.App.Tests.csproj -c {Release\|Debug} --no-build --nologo --filter Phase9Q --logger "console;verbosity=minimal"`. |
 | 2026-11-18 | **Phase 9Q.2 — dependency/import audit + Theory comment truthfulness audit** (`feat/theory-tab`, App + four test projects + docs; D-248/D-249): inventoried all 133 resolved NuGet packages against the single configured source, checked every direct package against its authoritative upstream, and enumerated every C# `using` and XAML `xmlns` — no suspicious import or maintainer. Pinned `Tmds.DBus.Protocol 0.21.3`, `System.Net.Http 4.3.4` and `System.Text.RegularExpressions 4.3.1` instead of upgrading Avalonia/xunit. Removed **all** Theory-tab comments (XML docs, inline `//`, XAML `<!-- -->`) under D-249. Two real defects the comments had concealed were fixed: the Variability caption named only three of five entry forms, and blur-created inline errors never cleared when the field was corrected. Added `InlineError_WaitsForExplicitValidation`, `View_VariabilityControls_DescribeAllFiveEntryForms` and `InlineError_ClearsImmediatelyWhenFieldIsCorrected`. **No new project, SDK, env var, config file or launch command**; §§1–§6 otherwise unchanged. | **Ubuntu 24.04** (.NET SDK 8.0.134) — dead-state Release **and** Debug 0 errors / 0 warnings, full suite **1025/1025 green in both**, Phase9Q filter **31/31 in both**, no vulnerable packages reported. |

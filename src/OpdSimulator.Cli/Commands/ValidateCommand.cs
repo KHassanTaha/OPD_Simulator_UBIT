@@ -45,6 +45,8 @@ public static class ValidateCommand
         "  --servers  number of parallel servers c (default 1)\n" +
         "  --horizon  simulated minutes (default 200000; must be ≥ 100000 for a verdict)\n" +
         "  --seed     random seed, default 42 (FR-VAL-3)\n" +
+        "  --replications N independent replications, seeds seed..seed+N-1\n" +
+        "             with a 95% Student-t confidence interval (default 1; FR-VAL-5)\n" +
         "  --ca2      arrival squared coefficient of variation (default 1 = exponential)\n" +
         "  --cs2      service squared coefficient of variation (default 1 = exponential)\n" +
         "  --model    M/M/c | M/G/c | G/G/c (default M/M/c)\n" +
@@ -71,6 +73,7 @@ public static class ValidateCommand
         int servers = 1;
         double horizon = 200_000.0;
         int seed = SeededRandomSource.DefaultSeed;
+        int replications = 1;
         double ca2 = 1.0;
         double cs2 = 1.0;
         AnalyticalModelFamily model = AnalyticalModelFamily.Mmc;
@@ -94,6 +97,17 @@ public static class ValidateCommand
                     break;
                 case "--seed" when i + 1 < args.Length:
                     int.TryParse(args[++i], NumberStyles.Integer, CultureInfo.InvariantCulture, out seed);
+                    break;
+                case "--replications" when i + 1 < args.Length:
+                    string replicationArg = args[++i];
+                    if (!int.TryParse(replicationArg, NumberStyles.Integer, CultureInfo.InvariantCulture, out replications)
+                        || replications < 1)
+                    {
+                        return Fail(
+                            stderr,
+                            $"--replications must be a whole number of 1 or more (got '{replicationArg}').");
+                    }
+
                     break;
                 case "--ca2" when i + 1 < args.Length:
                     double.TryParse(args[++i], NumberStyles.Float, CultureInfo.InvariantCulture, out ca2);
@@ -128,6 +142,11 @@ public static class ValidateCommand
             return Fail(stderr, "Missing required argument --lambda and/or --mu.\n\n" + Usage);
         }
 
+        if (replications > 1 && seed > int.MaxValue - (replications - 1))
+        {
+            return Fail(stderr, "--seed plus --replications would overflow the 32-bit seed range.");
+        }
+
         if (!double.IsFinite(ca2) || ca2 < 0)
         {
             return Fail(stderr, "--ca2 must be a finite, non-negative number.");
@@ -159,18 +178,30 @@ public static class ValidateCommand
             return Fail(stderr, ex.Message);
         }
 
-        SimulationResult result;
+        var runs = new List<ReplicationRun>(replications);
         try
         {
             // One stage, both distributions explicit so the values the model reads
             // are the values the engine sampled. Null specs keep the legacy
-            // exponential path for the default M/M/c report.
+            // exponential path for the default M/M/c report. Each replication is
+            // an independent run with its own seed (seed, seed+1, ...), so the
+            // spread between runs is genuine Monte Carlo variation (FR-VAL-5).
             var topology = new NetworkTopology(
                 lambda,
                 new[] { new StageSpec("Stage 1", servers, mu, serviceSpec) },
                 arrivalDistribution: arrivalSpec);
 
-            result = new Engine(new SeededRandomSource(), logger).Run(topology, seed, horizon);
+            for (int i = 0; i < replications; i++)
+            {
+                int replicationSeed = seed + i;
+                SimulationResult result = new Engine(new SeededRandomSource(), logger)
+                    .Run(topology, replicationSeed, horizon);
+                StageMetrics stage = result.StageMetrics[0];
+                runs.Add(new ReplicationRun(
+                    replicationSeed,
+                    stage.AverageWaitMinutes,
+                    stage.AverageQueueLength));
+            }
         }
         catch (UnstableSystemException unstable)
         {
@@ -183,7 +214,6 @@ public static class ValidateCommand
             return 1;
         }
 
-        StageMetrics stage = result.StageMetrics[0];
         AnalyticalModelInputs inputs = new(lambda, mu, servers, Ca2: ca2, Cs2: cs2);
 
         if (!AnalyticalModels.TryCompute(model, inputs, out AnalyticalModelResult? analytical, out string? refusal))
@@ -193,15 +223,15 @@ public static class ValidateCommand
         }
 
         string report = BuildReport(
-            lambda, mu, servers, horizon, seed, ca2, cs2, model, stage, analytical!);
+            lambda, mu, servers, horizon, seed, replications, ca2, cs2, model, runs, analytical!);
 
         string fullPath = Path.GetFullPath(outPath);
         File.WriteAllText(fullPath, report, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 
         stdout.WriteLine($"Wrote {fullPath}");
         logger.Information(
-            "Validation report written to {Path} (model {Model}, Ca2 {Ca2}, Cs2 {Cs2}, seed {Seed})",
-            fullPath, model, ca2, cs2, seed);
+            "Validation report written to {Path} (model {Model}, Ca2 {Ca2}, Cs2 {Cs2}, seed {Seed}, replications {Replications})",
+            fullPath, model, ca2, cs2, seed, replications);
         return 0;
     }
 
@@ -260,24 +290,37 @@ public static class ValidateCommand
         }
     }
 
+    private sealed record ReplicationRun(int Seed, double AverageWaitMinutes, double AverageQueueLength);
+
     private static string BuildReport(
         double lambda,
         double mu,
         int servers,
         double horizon,
         int seed,
+        int replications,
         double ca2,
         double cs2,
         AnalyticalModelFamily model,
-        StageMetrics stage,
+        IReadOnlyList<ReplicationRun> runs,
         AnalyticalModelResult analytical)
     {
-        double deltaWq = Percent(stage.AverageWaitMinutes, analytical.Wq);
-        double deltaLq = Percent(stage.AverageQueueLength, analytical.Lq);
+        ReplicationSummary waitSummary = ReplicationStatistics.Summarise(
+            runs.Select(run => run.AverageWaitMinutes).ToArray());
+        ReplicationSummary queueSummary = ReplicationStatistics.Summarise(
+            runs.Select(run => run.AverageQueueLength).ToArray());
+
+        double simulatedWq = waitSummary.Mean;
+        double simulatedLq = queueSummary.Mean;
+        double deltaWq = Percent(simulatedWq, analytical.Wq);
+        double deltaLq = Percent(simulatedLq, analytical.Lq);
         bool withinGate = deltaWq <= 5.0 && deltaLq <= 5.0;
 
         string arrivalDescription = Describe(ca2, "exponential (Poisson)", specialize: "Gamma");
         string serviceDescription = Describe(cs2, "exponential", specialize: "Gamma");
+        string replicationFlag = replications > 1
+            ? FormattableString.Invariant($" --replications {replications}")
+            : string.Empty;
 
         var sb = new StringBuilder();
         sb.AppendLine("VALIDATION REPORT — simulated vs analytical closed-form queueing model");
@@ -285,7 +328,7 @@ public static class ValidateCommand
         sb.AppendLine();
         sb.AppendLine("Reproduce this report:");
         sb.AppendLine(FormattableString.Invariant(
-            $"  dotnet run --project src/OpdSimulator.Cli -- validate --lambda {lambda} --mu {mu} --servers {servers} --horizon {horizon} --seed {seed} --ca2 {ca2} --cs2 {cs2} --model {analytical.DisplayName}"));
+            $"  dotnet run --project src/OpdSimulator.Cli -- validate --lambda {lambda} --mu {mu} --servers {servers} --horizon {horizon} --seed {seed}{replicationFlag} --ca2 {ca2} --cs2 {cs2} --model {analytical.DisplayName}"));
         sb.AppendLine();
         sb.AppendLine("Configuration");
         sb.AppendLine("-------------");
@@ -295,7 +338,15 @@ public static class ValidateCommand
         sb.AppendLine(FormattableString.Invariant($"  servers c             : {servers}"));
         sb.AppendLine(FormattableString.Invariant($"  service variability   : {serviceDescription} (Cs² = {cs2})"));
         sb.AppendLine(FormattableString.Invariant($"  simulated horizon     : {horizon} minutes"));
-        sb.AppendLine(FormattableString.Invariant($"  random seed           : {seed}"));
+        if (replications == 1)
+        {
+            sb.AppendLine(FormattableString.Invariant($"  random seed           : {seed}"));
+        }
+        else
+        {
+            sb.AppendLine(FormattableString.Invariant($"  random seeds          : {runs[0].Seed}..{runs[runs.Count - 1].Seed} ({replications} replications)"));
+        }
+
         sb.AppendLine(FormattableString.Invariant($"  analytical model      : {analytical.DisplayName} — {analytical.FormulaName}"));
         sb.AppendLine();
         sb.AppendLine("Steady-state check");
@@ -304,17 +355,48 @@ public static class ValidateCommand
         sb.AppendLine(FormattableString.Invariant($"  threshold             : {MinimumSteadyStateMinutes}"));
         sb.AppendLine(FormattableString.Invariant($"  traffic intensity ρ   : {analytical.Rho:0.####}"));
         sb.AppendLine();
+
+        if (replications > 1)
+        {
+            sb.AppendLine("Replication study");
+            sb.AppendLine("-----------------");
+            sb.AppendLine(FormattableString.Invariant(
+                $"  replications          : {replications} independent runs, seeds {runs[0].Seed}..{runs[runs.Count - 1].Seed}"));
+            sb.AppendLine("  run   seed        Wq(min)          Lq");
+            for (int i = 0; i < runs.Count; i++)
+            {
+                ReplicationRun run = runs[i];
+                sb.AppendLine(FormattableString.Invariant(
+                    $"  {i + 1,3}   {run.Seed,4}   {run.AverageWaitMinutes,10:0.####}   {run.AverageQueueLength,10:0.####}"));
+            }
+
+            double confidencePercent = waitSummary.ConfidenceLevel * 100.0;
+            sb.AppendLine(FormattableString.Invariant(
+                $"  mean Wq               : {waitSummary.Mean:0.####}   {confidencePercent:0.#}% CI [{waitSummary.Lower:0.####}, {waitSummary.Upper:0.####}]  (t = {waitSummary.CriticalValue:0.###}, df = {waitSummary.Count - 1})"));
+            sb.AppendLine(FormattableString.Invariant(
+                $"  mean Lq               : {queueSummary.Mean:0.####}   {confidencePercent:0.#}% CI [{queueSummary.Lower:0.####}, {queueSummary.Upper:0.####}]  (t = {queueSummary.CriticalValue:0.###}, df = {queueSummary.Count - 1})"));
+            sb.AppendLine();
+        }
+
         sb.AppendLine("Comparison");
         sb.AppendLine("----------");
         sb.AppendLine("  metric                          simulated     analytical        Δ%");
-        sb.AppendLine(FormattableString.Invariant($"  average wait in queue Wq {stage.AverageWaitMinutes,14:0.####} {analytical.Wq,14:0.####} {deltaWq,9:0.##}"));
-        sb.AppendLine(FormattableString.Invariant($"  average queue length  Lq {stage.AverageQueueLength,14:0.####} {analytical.Lq,14:0.####} {deltaLq,9:0.##}"));
+        sb.AppendLine(FormattableString.Invariant($"  average wait in queue Wq {simulatedWq,14:0.####} {analytical.Wq,14:0.####} {deltaWq,9:0.##}"));
+        sb.AppendLine(FormattableString.Invariant($"  average queue length  Lq {simulatedLq,14:0.####} {analytical.Lq,14:0.####} {deltaLq,9:0.##}"));
+        if (replications > 1)
+        {
+            sb.AppendLine(FormattableString.Invariant(
+                $"  simulated values are the mean of {replications} replications; see Replication study."));
+        }
+
         sb.AppendLine();
         sb.AppendLine("Verdict");
         sb.AppendLine("-------");
         sb.AppendLine("  mode                  : validation — the run sampled the distributions the");
         sb.AppendLine("                          analytical model describes (Ca² and Cs² above)");
-        sb.AppendLine("  tolerance             : 5% on both Wq and Lq");
+        sb.AppendLine(replications > 1
+            ? "  tolerance             : 5% on mean Wq and Lq across the replications"
+            : "  tolerance             : 5% on both Wq and Lq");
         sb.AppendLine(FormattableString.Invariant($"  result                : {(withinGate ? "PASS" : "FAIL")}"));
         sb.AppendLine();
         sb.AppendLine("Notes");
@@ -330,6 +412,15 @@ public static class ValidateCommand
         sb.AppendLine("  - A non-unit Ca² or Cs² is sampled from a Gamma distribution with shape");
         sb.AppendLine("    1/C²; Ca² = 0 is sampled as Deterministic. The report names the family");
         sb.AppendLine("    that was actually run.");
+        if (replications > 1)
+        {
+            sb.AppendLine(FormattableString.Invariant(
+                $"  - The {replications} replications were run with independent seeds {runs[0].Seed}..{runs[runs.Count - 1].Seed};"));
+            sb.AppendLine(FormattableString.Invariant(
+                $"    each interval is a two-sided Student-t CI for the mean (df = {replications - 1}),"));
+            sb.AppendLine("    so it measures Monte Carlo error across the runs, not variation between clinic days.");
+        }
+
         sb.AppendLine();
 
         return sb.ToString();
