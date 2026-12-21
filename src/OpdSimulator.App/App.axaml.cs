@@ -136,6 +136,10 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            // Seed the ready-made presets once per preset directory before the
+            // window builds its dropdown, so a first launch offers useful
+            // configurations without touching a user's existing files.
+            new PresetStore().EnsureDefaultPresets();
             desktop.MainWindow = new MainWindow();
             desktop.Exit += (_, _) => Log.Information("Application exiting.");
             Log.Information("Application started. Main window created.");

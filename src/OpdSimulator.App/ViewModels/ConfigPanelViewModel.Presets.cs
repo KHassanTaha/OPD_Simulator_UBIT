@@ -77,31 +77,26 @@ public partial class ConfigPanelViewModel
         _suppressPresetSelection = true;
         try
         {
-            PresetNames.Clear();
-            PresetNames.Add(NoPresetLabel);
-            foreach (string name in PresetStore.List())
-            {
-                PresetNames.Add(name);
-            }
+            var desired = new List<string> { NoPresetLabel };
+            desired.AddRange(PresetStore.List());
+            ReconcilePresetNames(desired);
 
             string? match = select is null
                 ? null
-                : PresetNames.FirstOrDefault(n
+                : desired.FirstOrDefault(n
                     => string.Equals(n, select, StringComparison.OrdinalIgnoreCase));
             SelectedPresetName = match ?? NoPresetLabel;
         }
         catch (PresetException ex)
         {
-            PresetNames.Clear();
-            PresetNames.Add(NoPresetLabel);
+            ReconcilePresetNames(new[] { NoPresetLabel });
             SelectedPresetName = NoPresetLabel;
             SetPresetStatus(ex.Message, isError: true);
         }
         catch (Exception ex)
         {
             Log.Error(ex, "Could not refresh the preset list");
-            PresetNames.Clear();
-            PresetNames.Add(NoPresetLabel);
+            ReconcilePresetNames(new[] { NoPresetLabel });
             SelectedPresetName = NoPresetLabel;
             SetPresetStatus(
                 "The preset list could not be read. Details were written to the application log.",
@@ -113,15 +108,101 @@ public partial class ConfigPanelViewModel
         }
     }
 
-    /// <summary>Choosing a name in the dropdown loads it; "(none)" does nothing.</summary>
+    /// <summary>
+    /// Brings <see cref="PresetNames"/> in line with the desired list without
+    /// calling <see cref="ObservableCollection{T}.Clear"/>. Clearing the bound
+    /// collection makes Avalonia's ComboBox drop its selection box item; when
+    /// the user had just chosen a preset, the closed dropdown then showed the
+    /// "(none)" placeholder even though the selection and status line were
+    /// correct. Removing, inserting and moving only the entries that differ
+    /// keeps an unchanged list untouched.
+    /// </summary>
+    private void ReconcilePresetNames(IReadOnlyList<string> desired)
+    {
+        for (int i = PresetNames.Count - 1; i >= 0; i--)
+        {
+            if (!desired.Contains(PresetNames[i]))
+            {
+                PresetNames.RemoveAt(i);
+            }
+        }
+
+        for (int i = 0; i < desired.Count; i++)
+        {
+            if (i < PresetNames.Count && PresetNames[i] == desired[i])
+            {
+                continue;
+            }
+
+            int existing = -1;
+            for (int j = i; j < PresetNames.Count; j++)
+            {
+                if (PresetNames[j] == desired[i])
+                {
+                    existing = j;
+                    break;
+                }
+            }
+
+            if (existing >= 0)
+            {
+                PresetNames.Move(existing, i);
+            }
+            else
+            {
+                PresetNames.Insert(i, desired[i]);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Choosing a name in the dropdown loads it. Choosing "(none)" clears any
+    /// preset status line so a previous load message or missing-file warning
+    /// does not linger after the user deselects the preset. Closing the dropdown
+    /// without choosing (Escape) never raises this change, so a cancelled
+    /// selection leaves the current configuration and selection untouched.
+    /// </summary>
     partial void OnSelectedPresetNameChanged(string? value)
     {
-        if (_suppressPresetSelection || string.IsNullOrEmpty(value) || value == NoPresetLabel)
+        if (_suppressPresetSelection)
         {
             return;
         }
 
+        if (string.IsNullOrEmpty(value) || value == NoPresetLabel)
+        {
+            SetPresetStatus("", isError: false);
+            ClearPresetMissingFileStatus();
+            return;
+        }
+
         LoadPreset(value);
+    }
+
+    /// <summary>
+    /// Drops a leftover missing-data preset warning once the user has supplied
+    /// a file or cleared the file themselves. A preset load that is about to
+    /// report its own outcome calls this before its final status is set.
+    /// </summary>
+    private void ClearStalePresetError()
+    {
+        if (PresetStatusIsError)
+        {
+            SetPresetStatus("", isError: false);
+        }
+    }
+
+    /// <summary>
+    /// Removes the missing-file message from the file status line when the
+    /// preset that produced it is no longer selected. The warning belongs to
+    /// the preset, so it must not outlive the selection that raised it.
+    /// </summary>
+    private void ClearPresetMissingFileStatus()
+    {
+        if (string.Equals(DataStatus, MissingDataFileMessage, StringComparison.Ordinal))
+        {
+            DataStatus = "No file loaded";
+        }
     }
 
     /// <summary>
@@ -175,6 +256,10 @@ public partial class ConfigPanelViewModel
     {
         try
         {
+            // A missing-file warning from the previously selected preset no
+            // longer applies once the user chooses a different one. A preset
+            // that still cannot supply its file sets the message again below.
+            ClearPresetMissingFileStatus();
             var preset = PresetStore.Load(name);
             if (preset.Config is not null)
             {

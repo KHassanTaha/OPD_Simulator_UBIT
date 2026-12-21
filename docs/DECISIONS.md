@@ -3942,15 +3942,6 @@ plus the 8 px spacing, and each value cell hugs its text.
 
 
 
-## D-271 Clinic workspace (2026-12-21)
-Keep tab order and compact the rail to icons for more room. Reuse the existing topology instead of duplicating routing formulas. Compact mode needs tooltips, but keeps keyboard navigation. Preserve local edits and defer upstream integration per owner.
-
-Use a bounded load bar beside the numerical stage reading. It makes capacity visible during entry, but saturates at 100%, so retain the exact warning and text instead of relying on colour alone.
-
-2026-12-21 D-271 follow-up. Restore expanded setup groups within each wizard step so required values are immediately available. This adds scrolling compared with collapsed groups. Retain collapse controls and preset preferences.
-
-2026-12-21 D-271 test setup. Navigate to Model or Run before checking its controls. Leaving tests on Data misses unmounted controls, while mounting all pages at once would change production layout. Keep behavioural assertions intact.
-
 ## D-269 — Preset lookup resolves the on-disk filename casing (2026-12-20)
 
 - **Date:** 2026-12-20
@@ -3971,6 +3962,15 @@ Use a bounded load bar beside the numerical stage reading. It makes capacity vis
 - **Impact (+):** the full suite can pass on Windows while the engine's draw order, sample count and transform stay locked there; Linux keeps the full raw-byte golden assertions. **Impact (−):** Windows does not compare the four captured sample-byte digests, because matching them would require replacing `Math.Log` with a custom cross-platform implementation.
 - **Alternatives considered:** replace `Math.Log` in production samplers with a deterministic managed log (rejected — shifts simulated values, every recorded golden hash/trace and many baselines far beyond the issue); delete the sample hashes or loosen them to tolerances (rejected — loses the byte-level regression guard); record a second Windows-specific golden hash (rejected — no Windows host here to capture it, and it would pin UCRT version drift rather than the transform).
 
+
+## D-271 Clinic workspace (2026-12-21)
+Keep tab order and compact the rail to icons for more room. Reuse the existing topology instead of duplicating routing formulas. Compact mode needs tooltips, but keeps keyboard navigation. Preserve local edits and defer upstream integration per owner.
+
+Use a bounded load bar beside the numerical stage reading. It makes capacity visible during entry, but saturates at 100%, so retain the exact warning and text instead of relying on colour alone.
+
+2026-12-21 D-271 follow-up. Restore expanded setup groups within each wizard step so required values are immediately available. This adds scrolling compared with collapsed groups. Retain collapse controls and preset preferences.
+
+2026-12-21 D-271 test setup. Navigate to Model or Run before checking its controls. Leaving tests on Data misses unmounted controls, while mounting all pages at once would change production layout. Keep behavioural assertions intact.
 
 ## D-272 Local Windows backport (2026-12-21)
 Apply the three code and test changes from db6bf33 as a patch. This retains local UI work without merging the unrelated preset feature. The branch still needs reconciliation before publishing.

@@ -56,6 +56,46 @@ public sealed class PresetStore
     public string DirectoryPath => _directory;
 
     /// <summary>
+    /// Seeds the built-in presets into this store once. A marker file records
+    /// that the pass ran, so presets the user deliberately deletes are not
+    /// re-created on the next launch. Existing files are never overwritten.
+    /// File-system failures are logged and leave the panel usable with an
+    /// empty preset list.
+    /// </summary>
+    public void EnsureDefaultPresets()
+    {
+        try
+        {
+            Directory.CreateDirectory(_directory);
+            string marker = Path.Combine(_directory, BuiltInPresets.MarkerFileName);
+            if (File.Exists(marker))
+            {
+                return;
+            }
+
+            foreach (var preset in BuiltInPresets.Create())
+            {
+                if (preset.Name is null || FindExistingFile(preset.Name) is not null)
+                {
+                    continue;
+                }
+
+                Save(preset);
+            }
+
+            File.WriteAllText(marker, DateTimeOffset.UtcNow.ToString("O"), Encoding.UTF8);
+        }
+        catch (Exception ex) when (ex is IOException
+                                   or UnauthorizedAccessException
+                                   or SecurityException
+                                   or NotSupportedException
+                                   or PresetException)
+        {
+            Log.Warning(ex, "Default presets could not be seeded in {Directory}", _directory);
+        }
+    }
+
+    /// <summary>
     /// Writes or overwrites a preset (collisions overwrite by design). A name
     /// that matches an existing file case-insensitively overwrites that file
     /// under its existing casing, so Linux never accumulates two presets whose

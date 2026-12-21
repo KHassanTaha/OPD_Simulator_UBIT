@@ -105,19 +105,21 @@ public partial class ConfigPanelViewModel : ObservableObject
     {
         PresetStore = presetStore ?? new PresetStore();
         StageCount.Value = DefaultStages.ToString();
-        DailyCap.ValueChanged += (_, _) => RecomputeRho();
-        ManualLambda.ValueChanged += (_, _) => RecomputeRho();
+        SignificanceLevel.ValueChanged += (_, _) => OnSimulationInputChanged();
+        ManualLambda.ValueChanged += (_, _) =>
+        {
+            RecomputeRho();
+            OnSimulationInputChanged();
+        };
         ManualMuPerStage.ValueChanged += (_, _) =>
         {
-            // A comma-list edit changes each stage's effective μ source (5d.1).
+            // A comma-list edit changes each stage's effective μ source.
             RecomputeRho();
             RefreshStageSourceLabels();
+            OnSimulationInputChanged();
         };
-        // Phase 9P (D-243): the ρ preview is the run's topology, so it depends on
-        // the routing probabilities as much as on λ and μ. Without these two lines
-        // an edit to p_exit or p_bypass left the summary showing the ρ from the last
-        // unrelated change — a stale preview beside a live field, which is worse
-        // than no preview because it looks current.
+        // The ρ preview is the run's topology, so it depends on the routing
+        // probabilities as much as on λ and μ.
         PExit.ValueChanged += (_, _) =>
         {
             if (!_isRoutingAutoFill)
@@ -126,6 +128,7 @@ public partial class ConfigPanelViewModel : ObservableObject
             }
             RecomputeRoutingWarnings();
             RecomputeRho();
+            OnSimulationInputChanged();
         };
         PBypass.ValueChanged += (_, _) =>
         {
@@ -135,14 +138,23 @@ public partial class ConfigPanelViewModel : ObservableObject
             }
             RecomputeRoutingWarnings();
             RecomputeRho();
+            OnSimulationInputChanged();
         };
         StageCount.ValueChanged += (_, _) => OnStageCountEdited();
         // The arrival spread participates in the Start gate, so an edit must
         // re-evaluate it immediately — the same reason λ and the comma-list μ do.
-        ArrivalSpread.ValueChanged += (_, _) => RecomputeBlockingState();
+        ArrivalSpread.ValueChanged += (_, _) => OnSimulationInputChanged();
+        Days.ValueChanged += (_, _) => OnSimulationInputChanged();
+        DailyCap.ValueChanged += (_, _) =>
+        {
+            RecomputeRho();
+            OnSimulationInputChanged();
+        };
+        CustomMinutes.ValueChanged += (_, _) => OnSimulationInputChanged();
+        Seed.ValueChanged += (_, _) => OnSimulationInputChanged();
         EnsureStageCount(DefaultStages);
-        // Phase 9C.6: the effective-value sentence exists from launch, not only
-        // after the first file — a fresh user still deserves to know the default.
+        // The effective-value sentence exists from launch, not only after the
+        // first file — a fresh user still deserves to know the default.
         RecomputeRoutingWarnings();
         RefreshPresetNames();
     }
@@ -247,7 +259,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         OnPropertyChanged(nameof(IsCommaListMuVisible));
         RefreshStageSourceLabels();
         RecomputeRho();
-        RecomputeBlockingState();
+        OnSimulationInputChanged();
     }
 
 
@@ -373,7 +385,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         RefreshStageSourceLabels();
         RecomputeOverrideWarnings();
 
-        RecomputeBlockingState();
+        OnSimulationInputChanged();
     }
 
     /// <summary>
@@ -540,7 +552,13 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// manual Time unit must restate the fitted "from data" figure in the new
     /// manual unit without waiting for the next unrelated refresh.
     /// </summary>
-    partial void OnTimeUnitChanged(TimeUnit value) => RaiseUnitDependents();
+    partial void OnTimeUnitChanged(TimeUnit value)
+    {
+        RaiseUnitDependents();
+        // The unit changes what the entered numbers mean, including whether a
+        // Uniform arrival spread is still smaller than the mean.
+        OnSimulationInputChanged();
+    }
 
     /// <summary>
     /// Canonical rate-vs-mean flag (Phase 7A): the radio-backed booleans stay in
@@ -552,6 +570,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         IsRateWise = value == ParameterMode.RateWise;
         IsMeanWise = value == ParameterMode.MeanWise;
         RaiseUnitDependents();
+        OnSimulationInputChanged();
     }
 
     /// <summary>
@@ -768,7 +787,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         }
 
         IsCustomMinutesVisible = value == DiagnosticDurationPreset.CustomMinutes;
-        RecomputeBlockingState();
+        OnSimulationInputChanged();
     }
 
     /// <summary>
@@ -838,6 +857,8 @@ public partial class ConfigPanelViewModel : ObservableObject
     [ObservableProperty]
     private string? _startDay = "Monday";
 
+    partial void OnStartDayChanged(string? value) => OnSimulationInputChanged();
+
     /// <summary>Whether the Days / Start-day / Daily-cap fields are shown (multi-day mode only).</summary>
     public bool IsMultiDayViewVisible => IsMultiDay;
 
@@ -860,7 +881,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         // Daily-cap participates only in multi-day mode: leaving the mode
         // drops any stale inline error with the hidden field (D-105).
         DailyCap.ClearError();
-        RecomputeBlockingState();
+        OnSimulationInputChanged();
     }
 
     partial void OnIsSingleDayChanged(bool value)
@@ -869,7 +890,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         {
             IsMultiDay = false;
             IsDiagnosticTrace = false;
-            RecomputeBlockingState();
+            OnSimulationInputChanged();
         }
     }
 
@@ -889,7 +910,7 @@ public partial class ConfigPanelViewModel : ObservableObject
             CustomMinutes.ClearError();
         }
         RecomputeRho();
-        RecomputeBlockingState();
+        OnSimulationInputChanged();
     }
 
 
@@ -899,6 +920,8 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <summary>Selected trace level (default Detailed).</summary>
     [ObservableProperty]
     private string? _traceLevel = "Detailed";
+
+    partial void OnTraceLevelChanged(string? value) => OnSimulationInputChanged();
 
 
     /// <summary>
@@ -953,7 +976,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
         RecomputeRho();
         RefreshStageSourceLabels();
-        RecomputeBlockingState();
+        OnSimulationInputChanged();
     }
 
     partial void OnAdvancedIsOptionalEnabledChanged(bool value)
@@ -965,7 +988,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
         OnPropertyChanged(nameof(EffectiveSeed));
         OnPropertyChanged(nameof(EffectiveTraceLevel));
-        RecomputeBlockingState();
+        OnSimulationInputChanged();
     }
 
     /// <summary>
@@ -1193,6 +1216,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// </summary>
     public void ClearLoadedFile()
     {
+        ClearStalePresetError();
         Binding = null;
         LoadedFileName = null;
         LoadedFilePath = null;
@@ -1551,6 +1575,12 @@ public partial class ConfigPanelViewModel : ObservableObject
     public event EventHandler? DataBindingChanged;
 
     /// <summary>
+    /// Raised after a configuration input changes so the shell can drop a
+    /// refusal banner that described the previous configuration.
+    /// </summary>
+    public event EventHandler? SimulationInputChanged;
+
+    /// <summary>
     /// Raised when any stage row's <see cref="StageRow.ServiceFamily"/> changes
     /// (Phase 8L). The Input tab's per-stage chi-square is computed against each
     /// stage's own family, so it has to be re-derived when that changes — and
@@ -1578,6 +1608,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <param name="filePath">Absolute path to an .xlsx or .csv patient file.</param>
     public void ApplyLoadedFile(string filePath)
     {
+        ClearStalePresetError();
         Binding = DataAnalyzer.Analyze(filePath);
         LoadedFileName = Path.GetFileName(filePath);
         LoadedFilePath = filePath;
@@ -1847,6 +1878,21 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// </summary>
     public void ResetToDefaults()
     {
+        HasInteracted = false;
+        // Clear All is a full return to the launch state, so the preset
+        // selection and its status line go back to "(none)" as well. A
+        // "Loaded preset…" or missing-file message left on screen would
+        // describe a configuration that no longer exists.
+        _suppressPresetSelection = true;
+        try
+        {
+            SelectedPresetName = NoPresetLabel;
+        }
+        finally
+        {
+            _suppressPresetSelection = false;
+        }
+        SetPresetStatus("", isError: false);
         DataStatus = "No file loaded";
         LoadedFileName = null;
         LoadedFilePath = null;
@@ -1960,6 +2006,12 @@ public partial class ConfigPanelViewModel : ObservableObject
         OnPropertyChanged(nameof(PBypassVisible));
     }
 
+    private void OnSimulationInputChanged()
+    {
+        RecomputeBlockingState();
+        SimulationInputChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     private void OnStageCountEdited()
     {
         if (!_isAdoptingStages)
@@ -1973,7 +2025,8 @@ public partial class ConfigPanelViewModel : ObservableObject
         }
 
         RaiseStageCountDependents();
-        RecomputeBlockingState();
+        RecomputeStagesMismatch();
+        OnSimulationInputChanged();
     }
 
     private bool TryStageCount(out int count) => int.TryParse(StageCount.Value, out count);
@@ -2000,7 +2053,20 @@ public partial class ConfigPanelViewModel : ObservableObject
                 ArrivalFamily = DefaultStageArrivalFamily,
                 ServiceFamily = DefaultStageServiceFamily,
             };
-            row.Servers.ValueChanged += (_, _) => RecomputeRho();
+            row.Servers.ValueChanged += (_, _) =>
+            {
+                RecomputeRho();
+                OnSimulationInputChanged();
+            };
+            // Blur validation changes the field's error flag without changing
+            // its value; the gate and its banner must follow that transition too.
+            row.Servers.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName == nameof(ConfigFieldViewModel.HasError))
+                {
+                    RecomputeBlockingState();
+                }
+            };
             // A manual per-stage μ edit changes ρ and Start readiness (7C.4/7C.6),
             // and it decides the value's provenance: a number typed while a fit
             // exists is an override, a number typed before any data was loaded is a
@@ -2016,7 +2082,7 @@ public partial class ConfigPanelViewModel : ObservableObject
                 RefreshStageSourceLabels();
                 RecomputeRho();
                 RecomputeOverrideWarnings();
-                RecomputeBlockingState();
+                OnSimulationInputChanged();
             };
             // G/G/c asks for a family to be chosen from the data. Only this class knows
             // whether a file is loaded and can reach its samples, so the row asks and
@@ -2044,6 +2110,9 @@ public partial class ConfigPanelViewModel : ObservableObject
                     // owner's, not the data's (Phase 9C, D-236).
                     _stageListProvenance = StageListProvenance.UserSet;
                     RecomputeStagesMismatch();
+                    // The Start-blocked message names stages, and a refusal banner
+                    // describes the old configuration; both must follow the rename.
+                    OnSimulationInputChanged();
                 }
 
                 if (args.PropertyName == nameof(StageRow.ServiceFamily))
@@ -2059,6 +2128,19 @@ public partial class ConfigPanelViewModel : ObservableObject
                     // The spread caption switches between σ and w with the family.
                     RefreshStageSourceLabels();
                     RecomputeOverrideWarnings();
+                    // A family edit is a configuration change: re-gate Start and
+                    // drop a refusal banner that described the previous shape.
+                    OnSimulationInputChanged();
+                }
+
+                if (args.PropertyName is nameof(StageRow.ServiceStdDev)
+                    or nameof(StageRow.ServiceShape)
+                    or nameof(StageRow.ServiceSpread))
+                {
+                    if (!_isApplyingAutoFit)
+                    {
+                        OnSimulationInputChanged();
+                    }
                 }
             };
             StageRows.Add(row);
