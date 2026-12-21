@@ -1,3 +1,49 @@
+Session Handoff — 2026-12-21 23:14
+Branch: feauture/ui-enhancement
+Status: Clean
+
+Done
+[x] Fixed stale server-count warnings after retyping.
+
+In Progress
+None
+
+What is complete:
+Clearing and retyping 2 or 3 now refreshes Start immediately. Returning to 1 still blocks the overloaded run.
+
+What remains:
+Restart the app to load the fix.
+
+Next Session Should Start With
+None
+
+Blocked
+None
+
+Git State
+Commits made this session: fix: refresh Start eligibility when retyping server counts
+Pushed to origin: No, local only.
+Uncommitted changes: None
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1,183 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.App/ViewModels/ConfigPanelViewModel.cs: updated validation.
+docs/: updated manual and project records.
+tests/OpdSimulator.App.Tests/Phase8VGeneralArrivalTests.cs: added ScreeningServerEditsRecheckStartWithoutBlur.
+
+Decisions Made
+[D-276 Live server-count eligibility](DECISIONS.md#d-276-live-server-count-eligibility-2026-12-21)
+
+Assumptions Added/Changed
+[VERIFIED] The reported warning persisted after focus moved.
+
+Notes for Next Session
+Codex reproduced the failure before the fix and verified the edit sequence using constructed rates matching the screenshot, without the owner's file. Tested on Windows Debug.
+
 Session Handoff — 2026-12-21 23:00
 Branch: feauture/ui-enhancement
 Status: Clean
@@ -6125,3 +6171,8 @@ Not done, deliberately: no change to the D-137 steady-state gate, so the widget 
 2026-12-21 Codex verified FR-UI-ABOUT on Windows headless Release. Focused Help, pressed Down, inspected the six members, both logos and instructor, then F1 and Escape returned to About. Opened tests/OpdSimulator.App.Tests/bin/Release/net8.0/clinic-about.png. Updated the name in both Markdown rosters. All 14 focused checks passed.
 
 2026-12-21 22:59 Codex completed the icon and About update. Windows dotnet build -c Release passed without warnings. dotnet test -c Release --no-build --logger "console;verbosity=detailed" passed 805 App, 193 Core, 139 Data and 45 CLI tests.
+
+
+2026-12-21 23:06 Codex traced the stale server message to the unchanged capacity warning and started the edit-sequence regression.
+
+2026-12-21 Codex reproduced the stale refusal in ScreeningServerEditsRecheckStartWithoutBlur at 2 servers. Removed the unchanged-warning shortcut and updated the manual.

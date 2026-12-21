@@ -3988,3 +3988,9 @@ Use the welcome palette for a summary card, equal-width totals and banded tables
 
 ## D-275 About and icons (2026-12-21)
 Append About after Help to preserve tab indices and F1. Bind to Results.Welcome and CourseInfo so both views share credits. Use scalable line icons with selected-state contrast rather than a font dependency. This adds a fifth tab and requires checking compact navigation.
+
+
+## D-276 Live server-count eligibility (2026-12-21)
+Recheck Start on server edits even when the overload text stays empty. Blank and stable counts have identical capacity warnings but different completeness. Reuse the existing checks, accepting one form scan per edit rather than relying on focus changes or relaxing the threshold.
+
+Evidence: logs/server-before.log, ScreeningServerEditsRecheckStartWithoutBlur: “Cannot start: Screening needs at least one server.” The load was already 0.7425. Removed the text-only early return in UpdateCapacityWarning, keeping one eligibility check for each preview refresh.

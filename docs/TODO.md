@@ -153,6 +153,8 @@ Last updated: 2026-12-21
 
 ## Upcoming
 
+- [x] DONE 2026-12-21 23:14 Fix stale server-count warnings after retyping (FR-VAL-1, FR-UI-9).
+
 - [x] DONE 2026-12-21 22:59 Upgrade icons, correct Syed Zayan Ali and add About below Help.
 
 - [x] DONE 2026-12-21 22:54 Refresh the simulation output dashboard (FR-UI-34).

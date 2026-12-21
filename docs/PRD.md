@@ -750,3 +750,6 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 [UPDATED] 2026-12-21 FR-UI-34. Replace the plain run summary and uneven totals with a dashboard matching the startup screen. Preserve metrics, widget choices, calculations and trace.
 
 [NEW] 2026-12-21 FR-UI-ABOUT. Previously credits were limited to the welcome screen and the rail ended with Help. Add About after Help with group and teacher details, use the full name Syed Zayan Ali and improve navigation and dashboard icons.
+
+
+[FIXED] 2026-12-21 FR-UI-9 / FR-VAL-1. Clearing and retyping a valid server count could retain the missing-server refusal. Refresh eligibility on each edit while preserving all per-stage stability checks.

@@ -327,7 +327,8 @@ caption always shows the α used.
 
 The number of parallel servers c at each stage. The clinic reference model
 uses **Reception 1, Screening 2, Doctor 3**, but you can change them to
-experiment (e.g. an M/M/1 baseline single stage).
+experiment (e.g. an M/M/1 baseline single stage). Enter a whole number of at least 1.
+The Start button updates while you type, including when you clear and replace a count.
 
 ### Per-stage model setup (Kendall notation)
 

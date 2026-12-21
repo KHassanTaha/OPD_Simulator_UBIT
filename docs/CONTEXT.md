@@ -704,3 +704,6 @@ stop mode — not the fix for the histogram the owner saw.
 [VERIFIED] 2026-12-21 Owner confirms the existing per-stage ρ ≥ 1 refusal, with live feedback. Work on local feauture/ui-enhancement only.
 
 [VERIFIED] 2026-12-21 Owner supplied the display name Syed Zayan Ali.
+
+
+[VERIFIED] 2026-12-21 Owner screenshots show Screening G/G/1 at ρ = 1.485 and a stale missing-server message with G/G/2. Changing focus did not clear it.

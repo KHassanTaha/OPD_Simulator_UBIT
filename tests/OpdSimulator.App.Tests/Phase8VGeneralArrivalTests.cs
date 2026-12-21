@@ -198,6 +198,37 @@ public class Phase8VGeneralArrivalTests
         Assert.True(vm.StartIsEnabled);
     }
 
+    /// <summary>Deleting a server count and retyping must update Start before focus moves.</summary>
+    [AvaloniaFact]
+    public void ScreeningServerEditsRecheckStartWithoutBlur()
+    {
+        var vm = ManualClinic();
+        vm.HasInteracted = true;
+        vm.ManualLambda.Value = "0.37125";
+        vm.PBypass.Value = "0";
+        var screening = vm.StageRows[1];
+        screening.MuValue = "0.25";
+        Assert.Contains("ρ = 1.485", vm.StartBlockedBannerMessage);
+        Assert.False(vm.StartCalculationCommand.CanExecute(null));
+
+        foreach (int count in new[] { 2, 3 })
+        {
+            screening.Servers.Value = "";
+            Assert.Contains("Screening needs at least one server", vm.StartBlockedBannerMessage);
+            Assert.False(vm.StartCalculationCommand.CanExecute(null));
+
+            screening.Servers.Value = count.ToString();
+            Assert.Equal(1.485 / count, screening.PreviewLoad!.Value, 8);
+            Assert.True(vm.StartIsEnabled, vm.StartBlockedBannerMessage);
+            Assert.Empty(vm.StartBlockedBannerMessage);
+            Assert.True(vm.StartCalculationCommand.CanExecute(null));
+        }
+
+        screening.Servers.Value = "1";
+        Assert.Contains("ρ = 1.485", vm.StartBlockedBannerMessage);
+        Assert.False(vm.StartCalculationCommand.CanExecute(null));
+    }
+
     private static ConfigPanelViewModel ManualClinic()
     {
         var vm = new ConfigPanelViewModel

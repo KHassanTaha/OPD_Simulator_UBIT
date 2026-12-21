@@ -1335,11 +1335,8 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     private void UpdateCapacityWarning(string stages)
     {
-        if (_capacityWarning == stages)
-        {
-            return;
-        }
-
+        // A blank server count and a valid, stable count both have no overload
+        // warning. Always recheck completeness when the preview changes.
         _capacityWarning = stages;
         RecomputeBlockingState();
     }
