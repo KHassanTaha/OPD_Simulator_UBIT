@@ -6,14 +6,11 @@
              x:Class="OpdSimulator.App.Views.TheoryTab"
              x:DataType="viewModels:TheoryTabViewModel">
 
-        <Grid ColumnDefinitions="360,6,*">
+        <Grid ColumnDefinitions="360,12,*">
 
                 <Border Grid.Column="0"
-                Background="{DynamicResource BrushBackgroundPanel}"
-                BorderBrush="{DynamicResource BrushBorderDefault}"
-                BorderThickness="1"
-                CornerRadius="{DynamicResource CornerRadiusM}"
-                Padding="{DynamicResource ThicknessCardPadding}">
+                        Classes="PanelCard"
+                        Padding="16">
             <ScrollViewer VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Spacing="{DynamicResource SpaceM}">

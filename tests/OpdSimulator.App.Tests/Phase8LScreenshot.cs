@@ -41,6 +41,7 @@ public class Phase8LScreenshot
         var window = new MainWindow();
         window.Width = 1200;
         window.Height = 2000; // preview banner + preview table + fit cards
+        ((OpdSimulator.App.ViewModels.MainViewModel)window.DataContext!).Config.GoToStepCommand.Execute("1");
         window.Show();
         try
         {

@@ -625,6 +625,9 @@ opd-simulator/
 
 ## 9. Troubleshooting
 
+**Windows MSB3027 during a Debug rebuild.** If the error names a running OpdSimulator.App process, save any needed output and close that instance before rebuilding Debug. A Release build uses a separate directory and can leave the Debug session running.
+
+
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | `A compatible .NET SDK was not found` | Wrong SDK installed | Install 8.0.x per `global.json` |
@@ -787,3 +790,6 @@ That saves the agent the time of discovering it.
 | 2026-09-13 | Added §11 Resuming Work After a Session Ends (renumbered Changelog → §12) | Not yet verified |
 | 2026-09-13 | Scaffold: solution + 6 projects created, NuGet pinned (D-026), appsettings.template.json + copy step in §3, §5 rewritten for CLI-until-M5, §8 layout updated, test-projects-empty note added to §6 | **Ubuntu 24.04** (dotnet SDK 8.0.131) — restore/build/test/CLI all pass, 0 warnings |
 | 2026-09-13 | §3: config-copy step moved to top of First-Time Restore; .gitignore keeps template tracked via negation (D-027, D-030) | N/A (docs-only) |
+### Windows regression checks (2026-12-21)
+
+If the exponential digest differs on Windows or saving a case variant changes the preset name, check that the fixes from db6bf33 are present (D-269 and D-270). Verified on Windows on 2026-12-21 with the local backport. Both tests pass without changing the simulation engine.

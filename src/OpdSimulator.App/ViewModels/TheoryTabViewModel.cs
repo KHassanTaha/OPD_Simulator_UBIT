@@ -129,7 +129,7 @@ public partial class TheoryTabViewModel : ObservableObject
         TheoryModel.Mg1 =>
             "M/G/1 assumes Poisson arrivals (Ca² = 1). Only the service spread is used.",
         _ =>
-            "G/G/1 uses both entered spreads. Enter the same spread in any form (CV, variance, second moment, σ or squared CV) — the answer is identical.",
+            "G/G/1 uses both entered spreads. Enter the same spread in any form (CV, variance, second moment, σ or squared CV); the answer is identical.",
     };
 
     public string SpreadHint => CurrentModel switch
@@ -148,7 +148,7 @@ public partial class TheoryTabViewModel : ObservableObject
     public bool HasSpreadHint => SpreadHint.Length > 0;
 
     public string Headline => Solution is null
-        ? "No steady-state answer — see the message below."
+        ? "No steady-state answer: see the message below."
         : $"{SelectedModel} · ρ = {N(Solution.Result.Rho)} < 1 · stable · "
           + $"Wq = {N(Solution.Result.Wq)} min · Lq = {N(Solution.Result.Lq)} customers";
 
@@ -162,7 +162,7 @@ public partial class TheoryTabViewModel : ObservableObject
 
     public string PWaitNote => Solution?.PWaitNote ?? string.Empty;
 
-    public string FormulaSheetTitle => $"Formula sheet — {SelectedModel}";
+    public string FormulaSheetTitle => $"Formula sheet: {SelectedModel}";
 
     public void SetModel(TheoryModel model) => SelectedModel = model switch
     {

@@ -30,7 +30,7 @@ public sealed class Phase8SBufferTests
         {
             Width = 520,
             Height = height,
-            Content = new Views.ConfigPanel { DataContext = new ViewModels.ConfigPanelViewModel() },
+            Content = new Views.ConfigPanel { DataContext = new ViewModels.ConfigPanelViewModel { CurrentSetupStep = 1 } },
         };
         window.Show();
         window.UpdateLayout();

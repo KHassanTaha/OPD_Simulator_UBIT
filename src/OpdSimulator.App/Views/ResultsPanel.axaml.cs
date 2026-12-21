@@ -13,10 +13,30 @@ public partial class ResultsPanel : UserControl
     /// <summary>Unsubscribe target for the results view model.</summary>
     private ViewModels.ResultsPanelViewModel? _results;
 
+    /// <summary>Connects the results surface and keeps the last trace row reachable.</summary>
     public ResultsPanel()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        ResultsScroller.PropertyChanged += OnScrollGeometryChanged;
+    }
+
+    private void OnScrollGeometryChanged(object? sender, Avalonia.AvaloniaPropertyChangedEventArgs args)
+    {
+        // Wrapped trace rows can be taller than the virtual panel estimated.
+        // Follow that correction only if the user reached the previous end.
+        if (args.Property != ScrollViewer.ExtentProperty || args.OldValue is not Avalonia.Size previous)
+        {
+            return;
+        }
+
+        var viewer = ResultsScroller;
+        double oldEnd = previous.Height - viewer.Viewport.Height;
+        if (oldEnd > 0 && viewer.Extent.Height > previous.Height &&
+            Math.Abs(viewer.Offset.Y - oldEnd) < 0.5)
+        {
+            viewer.Offset = new Avalonia.Vector(viewer.Offset.X, viewer.Extent.Height - viewer.Viewport.Height);
+        }
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)

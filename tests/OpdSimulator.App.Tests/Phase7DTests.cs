@@ -518,7 +518,7 @@ public class Phase7DTests
 
 
     [AvaloniaFact]
-    public void Shell_Tabs_AreSimulationInputTheoryHelp()
+    public void Shell_Tabs_AreSimulationInputTheoryHelpAbout()
     {
         var window = new MainWindow();
         window.Show();
@@ -527,7 +527,7 @@ public class Phase7DTests
         {
             var headers = Shell(window).Items.Cast<TabItem>()
                 .Select(t => t.Header?.ToString()).ToArray();
-            Assert.Equal(new[] { "Simulation", "Input", "Theory", "Help" }, headers);
+            Assert.Equal(new[] { "Simulation", "Input", "Theory", "Help", "About" }, headers);
         }
         finally
         {

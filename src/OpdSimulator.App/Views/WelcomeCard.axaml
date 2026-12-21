@@ -4,60 +4,254 @@
              x:DataType="vm:WelcomeCardViewModel"
              x:Class="OpdSimulator.App.Views.WelcomeCard">
 
-    <!-- Welcome card (FR-UI-5 / AGENTS §16.6): logos, course identity and the
-         member list, all read from CourseInfo via the view model. The results
-         panel swaps it out the moment the user starts a calculation. -->
-    <StackPanel HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                MaxWidth="520"
-                Spacing="{DynamicResource SpaceM}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel HorizontalAlignment="Stretch"
+                    VerticalAlignment="Top"
+                    Margin="20,18,20,24"
+                    Spacing="16">
 
-        <StackPanel Orientation="Horizontal"
-                    HorizontalAlignment="Center"
-                    Spacing="{DynamicResource SpaceL}">
-            <Image Source="{Binding UokLogoImage}" Width="96" Height="96" Stretch="Uniform"/>
-            <Image Source="{Binding UbitLogoImage}" Width="96" Height="96" Stretch="Uniform"/>
+            <!-- 4-step workflow bar (Configure active) -->
+            <Border Background="{DynamicResource BrushBackgroundPanel}"
+                    BorderBrush="{DynamicResource BrushBorderSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource CornerRadiusL}"
+                    Padding="6"
+                    BoxShadow="{DynamicResource ShadowSoft}">
+                <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="4">
+                    <Border Grid.Column="0"
+                            Background="{DynamicResource BrushBrandGreen}"
+                            CornerRadius="{DynamicResource CornerRadiusM}"
+                            Padding="12,9">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="7">
+                            <Border Width="18" Height="18" CornerRadius="9" Background="{DynamicResource BrushBrandGreenDark}">
+                                <TextBlock Text="1" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BrushTextOnBrand}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="Configure" FontSize="{DynamicResource FontSizeLabel}" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextOnBrand}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Background="{DynamicResource BrushSurfaceSubtle}" CornerRadius="{DynamicResource CornerRadiusM}" Padding="12,9">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="7">
+                            <Border Width="18" Height="18" CornerRadius="9" Background="{DynamicResource BrushBackgroundAlt}">
+                                <TextBlock Text="2" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="Simulate" FontSize="{DynamicResource FontSizeLabel}" FontWeight="Medium" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="2" Background="{DynamicResource BrushSurfaceSubtle}" CornerRadius="{DynamicResource CornerRadiusM}" Padding="12,9">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="7">
+                            <Border Width="18" Height="18" CornerRadius="9" Background="{DynamicResource BrushBackgroundAlt}">
+                                <TextBlock Text="3" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="Analyze" FontSize="{DynamicResource FontSizeLabel}" FontWeight="Medium" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="3" Background="{DynamicResource BrushSurfaceSubtle}" CornerRadius="{DynamicResource CornerRadiusM}" Padding="12,9">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="7">
+                            <Border Width="18" Height="18" CornerRadius="9" Background="{DynamicResource BrushBackgroundAlt}">
+                                <TextBlock Text="4" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextSecondary}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="Results" FontSize="{DynamicResource FontSizeLabel}" FontWeight="Medium" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Hero banner with highlighted emerald phrase -->
+            <Border Background="{DynamicResource BrushHeaderGradient}"
+                    BorderBrush="{DynamicResource BrushBorderBrandTint}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource CornerRadiusL}"
+                    Padding="24,20"
+                    BoxShadow="{DynamicResource ShadowSoft}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+                    <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center">
+                        <WrapPanel>
+                            <TextBlock Text="Model " FontSize="{DynamicResource FontSizeDisplay}" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}"/>
+                            <TextBlock Text="Patient Flow. " FontSize="{DynamicResource FontSizeDisplay}" FontWeight="Bold" Foreground="{DynamicResource BrushBrandGreen}"/>
+                            <TextBlock Text="Spot Bottlenecks." FontSize="{DynamicResource FontSizeDisplay}" FontWeight="Bold" Foreground="{DynamicResource BrushTextPrimary}"/>
+                        </WrapPanel>
+                        <TextBlock Text="Simulate a multi-stage clinic queue from real CSV/XLSX data or custom rates, compare against queueing theory, and inspect every event."
+                                   FontSize="{DynamicResource FontSizeLabel}"
+                                   Foreground="{DynamicResource BrushTextSecondary}"
+                                   TextWrapping="Wrap"
+                                   MaxWidth="560"/>
+                    </StackPanel>
+                    <Border Grid.Column="1"
+                            Width="68"
+                            Height="68"
+                            CornerRadius="16"
+                            Background="{DynamicResource BrushBackgroundPanel}"
+                            BorderBrush="{DynamicResource BrushBorderBrandTint}"
+                            BorderThickness="1"
+                            VerticalAlignment="Center">
+                        <Path Data="M 4 20 H 20 V 8 L 12 4 L 4 8 Z M 10 20 V 14 H 14 V 20 M 11 9 H 13 V 11 H 15 V 13 H 13 V 15 H 11 V 13 H 9 V 11 H 11 Z"
+                              Fill="{DynamicResource BrushBrandGreen}"
+                              Width="34"
+                              Height="34"
+                              Stretch="Uniform"
+                              HorizontalAlignment="Center"
+                              VerticalAlignment="Center"/>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- Clinic Network Flow card with bypass route indicator -->
+            <Border Classes="PanelCard" Padding="20,16">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="Clinic Network Flow"
+                                   FontSize="{DynamicResource FontSizeSection}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource BrushTextPrimary}"/>
+                        <Border Grid.Column="1" Classes="BrandBadge" Padding="10,3">
+                            <TextBlock Text="Bypass routing enabled"
+                                       FontSize="{DynamicResource FontSizeMicro}"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource BrushBrandGreenDark}"/>
+                        </Border>
+                    </Grid>
+
+                    <StackPanel Spacing="6">
+                        <!-- Nodes row -->
+                        <Grid ColumnDefinitions="*,Auto,*,Auto,*,Auto,*,Auto,*" ColumnSpacing="4">
+                            <Border Grid.Column="0" Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderDefault}" BorderThickness="1" CornerRadius="10" Padding="10,12">
+                                <StackPanel HorizontalAlignment="Center" Spacing="5">
+                                    <Path Data="M 12 12 C 14.2 12 16 10.2 16 8 C 16 5.8 14.2 4 12 4 C 9.8 4 8 5.8 8 8 C 8 10.2 9.8 12 12 12 Z M 4 20 C 4 16.7 7.6 14 12 14 C 16.4 14 20 16.7 20 20" Stroke="{DynamicResource BrushBrandGreen}" StrokeThickness="2" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Arrival" FontSize="{DynamicResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextPrimary}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="(λ0)" FontSize="{DynamicResource FontSizeMicro}" Foreground="{DynamicResource BrushTextMuted}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="→" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextMuted}" VerticalAlignment="Center" Margin="2,0"/>
+
+                            <Border Grid.Column="2" Background="{DynamicResource BrushSurfaceBrandTint}" BorderBrush="{DynamicResource BrushBorderBrandTint}" BorderThickness="1" CornerRadius="10" Padding="10,12">
+                                <StackPanel HorizontalAlignment="Center" Spacing="5">
+                                    <Path Data="M 4 6 H 20 V 18 H 4 Z M 4 11 H 20 M 9 6 V 11" Stroke="{DynamicResource BrushBrandGreenDark}" StrokeThickness="2" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Reception" FontSize="{DynamicResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextPrimary}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Tokens" FontSize="{DynamicResource FontSizeMicro}" Foreground="{DynamicResource BrushTextMuted}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Grid.Column="3" Text="→" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextMuted}" VerticalAlignment="Center" Margin="2,0"/>
+
+                            <Border Grid.Column="4" Background="{DynamicResource BrushSurfaceBrandTint}" BorderBrush="{DynamicResource BrushBorderBrandTint}" BorderThickness="1" CornerRadius="10" Padding="10,12">
+                                <StackPanel HorizontalAlignment="Center" Spacing="5">
+                                    <Path Data="M 3 12 H 7 L 10 5 L 14 19 L 17 12 H 21" Stroke="{DynamicResource BrushBrandGreenDark}" StrokeThickness="2" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Screening" FontSize="{DynamicResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextPrimary}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="(p_exit)" FontSize="{DynamicResource FontSizeMicro}" Foreground="{DynamicResource BrushTextMuted}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Grid.Column="5" Text="→" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextMuted}" VerticalAlignment="Center" Margin="2,0"/>
+
+                            <Border Grid.Column="6" Background="{DynamicResource BrushSurfaceBrandTint}" BorderBrush="{DynamicResource BrushBrandGreen}" BorderThickness="1.5" CornerRadius="10" Padding="10,12">
+                                <StackPanel HorizontalAlignment="Center" Spacing="5">
+                                    <Path Data="M 11 4 H 13 V 9 H 18 V 11 H 13 V 16 H 11 V 11 H 6 V 9 H 11 Z" Fill="{DynamicResource BrushBrandGreenDark}" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Doctor" FontSize="{DynamicResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextPrimary}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Consult" FontSize="{DynamicResource FontSizeMicro}" Foreground="{DynamicResource BrushTextMuted}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Grid.Column="7" Text="→" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextMuted}" VerticalAlignment="Center" Margin="2,0"/>
+
+                            <Border Grid.Column="8" Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderDefault}" BorderThickness="1" CornerRadius="10" Padding="10,12">
+                                <StackPanel HorizontalAlignment="Center" Spacing="5">
+                                    <Path Data="M 10 17 L 15 12 L 10 7 M 15 12 H 3 M 14 4 H 20 V 20 H 14" Stroke="{DynamicResource BrushTextSecondary}" StrokeThickness="2" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Exit" FontSize="{DynamicResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextPrimary}" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="Discharge" FontSize="{DynamicResource FontSizeMicro}" Foreground="{DynamicResource BrushTextMuted}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Text="Direct-to-doctor bypass (p_bypass) routes selected arrivals straight from Reception to Doctor. Early exit (p_exit) leaves after Screening."
+                                   FontSize="{DynamicResource FontSizeMicro}"
+                                   Foreground="{DynamicResource BrushTextMuted}"
+                                   HorizontalAlignment="Center"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Quick Steps card -->
+            <Border Classes="PanelCard" Padding="20,16">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Quick Steps"
+                               FontSize="{DynamicResource FontSizeSection}"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                        <Border Grid.Column="0" Classes="SubtleCard" Padding="14,12">
+                            <StackPanel Spacing="6">
+                                <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource BrushSurfaceBrandTint}" HorizontalAlignment="Left">
+                                    <Path Data="M 12 16 V 4 M 7 9 L 12 4 L 17 9 M 4 20 H 20" Stroke="{DynamicResource BrushBrandGreenDark}" StrokeThickness="2" Width="15" Height="15" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="1  Choose source" FontSize="{DynamicResource FontSizeLabel}" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextPrimary}"/>
+                                <TextBlock Text="Upload a CSV/XLSX file in Input to fit distributions, or pick Enter manually." Classes="Caption" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Classes="SubtleCard" Padding="14,12">
+                            <StackPanel Spacing="6">
+                                <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource BrushSurfaceBrandTint}" HorizontalAlignment="Left">
+                                    <Path Data="M 4 8 H 20 M 4 16 H 20 M 9 5 V 11 M 15 13 V 19" Stroke="{DynamicResource BrushBrandGreenDark}" StrokeThickness="2" Width="15" Height="15" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="2  Configure stages" FontSize="{DynamicResource FontSizeLabel}" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextPrimary}"/>
+                                <TextBlock Text="Set arrival rate, service rates, server counts, and clinic operating days." Classes="Caption" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Classes="SubtleCard" Padding="14,12">
+                            <StackPanel Spacing="6">
+                                <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource BrushSurfaceBrandTint}" HorizontalAlignment="Left">
+                                    <Path Data="M 5 18 V 12 M 12 18 V 6 M 19 18 V 9" Stroke="{DynamicResource BrushBrandGreenDark}" StrokeThickness="2.2" Width="15" Height="15" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="3  Run &amp; analyze" FontSize="{DynamicResource FontSizeLabel}" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextPrimary}"/>
+                                <TextBlock Text="Press Start Calculation to view KPIs, queue charts, bottlenecks, and traces." Classes="Caption" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Compact University of Karachi & 2-column Team card -->
+            <Border Classes="PanelCard" Padding="18,14">
+                <Grid ColumnDefinitions="Auto,*,260" ColumnSpacing="18">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Border Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="5">
+                            <Image Source="{Binding UokLogoImage}" Width="42" Height="42" Stretch="Uniform"/>
+                        </Border>
+                        <Border Background="{DynamicResource BrushSurfaceSubtle}" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="5">
+                            <Image Source="{Binding UbitLogoImage}" Width="42" Height="42" Stretch="Uniform"/>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="University of Karachi"
+                                   FontSize="{DynamicResource FontSizeLabel}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource BrushTextPrimary}"/>
+                        <TextBlock Text="{Binding CourseIdentity}" Classes="Caption"/>
+                        <TextBlock Text="{Binding Professor}"
+                                   Classes="Caption"
+                                   Foreground="{DynamicResource BrushTextMuted}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="4">
+                        <TextBlock Text="Group members" Classes="SectionEyebrow"/>
+                        <ItemsControl ItemsSource="{Binding Members}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}"
+                                               FontSize="{DynamicResource FontSizeMicro}"
+                                               Foreground="{DynamicResource BrushTextSecondary}"
+                                               Margin="0,1,8,1"
+                                               TextWrapping="Wrap"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
         </StackPanel>
-
-        <StackPanel Spacing="4">
-            <TextBlock Text="University of Karachi"
-                       FontSize="{DynamicResource FontSizeTitle}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource BrushTextPrimary}"
-                       HorizontalAlignment="Center"/>
-            <TextBlock Text="{Binding CourseIdentity}"
-                       FontSize="{DynamicResource FontSizeBody}"
-                       Foreground="{DynamicResource BrushTextSecondary}"
-                       HorizontalAlignment="Center"/>
-            <TextBlock Text="{Binding Professor}"
-                       FontSize="{DynamicResource FontSizeBody}"
-                       Foreground="{DynamicResource BrushTextMuted}"
-                       HorizontalAlignment="Center"/>
-        </StackPanel>
-
-        <Border Background="{DynamicResource BrushBackgroundAlt}"
-                CornerRadius="{DynamicResource CornerRadiusM}"
-                Padding="{DynamicResource ThicknessSpaceM}">
-            <StackPanel Spacing="4">
-                <TextBlock Text="Group members"
-                           FontSize="{DynamicResource FontSizeCaption}"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource BrushTextSecondary}"/>
-                <ItemsControl ItemsSource="{Binding Members}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding}"
-                                       FontSize="{DynamicResource FontSizeBody}"
-                                       Foreground="{DynamicResource BrushTextPrimary}"/>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-        </Border>
-
-        <TextBlock Text="Configure the clinic on the left and press Start Calculation."
-                   FontSize="{DynamicResource FontSizeBody}"
-                   Foreground="{DynamicResource BrushTextMuted}"
-                   HorizontalAlignment="Center"/>
-    </StackPanel>
+    </ScrollViewer>
 </UserControl>

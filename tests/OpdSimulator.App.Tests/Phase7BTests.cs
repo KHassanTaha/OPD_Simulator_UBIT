@@ -213,6 +213,7 @@ public class Phase7BTests
     public void ConfigPanel_EachStage_HasModelDropdown()
     {
         var vm = new ConfigPanelViewModel();
+        vm.NextStepCommand.Execute(null); // Model and stage fields live on step 2.
         var panel = new ConfigPanel { DataContext = vm };
         var window = Host(panel);
 
@@ -240,6 +241,7 @@ public class Phase7BTests
         // run, and a patient reaching stage i is the one stage i−1 released. It
         // is gone; Advanced now reveals only the service-family dropdown.
         var vm = new ConfigPanelViewModel();
+        vm.NextStepCommand.Execute(null); // Model and stage fields live on step 2.
         var panel = new ConfigPanel { DataContext = vm };
         var window = Host(panel);
 

@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using Avalonia;
 using Avalonia.Controls;
@@ -49,9 +50,12 @@ public partial class GuidePanel : UserControl
             return;
         }
         Body.Children.Clear();
+        Reader.ScrollToHome();
         string? needle = string.IsNullOrWhiteSpace(query) ? null : query.Trim();
 
-        foreach (var block in section.Blocks)
+        // The pinned title already displays the first heading of each section.
+        foreach (var block in section.Blocks.SkipWhile((block, index) =>
+                     index == 0 && block.Kind == GuideBlockKind.Heading))
         {
             Body.Children.Add(block.Kind switch
             {

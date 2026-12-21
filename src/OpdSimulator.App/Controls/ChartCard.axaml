@@ -3,28 +3,25 @@
              xmlns:controls="using:OpdSimulator.App.Controls"
              x:Class="OpdSimulator.App.Controls.ChartCard">
 
-    <!-- ChartCard — one themed card that carries a single chart (Phase 6C).
-         A reusable unit for every Input-Analysis and results chart: a Title,
-         an optional Caption, the chart control (ChartContent), and a themed
-         EmptyStateText shown until data exists. All colours come from theme
-         tokens; no hex here (AGENTS §16.3). -->
     <Border Classes="PanelCard">
         <StackPanel Spacing="{DynamicResource SpaceS}">
-            <TextBlock x:Name="TitleText"
-                       Text="{Binding $parent[controls:ChartCard].Title}"
-                       FontSize="{DynamicResource FontSizeTitle}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource BrushTextPrimary}"/>
-            <TextBlock x:Name="CaptionText"
-                       Text="{Binding $parent[controls:ChartCard].Caption}"
-                       Classes="Caption"
-                       TextWrapping="Wrap"/>
+            <StackPanel Spacing="2">
+                <TextBlock x:Name="TitleText"
+                           Text="{Binding $parent[controls:ChartCard].Title}"
+                           FontSize="{DynamicResource FontSizeSection}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushTextPrimary}"/>
+                <TextBlock x:Name="CaptionText"
+                           Text="{Binding $parent[controls:ChartCard].Caption}"
+                           Classes="Caption"
+                           TextWrapping="Wrap"/>
+            </StackPanel>
             <Border x:Name="EmptyStateBorder"
-                    Background="{DynamicResource BrushBackgroundAlt}"
-                    BorderBrush="{DynamicResource BrushBorderDefault}"
+                    Background="{DynamicResource BrushSurfaceSubtle}"
+                    BorderBrush="{DynamicResource BrushBorderSubtle}"
                     BorderThickness="1"
                     CornerRadius="{DynamicResource CornerRadiusM}"
-                    Padding="{DynamicResource ThicknessSpaceM}">
+                    Padding="20,24">
                 <TextBlock Text="{Binding $parent[controls:ChartCard].EmptyStateText}"
                            Classes="Caption"
                            TextWrapping="Wrap"

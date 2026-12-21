@@ -3940,6 +3940,8 @@ plus the 8 px spacing, and each value cell hugs its text.
 - **Impact (+):** `main` builds and tests as one complete application with every delivered phase, manual, guide, preset system, Theory tab and reference document; fresh clones and GitHub ZIP downloads are usable; the history keeps both sides of every merge. **Impact (−):** the old `docs/deep-dive-ch1-6`, `feat/calculations-flow-doc`, `feat/milestone-6-charts-and-token` and `archive/m6-charts-wip-2026-12-17` branches are not ancestors of `main` (their content is imported or preserved on archive branches); the owner still owes the unreviewed-frame (B-012), keyboard (B-007), Windows (B-006) and domain clarification checks.
 - **Alternatives considered:** open one PR per branch and wait for review (rejected by the owner's direct instruction to merge to `main` now); merge `feat/queue-chart-operating-time` separately (rejected — `feat/wait-histogram-bins` already contains its two 8Y commits, so merging both would duplicate history); force-merge the old deep-dive/calculations/M6 branches (rejected — huge doc conflicts and incompatible pre-rebuild chart code, while the current docs already contain the deep-dive and calculations text); rewrite the Phase 6 guide tests to a three-tab shell (rejected — 9Q's four-tab shell is the delivered UI).
 
+
+
 ## D-269 — Preset lookup resolves the on-disk filename casing (2026-12-20)
 
 - **Date:** 2026-12-20
@@ -3960,3 +3962,35 @@ plus the 8 px spacing, and each value cell hugs its text.
 - **Impact (+):** the full suite can pass on Windows while the engine's draw order, sample count and transform stay locked there; Linux keeps the full raw-byte golden assertions. **Impact (−):** Windows does not compare the four captured sample-byte digests, because matching them would require replacing `Math.Log` with a custom cross-platform implementation.
 - **Alternatives considered:** replace `Math.Log` in production samplers with a deterministic managed log (rejected — shifts simulated values, every recorded golden hash/trace and many baselines far beyond the issue); delete the sample hashes or loosen them to tolerances (rejected — loses the byte-level regression guard); record a second Windows-specific golden hash (rejected — no Windows host here to capture it, and it would pin UCRT version drift rather than the transform).
 
+
+## D-271 Clinic workspace (2026-12-21)
+Keep tab order and compact the rail to icons for more room. Reuse the existing topology instead of duplicating routing formulas. Compact mode needs tooltips, but keeps keyboard navigation. Preserve local edits and defer upstream integration per owner.
+
+Use a bounded load bar beside the numerical stage reading. It makes capacity visible during entry, but saturates at 100%, so retain the exact warning and text instead of relying on colour alone.
+
+2026-12-21 D-271 follow-up. Restore expanded setup groups within each wizard step so required values are immediately available. This adds scrolling compared with collapsed groups. Retain collapse controls and preset preferences.
+
+2026-12-21 D-271 test setup. Navigate to Model or Run before checking its controls. Leaving tests on Data misses unmounted controls, while mounting all pages at once would change production layout. Keep behavioural assertions intact.
+
+## D-272 Local Windows backport (2026-12-21)
+Apply the three code and test changes from db6bf33 as a patch. This retains local UI work without merging the unrelated preset feature. The branch still needs reconciliation before publishing.
+
+## D-273 Trace end position (2026-12-21)
+Keep the scroll offset at the bottom when measured rows increase the estimated extent there. Observed extent 6374 to 6539 at offset 5740 in a 634px viewport. This preserves wrapped descriptions and virtualization instead of forcing equal row heights. Restrict the adjustment to an existing bottom position so reading earlier events is uninterrupted.
+
+2026-12-21 D-271 Input analysis. The half-width histogram had overlapping intervals. Rotate them 45 degrees and add 90 px to preserve plot height, accepting more vertical scrolling instead of truncating bin boundaries.
+
+
+## D-274 Results dashboard (2026-12-21)
+Use the welcome palette for a summary card, equal-width totals and banded tables. Retain the one scrolling sequence and existing bindings instead of new navigation or duplicated metrics. Narrow cards may need wrapping.
+
+2026-12-21 D-274 trace. The eight fixed columns consumed 566 pixels before Detail. Use proportional widths with wrapping for header and rows rather than introduce a second scrollbar. Long events can require taller rows.
+
+## D-275 About and icons (2026-12-21)
+Append About after Help to preserve tab indices and F1. Bind to Results.Welcome and CourseInfo so both views share credits. Use scalable line icons with selected-state contrast rather than a font dependency. This adds a fifth tab and requires checking compact navigation.
+
+
+## D-276 Live server-count eligibility (2026-12-21)
+Recheck Start on server edits even when the overload text stays empty. Blank and stable counts have identical capacity warnings but different completeness. Reuse the existing checks, accepting one form scan per edit rather than relying on focus changes or relaxing the threshold.
+
+Evidence: logs/server-before.log, ScreeningServerEditsRecheckStartWithoutBlur: “Cannot start: Screening needs at least one server.” The load was already 0.7425. Removed the text-only early return in UpdateCapacityWarning, keeping one eligibility check for each preview refresh.

@@ -7,6 +7,53 @@
              x:DataType="vm:ResultsPanelViewModel"
              x:Class="OpdSimulator.App.Views.ResultsPanel">
 
+
+    <UserControl.Styles>
+        <Style Selector="Grid.tableHead">
+            <Setter Property="Background" Value="{DynamicResource BrushSurfaceBrandTint}"/>
+        </Style>
+        <Style Selector="Grid.tableHead > TextBlock">
+            <Setter Property="Margin" Value="0,8"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="Grid.tableRow > TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,6"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="ContentPresenter:nth-child(even) Grid.tableRow">
+            <Setter Property="Background" Value="{DynamicResource BrushSurfaceSubtle}"/>
+        </Style>
+        <Style Selector="ItemsControl.totals > ContentPresenter:nth-child(1) Path.metricIcon">
+            <Setter Property="Data" Value="M16 21V19C16 16 13 15 9 15S2 16 2 19V21 M9 3A4 4 0 1 0 9 11A4 4 0 1 0 9 3 M16 3Q22 7 16 11 M18 15Q22 16 22 21"/>
+        </Style>
+        <Style Selector="ItemsControl.totals > ContentPresenter:nth-child(2) Path.metricIcon">
+            <Setter Property="Data" Value="M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2 M12 6V12L16 14"/>
+        </Style>
+        <Style Selector="ItemsControl.totals > ContentPresenter:nth-child(3) Path.metricIcon">
+            <Setter Property="Data" Value="M3 5H4 M9 5H21 M3 12H4 M9 12H18 M3 19H4 M9 19H15"/>
+        </Style>
+        <Style Selector="ItemsControl.totals > ContentPresenter:nth-child(4) Path.metricIcon">
+            <Setter Property="Data" Value="M5 2H19 M5 22H19 M6 2V6L12 12 18 6V2 M6 22V18L12 12 18 18V22"/>
+        </Style>
+        <Style Selector="ItemsControl.totals > ContentPresenter:nth-child(5) Path.metricIcon">
+            <Setter Property="Data" Value="M2 17L9 10 13 14 22 5 M14 5H22V13"/>
+        </Style>
+        <Style Selector="ItemsControl.totals > ContentPresenter:nth-child(6) Path.metricIcon">
+            <Setter Property="Data" Value="M3 5H21V21H3Z M3 10H21 M8 2V7 M16 2V7 M7 15L11 18 17 12"/>
+        </Style>
+        <Style Selector="TextBlock.TraceHeader">
+            <Setter Property="Padding" Value="3,6"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Foreground" Value="{DynamicResource BrushBrandGreenDark}"/>
+        </Style>
+        <Style Selector="SelectableTextBlock.TraceCell">
+            <Setter Property="Padding" Value="3,4"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </UserControl.Styles>
+
     <!-- Phase-5 results panel (Simulation tab, right column). Layout contract:
          welcome card until any run is attempted; afterwards the chosen widgets
          inside a scrollable stack. Widget order is stable: metrics →
@@ -52,34 +99,42 @@
             <StackPanel Margin="16,16,16,0" Spacing="{DynamicResource SpaceM}">
 
             <!-- Run header + customise toggle. -->
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <StackPanel Spacing="2">
-                    <TextBlock Text="{Binding RunSummary}"
-                               FontSize="{DynamicResource FontSizeTitle}"
-                               FontWeight="SemiBold"
+            <Border Classes="PanelCard" Padding="16,14" Background="{DynamicResource BrushHeaderGradient}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                <Border Width="42" Height="42" VerticalAlignment="Top" CornerRadius="12"
+                        Background="{DynamicResource BrushBrandGreen}">
+                    <Path Width="23" Height="22" Stretch="Uniform" Stroke="{DynamicResource BrushTextOnBrand}"
+                          StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round" Data="M3 20V14 M10 20V9 M17 20V12 M2 9L8 3 15 6 21 1 M16 1H21V6"/>
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="3">
+                    <TextBlock TextWrapping="Wrap" Text="{Binding RunSummary}"
+                               FontSize="21"
+                               FontWeight="Bold"
                                Foreground="{DynamicResource BrushTextPrimary}"/>
-                    <TextBlock Text="{Binding EffectiveExitText}"
+                    <TextBlock TextWrapping="Wrap" Text="{Binding EffectiveExitText}"
                                FontSize="{DynamicResource FontSizeCaption}"
                                Foreground="{DynamicResource BrushTextSecondary}"/>
-                    <TextBlock Text="{Binding EffectiveBypassText}"
+                    <TextBlock TextWrapping="Wrap" Text="{Binding EffectiveBypassText}"
                                FontSize="{DynamicResource FontSizeCaption}"
                                Foreground="{DynamicResource BrushTextSecondary}"/>
                     <!-- Which weekdays the requested days resolved to (FR-SIM-12).
                          Hidden for a horizon run, which has no sessions. -->
-                    <TextBlock x:Name="SessionSummaryText"
+                    <TextBlock x:Name="SessionSummaryText" TextWrapping="Wrap"
                                Text="{Binding SessionSummaryText}"
                                IsVisible="{Binding HasSessionSummary}"
                                FontSize="{DynamicResource FontSizeCaption}"
                                Foreground="{DynamicResource BrushTextSecondary}"/>
                 </StackPanel>
-                <ToggleButton Grid.Column="1"
+                <ToggleButton Grid.Column="2"
                               x:Name="CustomiseToggle"
                               Content="Customise results"
+                              Classes="PillToggle"
                               Margin="0,0,0,4"
                               VerticalAlignment="Top"
                               Click="OnCustomiseToggled"
-                              ToolTip.Tip="Choose which result widgets are visible"/>
-            </Grid>
+                              ToolTip.Tip="Choose which result widgets are visible (FR-UI-14)"/>
+                </Grid>
+            </Border>
 
             <!-- Widget-visibility chooser. -->
             <Border x:Name="WidgetPicker"
@@ -110,7 +165,7 @@
                  Auto,*,Auto grid with its own ScrollViewer. It is now a plain
                  block in the single results sequence — the outer ResultsScroller
                  owns the only scrollbar (FR-UI-37). -->
-            <StackPanel Margin="16" Spacing="{DynamicResource SpaceM}">
+            <StackPanel Margin="16,0,16,12" Spacing="12">
 
             <!-- Running progress. -->
             <StackPanel Spacing="4" IsVisible="{Binding IsBusy}">
@@ -128,14 +183,14 @@
             <!-- Group heading: Overview (Phase 8D.1). Phase 8M (D-164) turns it
                  into a two-column row so the "View Calculations" action can sit
                  on the same line as the heading it belongs to, right-aligned. -->
-            <Grid ColumnDefinitions="*,Auto" Margin="0,24,0,8">
-                <TextBlock Text="Performance Measures"
+            <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+                <TextBlock Text="Performance Measures" VerticalAlignment="Center"
                            FontSize="{DynamicResource FontSizeTitle}"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource BrushTextPrimary}"/>
                 <Button Grid.Column="1"
                         Content="View Calculations"
-                        Classes="GhostButton"
+                        Classes="SecondaryButton"
                         Command="{Binding ShowCalculationsCommand}"
                         IsVisible="{Binding HasCalculations}"
                         VerticalAlignment="Center"
@@ -144,43 +199,39 @@
 
             <!-- Metrics widget (FR-STAT-6/7). -->
             <Border IsVisible="{Binding ShowMetrics}"
-                    Background="{DynamicResource BrushBackgroundPanel}"
-                    BorderBrush="{DynamicResource BrushBorderDefault}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource CornerRadiusM}"
-                    Padding="{DynamicResource ThicknessSpaceM}">
+                    Classes="PanelCard">
                 <StackPanel Spacing="{DynamicResource SpaceM}">
                     <TextBlock Text="System totals"
+                               FontSize="{DynamicResource FontSizeSection}"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource BrushTextPrimary}"/>
-                    <ItemsControl ItemsSource="{Binding SystemMetrics}">
+                    <ItemsControl Classes="totals" Margin="-4,0" ItemsSource="{Binding SystemMetrics}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:MetricRow">
-                                <Grid ColumnDefinitions="170,Auto" ColumnSpacing="8" Margin="0,2">
-                                    <TextBlock Text="{Binding Label}"
-                                               FontSize="{DynamicResource FontSizeCaption}"
-                                               Foreground="{DynamicResource BrushTextSecondary}"
-                                               TextAlignment="Left"/>
-                                    <!-- A label:value list, not a listing table: no
-                                         header row and no shared column set, so the
-                                         serial-number rule does not apply (FR-UI-36).
-                                         D-187 right-aligns numeric columns so their
-                                         decimals line up, but that only works when
-                                         the column is shared. Here each row is its
-                                         own Grid, so an Auto column is sized by its
-                                         own value and the two never align anyway —
-                                         while a * column plus Right pushed every
-                                         value to the panel's far edge, metres from
-                                         its label. Left-aligned in an Auto column
-                                         the value sits beside its label, which is
-                                         what a label:value list is for. The four
-                                         real listing tables keep right-alignment. -->
-                                    <TextBlock Grid.Column="1"
-                                               Text="{Binding Value}"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource BrushTextPrimary}"
-                                               TextAlignment="Left"/>
-                                </Grid>
+                                <Border Classes="KpiCard" Padding="11,10" Margin="4">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Border Width="32" Height="32" HorizontalAlignment="Left"
+                                                Background="{DynamicResource BrushSurfaceBrandTint}" CornerRadius="9">
+                                            <Path Classes="metricIcon" Width="18" Height="18" Stretch="Uniform"
+                                                  StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" Stroke="{DynamicResource BrushBrandGreenDark}"/>
+                                        </Border>
+                                        <TextBlock Text="{Binding Label}" Margin="42,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"
+                                                   FontSize="{DynamicResource FontSizeCaption}"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource BrushTextSecondary}"
+                                                   TextAlignment="Left"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Value}" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                                   FontSize="{DynamicResource FontSizeKpi}"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource BrushTextPrimary}"
+                                                   TextAlignment="Left"/>
+                                    </Grid>
+                                </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -190,26 +241,26 @@
                                Foreground="{DynamicResource BrushTextPrimary}"/>
                     <!-- The "#" column is the 8Q.5 serial-number rule, applied here
                          because this is the per-stage listing (Phase 8Q.3). -->
-                    <Grid ColumnDefinitions="30,86,52,40,58,52,56,64,64,64" ColumnSpacing="8">
-                        <TextBlock Text="#" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="1" Text="Stage" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Left"/>
-                        <TextBlock Grid.Column="2" Text="λ" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="3" Text="c" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="4" Text="μ" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="5" Text="ρ" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="6" Text="Served" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="7" Text="Wait (min)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="8" Text="Queue" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="9" Text="Util." FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
+                    <Grid Classes="tableHead" Margin="0,0,0,-10" ColumnDefinitions="22,1.7*,*,26,*,*,*,1.3*,1.1*,*" ColumnSpacing="6">
+                        <TextBlock Text="#" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="1" Text="Stage" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Left"/>
+                        <TextBlock Grid.Column="2" Text="λ" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="3" Text="c" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="4" Text="μ" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="5" Text="ρ" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="6" Text="Served" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="7" Text="Wait (min)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="8" Text="Queue" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="9" Text="Util." FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
                     </Grid>
                     <ItemsControl ItemsSource="{Binding StageRows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:StageMetricRow">
-                                <Grid ColumnDefinitions="30,86,52,40,58,52,56,64,64,64" ColumnSpacing="8" Margin="0,2">
+                                <Grid Classes="tableRow" ColumnDefinitions="22,1.7*,*,26,*,*,*,1.3*,1.1*,*" ColumnSpacing="6">
                                     <TextBlock Text="{Binding SerialNumber}"
                                                Foreground="{DynamicResource BrushTextMuted}"
                                                TextAlignment="Right"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding StageName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextAlignment="Left"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding StageName}" FontWeight="SemiBold" ToolTip.Tip="{Binding StageName}" TextAlignment="Left"/>
                                     <TextBlock Grid.Column="2" Text="{Binding ArrivalRate}" TextAlignment="Right"/>
                                     <TextBlock Grid.Column="3" Text="{Binding Servers}" TextAlignment="Right"/>
                                     <TextBlock Grid.Column="4" Text="{Binding ServiceRate}" TextAlignment="Right"/>
@@ -234,21 +285,21 @@
                                    FontSize="{DynamicResource FontSizeCaption}"
                                    Foreground="{DynamicResource BrushTextSecondary}"
                                    TextWrapping="Wrap"/>
-                        <Grid ColumnDefinitions="30,86,*,64,*" ColumnSpacing="8">
-                            <TextBlock Text="#" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="1" Text="Stage" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Left"/>
-                            <TextBlock Grid.Column="2" Text="Backlog at close" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Left"/>
-                            <TextBlock Grid.Column="3" Text="Drain (min)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="4" Text="Basis" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Left"/>
+                        <Grid Classes="tableHead" ColumnDefinitions="22,1.4*,2*,60,2*" ColumnSpacing="6">
+                            <TextBlock Text="#" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="1" Text="Stage" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Left"/>
+                            <TextBlock Grid.Column="2" Text="Backlog at close" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Left"/>
+                            <TextBlock Grid.Column="3" Text="Drain (min)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="4" Text="Basis" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Left"/>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding BacklogDrainRows}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:BacklogDrainRow">
-                                    <Grid ColumnDefinitions="30,86,*,64,*" ColumnSpacing="8" Margin="0,2">
+                                    <Grid Classes="tableRow" ColumnDefinitions="22,1.4*,2*,60,2*" ColumnSpacing="6">
                                         <TextBlock Text="{Binding SerialNumber}"
                                                    Foreground="{DynamicResource BrushTextMuted}"
                                                    TextAlignment="Right"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding StageName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextAlignment="Left"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding StageName}" FontWeight="SemiBold" ToolTip.Tip="{Binding StageName}" TextAlignment="Left"/>
                                         <TextBlock Grid.Column="2" Text="{Binding BacklogAtClose}" TextAlignment="Left"/>
                                         <TextBlock Grid.Column="3" Text="{Binding DrainMinutes}" TextAlignment="Right"/>
                                         <TextBlock Grid.Column="4" Text="{Binding Basis}"
@@ -270,7 +321,7 @@
                         <TextBlock Text="Stability"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource BrushTextPrimary}"/>
-                        <TextBlock Text="{Binding BottleneckCaption}"
+                        <TextBlock Text="{Binding BottleneckCaption}" Padding="12,8" Background="{DynamicResource BrushSurfaceBrandTint}" TextWrapping="Wrap" FontWeight="SemiBold"
                                    FontSize="{DynamicResource FontSizeCaption}"
                                    Foreground="{DynamicResource BrushTextSecondary}"/>
                         <ItemsControl ItemsSource="{Binding StabilityRows}">
@@ -309,20 +360,20 @@
                                    FontSize="{DynamicResource FontSizeCaption}"
                                    Foreground="{DynamicResource BrushTextSecondary}"
                                    TextWrapping="Wrap"/>
-                        <Grid ColumnDefinitions="30,92,*,56,64,64,72,60" ColumnSpacing="8">
-                            <TextBlock Text="#" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="1" Text="Session" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Left"/>
-                            <TextBlock Grid.Column="2" Text="Stage" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Left"/>
-                            <TextBlock Grid.Column="3" Text="Served" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="4" Text="Wait (min)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="5" Text="Queue" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="6" Text="Backlog at close" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="7" Text="Drain (min)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
+                        <Grid Classes="tableHead" ColumnDefinitions="22,1.5*,1.6*,*,*,*,1.3*,*" ColumnSpacing="6">
+                            <TextBlock Text="#" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="1" Text="Session" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Left"/>
+                            <TextBlock Grid.Column="2" Text="Stage" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Left"/>
+                            <TextBlock Grid.Column="3" Text="Served" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="4" Text="Wait (min)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="5" Text="Queue" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="6" Text="Backlog at close" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="7" Text="Drain (min)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding SessionTotalRows}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SessionTotalRow">
-                                    <Grid ColumnDefinitions="30,92,*,56,64,64,72,60" ColumnSpacing="8" Margin="0,2">
+                                    <Grid Classes="tableRow" ColumnDefinitions="22,1.5*,1.6*,*,*,*,1.3*,*" ColumnSpacing="6">
                                         <TextBlock Text="{Binding SerialNumber}"
                                                    Foreground="{DynamicResource BrushTextMuted}"
                                                    TextAlignment="Right"/>
@@ -346,17 +397,13 @@
                        FontSize="{DynamicResource FontSizeTitle}"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource BrushTextPrimary}"
-                       Margin="0,24,0,8"/>
+                       Margin="0,6,0,0"/>
 
             <!-- Per-server utilisation widget (FR-STAT-7, Phase 6c.4): bar per
                  server, green or amber by imbalance; thin stage-average reference
                  line; empty state until a run finishes. -->
             <Border IsVisible="{Binding ShowUtilisation}"
-                    Background="{DynamicResource BrushBackgroundPanel}"
-                    BorderBrush="{DynamicResource BrushBorderDefault}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource CornerRadiusM}"
-                    Padding="{DynamicResource ThicknessSpaceM}">
+                    Classes="PanelCard">
                 <StackPanel Spacing="{DynamicResource SpaceS}">
                     <TextBlock Text="Per-server utilisation"
                                FontWeight="SemiBold"
@@ -375,7 +422,7 @@
 
             <!-- Group heading: Charts (Phase 8D.1) — covers queue length and the
                  waiting-time histogram below. -->
-            <Grid ColumnDefinitions="*,Auto" Margin="0,24,0,8">
+            <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
                 <TextBlock Text="Charts"
                            FontSize="{DynamicResource FontSizeTitle}"
                            FontWeight="SemiBold"
@@ -412,11 +459,7 @@
             <!-- Queue-length-over-time widget (FR-UI-4 P2, Phase 6c.5): one line
                  per stage, downsampled ≤ 2000 points; empty state until a run. -->
             <Border IsVisible="{Binding ShowQueueLength}"
-                    Background="{DynamicResource BrushBackgroundPanel}"
-                    BorderBrush="{DynamicResource BrushBorderDefault}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource CornerRadiusM}"
-                    Padding="{DynamicResource ThicknessSpaceM}">
+                    Classes="PanelCard">
                 <StackPanel Spacing="{DynamicResource SpaceS}">
                     <TextBlock Text="Queue length over time"
                                FontWeight="SemiBold"
@@ -443,11 +486,7 @@
             <!-- Waiting-time histogram widget (FR-UI-4 P2, Phase 6c.5): one stage
                  at a time via the shared dropdown; optional log-scale Y axis. -->
             <Border IsVisible="{Binding ShowWaitHistogram}"
-                    Background="{DynamicResource BrushBackgroundPanel}"
-                    BorderBrush="{DynamicResource BrushBorderDefault}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource CornerRadiusM}"
-                    Padding="{DynamicResource ThicknessSpaceM}">
+                    Classes="PanelCard">
                 <StackPanel Spacing="{DynamicResource SpaceS}">
                     <TextBlock Text="Waiting-time distribution"
                                FontWeight="SemiBold"
@@ -482,17 +521,13 @@
                        FontSize="{DynamicResource FontSizeTitle}"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource BrushTextPrimary}"
-                       Margin="0,24,0,8"/>
+                       Margin="0,6,0,0"/>
 
             <!-- Chi-square widget (FR-STAT-8). -->
             <Border IsVisible="{Binding ShowChiSquare}"
-                    Background="{DynamicResource BrushBackgroundPanel}"
-                    BorderBrush="{DynamicResource BrushBorderDefault}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource CornerRadiusM}"
-                    Padding="{DynamicResource ThicknessSpaceM}">
+                    Classes="PanelCard">
                 <StackPanel Spacing="{DynamicResource SpaceS}">
-<TextBlock Text="{Binding ChiSquareCaption}"
+                    <TextBlock Text="{Binding ChiSquareCaption}"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource BrushTextPrimary}"/>
                     <!-- Phase 8Q.5 (FR-UI-36): serial column added, numeric
@@ -500,19 +535,19 @@
                          matching the per-stage table (owner ruling 2026-10-03):
                          every listing table on this panel numbers its rows the
                          same way, so a reader learns it once. -->
-                    <Grid ColumnDefinitions="30,130,110,72,46,72,*" ColumnSpacing="8">
-                        <TextBlock Text="#" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="1" Text="Series" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Left"/>
-                        <TextBlock Grid.Column="2" Text="Distribution" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Left"/>
-                        <TextBlock Grid.Column="3" Text="χ²" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="4" Text="df" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="5" Text="p" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="6" Text="Decision" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Left"/>
+                    <Grid Classes="tableHead" ColumnDefinitions="22,1.7*,1.5*,*,40,*,1.7*" ColumnSpacing="6">
+                        <TextBlock Text="#" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="1" Text="Series" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Left"/>
+                        <TextBlock Grid.Column="2" Text="Distribution" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Left"/>
+                        <TextBlock Grid.Column="3" Text="χ²" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="4" Text="df" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="5" Text="p" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="6" Text="Decision" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Left"/>
                     </Grid>
                     <ItemsControl ItemsSource="{Binding ChiSquareRows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:ChiSquareRow">
-                                <Grid ColumnDefinitions="30,130,110,72,46,72,*" ColumnSpacing="8" Margin="0,2">
+                                <Grid Classes="tableRow" ColumnDefinitions="22,1.7*,1.5*,*,40,*,1.7*" ColumnSpacing="6">
                                     <TextBlock Text="{Binding SerialNumber}"
                                                Foreground="{DynamicResource BrushTextMuted}"
                                                TextAlignment="Right"/>
@@ -535,18 +570,14 @@
                        FontSize="{DynamicResource FontSizeTitle}"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource BrushTextPrimary}"
-                       Margin="0,24,0,8"/>
+                       Margin="0,6,0,0"/>
 
             <!-- Simulation verification widget (Phase 8B): output-side chi-square
                  over the samples the engine itself generated, confirming the run
                  matches the configured distribution (Banks / Law & Kelton model
                  verification). One chart card per series; empty until a run. -->
             <Border IsVisible="{Binding ShowSimulationVerification}"
-                    Background="{DynamicResource BrushBackgroundPanel}"
-                    BorderBrush="{DynamicResource BrushBorderDefault}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource CornerRadiusM}"
-                    Padding="{DynamicResource ThicknessSpaceM}">
+                    Classes="PanelCard">
                 <StackPanel Spacing="{DynamicResource SpaceS}">
                     <TextBlock Text="Simulation verification"
                                FontWeight="SemiBold"
@@ -579,7 +610,7 @@
                        FontSize="{DynamicResource FontSizeTitle}"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource BrushTextPrimary}"
-                       Margin="0,24,0,8"/>
+                       Margin="0,6,0,0"/>
 
             <!-- Analytical validation widget (Phase 8C, FR-STAT-5): the
                  simulated per-stage wait and queue length against the closed-form
@@ -587,11 +618,7 @@
                  M/M/c assumptions do not hold. -->
             <Border x:Name="AnalyticalValidationWidget"
                     IsVisible="{Binding ShowAnalyticalValidation}"
-                    Background="{DynamicResource BrushBackgroundPanel}"
-                    BorderBrush="{DynamicResource BrushBorderDefault}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource CornerRadiusM}"
-                    Padding="{DynamicResource ThicknessSpaceM}">
+                    Classes="PanelCard">
                 <StackPanel Spacing="{DynamicResource SpaceS}">
                     <TextBlock Text="Analytical validation"
                                FontWeight="SemiBold"
@@ -630,19 +657,19 @@
                              numeric columns right-aligned so the two sides of each
                              comparison share a decimal point. Phase 8U: the two
                              reference columns name the selected model. -->
-                        <Grid ColumnDefinitions="30,100,80,80,80,80,50" ColumnSpacing="8">
-                            <TextBlock Text="#" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="1" Text="Stage" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Left"/>
-                            <TextBlock Grid.Column="2" Text="Sim wait" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="3" Text="{Binding AnalyticalValidation.SelectedModel, StringFormat={}{0} wait}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="4" Text="Sim queue" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="5" Text="{Binding AnalyticalValidation.SelectedModel, StringFormat={}{0} queue}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="6" Text="Δ%" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
+                        <Grid Classes="tableHead" ColumnDefinitions="22,1.6*,*,*,*,*,48" ColumnSpacing="6">
+                            <TextBlock Text="#" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="1" Text="Stage" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Left"/>
+                            <TextBlock Grid.Column="2" Text="Sim wait" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="3" Text="{Binding AnalyticalValidation.SelectedModel, StringFormat={}{0} wait}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="4" Text="Sim queue" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="5" Text="{Binding AnalyticalValidation.SelectedModel, StringFormat={}{0} queue}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                            <TextBlock Grid.Column="6" Text="Δ%" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
                         </Grid>
                         <ItemsControl ItemsSource="{Binding AnalyticalValidation.Rows}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="services:ComparisonRow">
-                                    <Grid ColumnDefinitions="30,100,80,80,80,80,50" ColumnSpacing="8" Margin="0,2">
+                                    <Grid Classes="tableRow" ColumnDefinitions="22,1.6*,*,*,*,*,48" ColumnSpacing="6">
                                         <TextBlock Text="{Binding SerialNumber}"
                                                    Foreground="{DynamicResource BrushTextMuted}"
                                                    TextAlignment="Right"/>
@@ -669,13 +696,7 @@
                  200 px ceiling and its inner ScrollViewer are withdrawn; the table
                  is virtualised against the outer ResultsScroller instead, so the
                  whole body still has exactly one scrollbar. -->
-            <Border Classes="results-trace-panel"
-                    Margin="16,0"
-                    Padding="{DynamicResource ThicknessSpaceM}"
-                    Background="{DynamicResource BrushBackgroundPanel}"
-                    BorderBrush="{DynamicResource BrushBorderDefault}"
-                    BorderThickness="1,1,1,0"
-                    CornerRadius="{DynamicResource CornerRadiusM}">
+            <Border Classes="results-trace-panel PanelCard" Margin="16,0">
                 <Grid RowDefinitions="Auto,Auto,Auto,Auto">
                     <!-- One heading, and one caption. 8D.1 shipped a group heading
                          here and M4 shipped an inner label, so the trace carried
@@ -714,7 +735,7 @@
                             BorderBrush="{DynamicResource BrushBorderDefault}"
                             BorderThickness="0,1,0,1"
                             Padding="0,3">
-                        <Grid x:Name="TraceHeaderGrid" ColumnDefinitions="44,76,80,94,64,100,54,54,*">
+                        <Grid x:Name="TraceHeaderGrid" Background="{DynamicResource BrushSurfaceBrandTint}" ColumnDefinitions="0.65*,1.2*,1.2*,1.4*,0.85*,1.4*,0.85*,0.85*,2.4*">
                             <TextBlock Grid.Column="0" Text="#" Classes="TraceHeader" TextAlignment="Right"/>
                             <TextBlock Grid.Column="1" Text="Time (min)" Classes="TraceHeader" TextAlignment="Right"/>
                             <TextBlock Grid.Column="2" Text="Clock" Classes="TraceHeader"/>
@@ -753,7 +774,7 @@
                                             BorderBrush="{DynamicResource BrushBorderDefault}"
                                             BorderThickness="0,0,0,1"
                                             Padding="0,2">
-                                        <Grid ColumnDefinitions="44,76,80,94,64,100,54,54,*">
+                                        <Grid ColumnDefinitions="0.65*,1.2*,1.2*,1.4*,0.85*,1.4*,0.85*,0.85*,2.4*">
                                             <SelectableTextBlock Grid.Column="0" Text="{Binding SerialNumber}"
                                                                  Classes="TraceCell" TextAlignment="Right"/>
                                             <SelectableTextBlock Grid.Column="1" Text="{Binding Time}"

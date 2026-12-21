@@ -174,6 +174,61 @@ public class Phase8VGeneralArrivalTests
     }
 
 
+    /// <summary>Exercise the live gate without invoking Start or blurring a field.</summary>
+    [AvaloniaFact]
+    public void CapacityFeedbackTracksEdits()
+    {
+        var vm = ManualClinic();
+        vm.ManualLambda.Value = "1";
+        vm.DailyCap.Value = "85";
+        Assert.False(vm.StageRows[0].AtCapacity);
+        vm.DailyCap.Value = "165";
+        Assert.True(vm.StageRows[0].AtCapacity, vm.RhoSummary);
+        vm.DailyCap.Value = "85";
+        Assert.False(vm.StageRows[0].AtCapacity);
+        vm.IsDiagnosticTrace = true;
+        Assert.True(vm.StageRows[0].AtCapacity, vm.RhoSummary);
+        Assert.Contains(vm.StageRows[0].StageName, vm.StartBlockedBannerMessage);
+        Assert.False(vm.StartCalculationCommand.CanExecute(null));
+        vm.ManualLambda.Value = "2";
+        Assert.Contains("ρ = 2", vm.StartBlockedBannerMessage);
+        vm.ManualLambda.Value = "0.5";
+        Assert.False(vm.StageRows[0].AtCapacity);
+        Assert.Empty(vm.StartBlockedBannerMessage);
+        Assert.True(vm.StartIsEnabled);
+    }
+
+    /// <summary>Deleting a server count and retyping must update Start before focus moves.</summary>
+    [AvaloniaFact]
+    public void ScreeningServerEditsRecheckStartWithoutBlur()
+    {
+        var vm = ManualClinic();
+        vm.HasInteracted = true;
+        vm.ManualLambda.Value = "0.37125";
+        vm.PBypass.Value = "0";
+        var screening = vm.StageRows[1];
+        screening.MuValue = "0.25";
+        Assert.Contains("ρ = 1.485", vm.StartBlockedBannerMessage);
+        Assert.False(vm.StartCalculationCommand.CanExecute(null));
+
+        foreach (int count in new[] { 2, 3 })
+        {
+            screening.Servers.Value = "";
+            Assert.Contains("Screening needs at least one server", vm.StartBlockedBannerMessage);
+            Assert.False(vm.StartCalculationCommand.CanExecute(null));
+
+            screening.Servers.Value = count.ToString();
+            Assert.Equal(1.485 / count, screening.PreviewLoad!.Value, 8);
+            Assert.True(vm.StartIsEnabled, vm.StartBlockedBannerMessage);
+            Assert.Empty(vm.StartBlockedBannerMessage);
+            Assert.True(vm.StartCalculationCommand.CanExecute(null));
+        }
+
+        screening.Servers.Value = "1";
+        Assert.Contains("ρ = 1.485", vm.StartBlockedBannerMessage);
+        Assert.False(vm.StartCalculationCommand.CanExecute(null));
+    }
+
     private static ConfigPanelViewModel ManualClinic()
     {
         var vm = new ConfigPanelViewModel

@@ -2,18 +2,14 @@
                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                 x:Class="OpdSimulator.App.Controls.PinnedFooterBar">
 
-    <!-- PinnedFooterBar — AGENTS §16.2 "Pinned primary action": the primary
-         action stays visible at the bottom of the config panel. The left slot
-         is Content so the caller can host extra actions; the right button is
-         primary-themed. Caller content is presented inside the template exactly
-         once (a plain UserControl binding Content to itself is self-recursive). -->
     <ContentControl.Template>
         <ControlTemplate>
             <Border Background="{DynamicResource BrushBackgroundPanel}"
-                    BorderBrush="{DynamicResource BrushBorderDefault}"
+                    BorderBrush="{DynamicResource BrushBorderSubtle}"
                     BorderThickness="0,1,0,0"
                     CornerRadius="0"
-                    Padding="{DynamicResource ThicknessSpaceM}">
+                    Padding="16,12"
+                    BoxShadow="0 -2 10 0 #080F172A">
                 <Grid ColumnDefinitions="*,Auto">
                     <ContentPresenter Grid.Column="0"
                                       Content="{TemplateBinding Content}"
@@ -24,7 +20,8 @@
                             Command="{TemplateBinding PrimaryCommand}"
                             Classes="PrimaryButton"
                             x:Name="PART_PrimaryButton"
-                            MinWidth="140"
+                            MinWidth="154"
+                            MinHeight="38"
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Center"
                             Margin="12,0,0,0"/>

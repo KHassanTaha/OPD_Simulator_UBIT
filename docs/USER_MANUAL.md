@@ -90,7 +90,13 @@ useful if you want to see exactly what happened.
 
 ## 4. The Main Screen
 
-The window has a header and four tabs — **Simulation | Input | Theory | Help**.
+The window has a header and five tabs — **Simulation | Input | Theory | Help | About**.
+Select **About** below Help to see the course, instructor and project team.
+
+Use the three-line button beside the clinic logo to switch between labelled navigation and a narrow icon rail. Hover over an icon for its name. The **Input** button in the header opens file tools. Upload and clear actions stay at the top, with the preview and recording settings on the left and distribution fits on the right. In **Help**, choose a topic to start at the top of its reading pane.
+
+In **Simulation**, use **1 · Data**, **2 · Model**, and **3 · Run** to move between setup steps. As you edit rates or staffing, each stage’s load bar fills toward capacity. If a stage reaches ρ ≥ 1, Start is disabled and the message names the affected stages. Reduce arrivals or increase service rates or staffing until each stage is below 1. Incomplete inputs can hide the preview.
+
 The **Simulation** tab is split into two panels:
 
 ```
@@ -318,7 +324,8 @@ caption always shows the α used.
 
 The number of parallel servers c at each stage. The clinic reference model
 uses **Reception 1, Screening 2, Doctor 3**, but you can change them to
-experiment (e.g. an M/M/1 baseline single stage).
+experiment (e.g. an M/M/1 baseline single stage). Enter a whole number of at least 1.
+The Start button updates while you type, including when you clear and replace a count.
 
 ### Per-stage model setup (Kendall notation)
 
@@ -698,8 +705,7 @@ column headings — so it has no row numbers. Its values are still right-aligned
 The first group on the results side is headed **Performance Measures**. It holds
 two readings of the same run: the figures, and a verdict on them.
 
-**System totals** — the whole network in one place: total patients served and
-total waiting time.
+**System totals** shows six cards for patients served, average wait, average queue length, average system time, throughput and operating time. Read across each row to compare values. The stage table below uses the same time units.
 
 **Per-stage table** — one row per stage, numbered `#` from 1 in the order the
 patient visits them:

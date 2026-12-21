@@ -4,20 +4,12 @@
              x:Class="OpdSimulator.App.Controls.DropdownField"
              x:DataType="controls:DropdownField">
 
-    <!-- DropdownField — persistent label + the platform's standard ComboBox.
-         Phase 8X replaced the custom filter-box popup with Avalonia's prebuilt
-         ComboBox (the control the Fluent theme already styles) because the
-         type-to-filter interaction read as a text box rather than a dropdown.
-         Click, Space, Down, arrows, Enter and Escape are the ComboBox's own
-         behaviour, so keyboard handling is not reimplemented here. -->
-    <StackPanel Spacing="{DynamicResource SpaceXxs}">
+    <StackPanel Spacing="5">
 
         <Grid ColumnDefinitions="*,Auto">
             <TextBlock Grid.Column="0"
                        Text="{Binding $parent[controls:DropdownField].Label}"
-                       FontSize="{DynamicResource FontSizeBody}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource BrushTextPrimary}"
+                       Classes="FieldLabel"
                        VerticalAlignment="Center"/>
             <controls:InfoIcon Grid.Column="1"
                                Margin="6,0,0,0"
@@ -27,7 +19,7 @@
 
         <ComboBox x:Name="Combo"
                   HorizontalAlignment="Stretch"
-                  MinHeight="32"
+                  MinHeight="34"
                   PlaceholderText="{Binding $parent[controls:DropdownField].Placeholder}"
                   ItemsSource="{Binding $parent[controls:DropdownField].Items}"
                   SelectedItem="{Binding $parent[controls:DropdownField].SelectedItem, Mode=TwoWay}"

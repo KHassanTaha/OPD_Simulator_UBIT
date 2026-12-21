@@ -69,6 +69,8 @@ public class Phase6GuideTests
         var tabs = window.FindControl<TabControl>("MainTabs")!;
         var guide = window.FindControl<GuidePanel>("GuideView")!;
         var vm = (MainViewModel)window.DataContext!;
+        vm.Config.NextStepCommand.Execute(null);
+        window.UpdateLayout();
         var icon = window.GetVisualDescendants().OfType<InfoIcon>()
             .First(i => i.HelpAnchor == "inter-arrival-distribution");
 

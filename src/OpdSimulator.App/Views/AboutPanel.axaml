@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:OpdSimulator.App.ViewModels"
+             x:Class="OpdSimulator.App.Views.AboutPanel"
+             x:DataType="vm:WelcomeCardViewModel">
+    <ScrollViewer Background="{DynamicResource BrushBackgroundWindow}"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="1080" Margin="24" Spacing="18">
+            <Border Classes="PanelCard" Padding="26,24" Background="{DynamicResource BrushHeaderGradient}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+                    <StackPanel Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="ABOUT THE PROJECT" Classes="SectionEyebrow"
+                                   Foreground="{DynamicResource BrushBrandGreenDark}"/>
+                        <TextBlock Text="OPD Clinic Queue Simulator" FontSize="28" FontWeight="Bold" TextWrapping="Wrap"/>
+                        <TextBlock Text="Explore how arrivals, staffing and routing affect patient waits across a clinic. Compare simulated results with queueing theory and inspect each event."
+                                   TextWrapping="Wrap" MaxWidth="610" HorizontalAlignment="Left"
+                                   Foreground="{DynamicResource BrushTextSecondary}" LineHeight="21"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                        <Image Source="{Binding UokLogoImage}" Width="72" Height="72" Stretch="Uniform"/>
+                        <Image Source="{Binding UbitLogoImage}" Width="72" Height="72" Stretch="Uniform"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Classes="PanelCard" Padding="22,18">
+                <Grid ColumnDefinitions="1.2*,1,*,1,*" ColumnSpacing="20">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="INSTITUTION" Classes="SectionEyebrow"/>
+                        <TextBlock Text="University of Karachi" FontWeight="SemiBold" FontSize="17" TextWrapping="Wrap"/>
+                        <TextBlock Text="Department of Computer Science" Classes="Caption" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Border Grid.Column="1" Background="{DynamicResource BrushBorderSubtle}"/>
+                    <StackPanel Grid.Column="2" Spacing="6">
+                        <TextBlock Text="COURSE" Classes="SectionEyebrow"/>
+                        <TextBlock Text="{Binding CourseName}" FontWeight="SemiBold" FontSize="17" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding CourseCode}" Classes="Caption"/>
+                    </StackPanel>
+                    <Border Grid.Column="3" Background="{DynamicResource BrushBorderSubtle}"/>
+                    <StackPanel Grid.Column="4" Spacing="6">
+                        <TextBlock Text="COURSE INSTRUCTOR" Classes="SectionEyebrow"/>
+                        <TextBlock Text="{Binding Professor}" FontWeight="SemiBold" FontSize="17" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <TextBlock Text="Project team" FontSize="20" FontWeight="Bold" Margin="0,6,0,0"/>
+            <ItemsControl ItemsSource="{Binding Credits}" Margin="-6,-6">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="3"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MemberCredit">
+                        <Border Classes="PanelCard" Padding="16,20" Margin="6">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                                <Border CornerRadius="23" Width="46" Height="46"
+                                        Background="{DynamicResource BrushSurfaceBrandTint}">
+                                    <TextBlock Text="{Binding Initials}" FontWeight="Bold" FontSize="16"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource BrushBrandGreenDark}"/>
+                                </Border>
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" FontWeight="SemiBold" FontSize="16"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

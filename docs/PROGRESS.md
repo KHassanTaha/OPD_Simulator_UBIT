@@ -1,3 +1,149 @@
+Session Handoff — 2026-12-21 23:14
+Branch: feauture/ui-enhancement
+Status: Clean
+
+Done
+[x] Fixed stale server-count warnings after retyping.
+
+In Progress
+None
+
+What is complete:
+Clearing and retyping 2 or 3 now refreshes Start immediately. Returning to 1 still blocks the overloaded run.
+
+What remains:
+Restart the app to load the fix.
+
+Next Session Should Start With
+None
+
+Blocked
+None
+
+Git State
+Commits made this session: fix: refresh Start eligibility when retyping server counts
+Pushed to origin: No, local only.
+Uncommitted changes: None
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1,183 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.App/ViewModels/ConfigPanelViewModel.cs: updated validation.
+docs/: updated manual and project records.
+tests/OpdSimulator.App.Tests/Phase8VGeneralArrivalTests.cs: added ScreeningServerEditsRecheckStartWithoutBlur.
+
+Decisions Made
+[D-276 Live server-count eligibility](DECISIONS.md#d-276-live-server-count-eligibility-2026-12-21)
+
+Assumptions Added/Changed
+[VERIFIED] The reported warning persisted after focus moved.
+
+Notes for Next Session
+Codex reproduced the failure before the fix and verified the edit sequence using constructed rates matching the screenshot, without the owner's file. Tested on Windows Debug.
+
+Session Handoff — 2026-12-21 23:00
+Branch: feauture/ui-enhancement
+Status: Clean
+
+Done
+[x] Refreshed the [results dashboard](D:/sim/OPD_Simulator_UBIT/logs/screenshots/clinic-results-dashboard.png) with six metric cards, responsive tables and a clearer event trace.
+[x] Updated the icons, corrected Syed Zayan Ali’s name and added [About](D:/sim/OPD_Simulator_UBIT/tests/OpdSimulator.App.Tests/bin/Release/net8.0/clinic-about.png) below Help with all six members and Dr. Shaista Rais.
+
+In Progress
+None
+
+What is complete:
+Windows Release verification, including keyboard navigation and visual review.
+
+What remains:
+None for this request.
+
+Next Session Should Start With
+None
+
+Blocked
+None
+
+Git State
+Commits made this session: 0ee3378 results dashboard, 698c57a About and icons, plus this handoff.
+Pushed to origin: No, local only by request.
+Uncommitted changes: None
+
+Build & Test
+dotnet build: PASS (Release)
+dotnet test: PASS — 1,182 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.App: updated results, navigation and credits. Added AboutPanel.
+docs/ and report/: updated the manual, project records and rosters.
+tests/OpdSimulator.App.Tests: added dashboard and About checks.
+
+Decisions Made
+[D-274 Results dashboard](DECISIONS.md#d-274-results-dashboard-2026-12-21)
+[D-275 About and icons](DECISIONS.md#d-275-about-and-icons-2026-12-21)
+
+Assumptions Added/Changed
+[VERIFIED] The owner confirmed Syed Zayan Ali’s full name.
+
+Notes for Next Session
+The running Debug app locked its executable (MSB3027). It was left open. Restart with a fresh build to see the changes. Linux was not rerun.
+
+Session Handoff — 2026-12-21 22:30
+Branch: feauture/ui-enhancement
+Status: Clean
+
+Done
+[x] Clinic workspace and live stability (FR-UI-WS)
+[x] Verify Model and Run walkthroughs
+[x] Verify local Windows fixes from db6bf33
+
+In Progress
+None
+
+What is complete:
+Collapsible navigation, top Input controls, right-side analysis, searchable Help, styled fields and live stage warnings. Start stays disabled when any ρ ≥ 1.
+
+What remains:
+None for local verification.
+
+Next Session Should Start With
+Review the branch before publishing.
+Reconcile the six overlapping upstream UI files if integrating main.
+
+Blocked
+None
+
+Git State
+Commits made this session: 424f6d1 Windows backport, f34c03e clinic workspace and live validation, plus this handoff.
+
+Pushed to origin: No, local only by request.
+
+Uncommitted changes: None
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1,180 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.App: modified shell, views, controls, styles, view models, chart builder and preset store.
+docs/: modified project records, launch guide and manual.
+tests/: modified App walkthroughs and Core portability tests.
+
+Decisions Made
+[Windows fixes from main](DECISIONS.md#d-272-local-windows-backport-2026-12-21)
+[Workspace and live validation](DECISIONS.md#d-271-clinic-workspace-2026-12-21)
+[Trace scrolling](DECISIONS.md#d-273-trace-end-position-2026-12-21)
+
+Assumptions Added/Changed
+[VERIFIED] Owner confirmed the existing ρ threshold and local-only work.
+
+Notes for Next Session
+Applied the fixes from db6bf33 selectively. Main was untouched. Windows headless checks passed. Linux was not rerun.
 ## Issue #1 — two Windows-only test failures fixed — 2026-12-20 02:47
 
 - **Preset casing (issue #1, D-269):** `PresetStore.FindExistingFile` now resolves existing preset files from `Directory.GetFiles(_directory, "*.json")`, preferring an exact ordinal stem match and then a case-insensitive match, instead of probing `File.Exists(PathFor(name))` first. On Windows that probe succeeded for a caller's `casey` against on-disk `Casey.json` and returned the wrong casing, so `Save` canonicalised the name to `casey`. `PresetStoreTests` (21) and `PresetLifecycleTests` (11) pass.
@@ -6002,3 +6148,36 @@ Verified: `AnalyticalModelsTests` 11/11; `Phase8CValidationTests` 15/15 (three n
 Not done, deliberately: no change to the D-137 steady-state gate, so the widget still shows nothing on a 165-minute clinic day; the demo path is a long diagnostic run or the `validate` command. The dropdown's real-display click sequence is `[~]` pending the owner (§18, D-089).
 
 **Follow-up the same day (8U.6):** the first `validate` report compared an M/G/c model with Cs² = 2 against a run that had sampled exponential service, so it could only ever FAIL and the failure read as an engine defect. The CLI has no service-family argument at all (`grep DistributionSpec src/OpdSimulator.Cli` is empty), so a genuine M/G/c validation is impossible there. Fixed: Cs² ≠ 1 now writes *sensitivity analysis — NOT a validation* and issues no verdict; `ValidateCommandTests` asserts the label. A real M/G/c check is available only from the GUI, whose engine builds each stage's sampler from its configured `StageSpec` (`Engine.cs:298`).
+
+
+2026-12-21 Codex traced the existing preview and Start gate. Owner requested local edits only after the upstream overlap.
+
+2026-12-21 Codex implemented the compact rail, Input shortcut, split file workspace, Help reader, styled fields and live stage capacity gate. Added CompactRailWidensResults and CapacityFeedbackTracksEdits.
+
+2026-12-21 Codex verified CompactRailWidensResults, CapacityFeedbackTracksEdits and ConfigHelpIcon_OpensHelpAtTheMappedSection on Windows. Headless navigation used the compact toggle, manual Model step, then expanded navigation. Observed a wider results area, named overloaded stages and disabled Start in tests/OpdSimulator.App.Tests/bin/Debug/net8.0/compact-setup.png. Reviewed logs/screenshots/phase-3-shell.png, phase-7d-input-loaded.png and phase-6-guide.png.
+
+2026-12-21 Codex applied the code and tests from upstream db6bf33 to the local branch by owner request. No push or merge into main. D-269 and D-270 reserved for upstream, UI recorded under D-271.
+
+2026-12-21 22:24 Codex verified both Windows regressions and the inverse-transform test. Model and Run navigation checks passed. Trace grew from 6374 to 6539 at offset 5740 in a 634px viewport.
+
+2026-12-21 Codex verified D-273 on Windows. Render_ShortWindowOneSequence_SavePhase8T5ResultsSequencePng reached the last row in one scroll. Evidence in logs/screenshots/phase-8t5-results-one-sequence.png. Full build and all 1,180 tests passed before increasing the histogram height.
+
+2026-12-21 22:29 Codex completed FR-UI-WS on Windows. Final dotnet build passed with zero warnings. dotnet test --no-build --logger "console;verbosity=detailed" passed 193 Core, 139 Data, 45 CLI and 803 App tests.
+
+
+2026-12-21 22:45 Codex reviewed the results layout and recorded the dashboard request.
+
+2026-12-21 Codex added a production-size results walkthrough. MSB3027 identified the open Debug process (8856), so verification moved to Release without interrupting the session.
+
+2026-12-21 Codex reviewed logs/screenshots/clinic-results-dashboard.png and the 15 passing Release layout checks. Extended card styling and responsive columns to the lower report.
+
+2026-12-21 22:54 Codex completed FR-UI-34. Ran three-stage sample, verified stage headings, six cards and single-scroll trace in headless Release. Opened logs/screenshots/clinic-results-dashboard.png. 1181 tests passed.
+
+2026-12-21 Codex verified FR-UI-ABOUT on Windows headless Release. Focused Help, pressed Down, inspected the six members, both logos and instructor, then F1 and Escape returned to About. Opened tests/OpdSimulator.App.Tests/bin/Release/net8.0/clinic-about.png. Updated the name in both Markdown rosters. All 14 focused checks passed.
+
+2026-12-21 22:59 Codex completed the icon and About update. Windows dotnet build -c Release passed without warnings. dotnet test -c Release --no-build --logger "console;verbosity=detailed" passed 805 App, 193 Core, 139 Data and 45 CLI tests.
+
+
+2026-12-21 23:06 Codex traced the stale server message to the unchanged capacity warning and started the edit-sequence regression.
+
+2026-12-21 Codex reproduced the stale refusal in ScreeningServerEditsRecheckStartWithoutBlur at 2 servers. Removed the unchanged-warning shortcut and updated the manual.

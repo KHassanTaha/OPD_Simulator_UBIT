@@ -92,14 +92,18 @@ public sealed class Phase8SScreenshots
                 $"the trace starts at y={traceTop:F0} — it should be the last item, below the fold");
             Assert.Empty(trace.GetVisualDescendants().OfType<ScrollViewer>());
 
-            scroller.Offset = new Vector(0, scroller.Extent.Height);
+            // Let the results and scrollbars finish measuring before scrolling once.
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            double originalExtent = scroller.Extent.Height;
+            scroller.Offset = new Vector(0, originalExtent);
             window.UpdateLayout();
             double traceBottom = trace.TranslatePoint(
                 new Point(0, trace.Bounds.Height), window)!.Value.Y;
             Assert.True(
                 traceBottom <= window.Bounds.Height + 0.5,
                 $"after scrolling to the end the trace ends at y={traceBottom:F0} in a "
-                    + $"{window.Bounds.Height:F0}px window");
+                    + $"{window.Bounds.Height:F0}px window, viewport {scroller.Viewport.Height}, extent {originalExtent} to {scroller.Extent.Height}, offset {scroller.Offset.Y}");
 
             // Back to the top for the frame: it records the header-first sequence.
             scroller.Offset = new Vector(0, 0);
@@ -298,6 +302,38 @@ public sealed class Phase8SScreenshots
     private static Window Last = null!;
 
     private static Window WindowOf(MainViewModel _) => Last;
+
+    /// <summary>All six metrics share the available width at production size.</summary>
+    [AvaloniaFact]
+    public void ResultsDashboard_AlignsTotalsAndFitsStageColumns()
+    {
+        var window = new MainWindow();
+        window.Show();
+        try
+        {
+            var main = Assert.IsType<MainViewModel>(window.DataContext);
+            RunThreeStage(main, new[] { 2, 4, 5 }, "0.8, 0.5, 0.4");
+            window.UpdateLayout();
+            var panel = window.GetVisualDescendants().OfType<ResultsPanel>().Single();
+            var cards = panel.GetVisualDescendants().OfType<Border>()
+                .Where(b => b.Classes.Contains("KpiCard")).ToList();
+            Assert.Equal(6, cards.Count);
+            Assert.All(cards, card => Assert.InRange(card.Bounds.Width, cards[0].Bounds.Width - 1, cards[0].Bounds.Width + 1));
+            var header = panel.GetVisualDescendants().OfType<Grid>()
+                .Single(g => g.Classes.Contains("tableHead") && g.ColumnDefinitions.Count == 10);
+            var last = header.Children.OfType<TextBlock>().Single(t => Grid.GetColumn(t) == 9);
+            Assert.InRange(last.TranslatePoint(new Point(last.Bounds.Width, 0), panel)!.Value.X, 1, panel.Bounds.Width);
+            const string name = "clinic-results-dashboard.png";
+            Save(window, name);
+            using var image = new Avalonia.Media.Imaging.Bitmap(
+                Path.Combine(FindRepoRoot(AppContext.BaseDirectory), "logs", "screenshots", name));
+            Assert.True(image.PixelSize.Width > 0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 
     private static void Capture(string fileName, int height, Action<MainViewModel> assert)
     {

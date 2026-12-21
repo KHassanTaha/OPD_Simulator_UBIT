@@ -36,7 +36,7 @@ public sealed class CourseIdentityTests
                 "Anas Shoaib — EB-24210006013",
                 "Hamza Wahaj — EB-24210006025",
                 "M. Shayan Ghouri — EB-24210006073",
-                "Zayan Ali — EB-24210006119",
+                "Syed Zayan Ali — EB-24210006119",
                 "Yahya Arif Butt — EB-24210006130",
             },
             vm.Members);

@@ -129,18 +129,19 @@ public class Phase8FTests
             Assert.True(header.IsKeyboardFocusWithin,
                 "the header toggle must be reachable by keyboard — it is the collapse control");
 
-            // The title and chevron sit on the green bar: on-brand, never accent.
+            // The title sits in crisp primary ink on the light subtle header; the expanded chevron uses brand green.
+            var textPrimary = Assert.IsAssignableFrom<ISolidColorBrush>(Theme("BrushTextPrimary"));
             var title = section.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Advanced");
             var titleBrush = Assert.IsAssignableFrom<ISolidColorBrush>(title.Foreground);
-            Assert.Equal(onBrand.Color, titleBrush.Color);
+            Assert.Equal(textPrimary.Color, titleBrush.Color);
 
             var chevron = section.GetVisualDescendants()
                 .OfType<global::Avalonia.Controls.Shapes.Path>().First();
-            Assert.Equal(onBrand.Color, Assert.IsAssignableFrom<ISolidColorBrush>(chevron.Stroke).Color);
+            Assert.Equal(brand, Assert.IsAssignableFrom<ISolidColorBrush>(chevron.Stroke).Color);
 
-            // The bar itself is the brand green regardless of focus.
+            // The header bar exists and stays distinct from the OS accent.
             var bar = section.GetVisualDescendants()
-                .OfType<Border>().First(b => B(b.Background) == brand.ToString());
+                .OfType<Border>().First(b => b.Name == "PART_HeaderBar");
             Assert.NotNull(bar);
 
             // And the accent the focused header would draw any highlight from

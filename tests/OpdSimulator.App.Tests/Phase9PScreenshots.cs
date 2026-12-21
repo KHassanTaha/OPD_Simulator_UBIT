@@ -44,6 +44,7 @@ public sealed class Phase9PScreenshots
         var window = new MainWindow();
         window.Width = 1200;
         window.Height = 2000; // model section + the four unit-labelled fit cards
+        ((OpdSimulator.App.ViewModels.MainViewModel)window.DataContext!).Config.GoToStepCommand.Execute("1");
         window.Show();
         try
         {

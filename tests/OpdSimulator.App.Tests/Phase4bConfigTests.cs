@@ -50,6 +50,7 @@ public class Phase4bConfigTests
     public void OptionalSection_ToggleOff_DisablesFields()
     {
         var vm = NewVm();
+        vm.NextStepCommand.Execute(null); // Model and stage fields live on step 2.
         var panel = new ConfigPanel { DataContext = vm };
         var window = Host(panel);
 
@@ -85,6 +86,7 @@ public class Phase4bConfigTests
     public void OptionalSection_ToggleOn_EnablesFields()
     {
         var vm = NewVm();
+        vm.NextStepCommand.Execute(null); // Model and stage fields live on step 2.
         var panel = new ConfigPanel { DataContext = vm };
         var window = Host(panel);
 
