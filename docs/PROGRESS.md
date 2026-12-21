@@ -1,3 +1,56 @@
+Session Handoff — 2026-12-21 22:30
+Branch: feauture/ui-enhancement
+Status: Clean
+
+Done
+[x] Clinic workspace and live stability (FR-UI-WS)
+[x] Verify Model and Run walkthroughs
+[x] Verify local Windows fixes from db6bf33
+
+In Progress
+None
+
+What is complete:
+Collapsible navigation, top Input controls, right-side analysis, searchable Help, styled fields and live stage warnings. Start stays disabled when any ρ ≥ 1.
+
+What remains:
+None for local verification.
+
+Next Session Should Start With
+Review the branch before publishing.
+Reconcile the six overlapping upstream UI files if integrating main.
+
+Blocked
+None
+
+Git State
+Commits made this session: 424f6d1 Windows backport, f34c03e clinic workspace and live validation, plus this handoff.
+
+Pushed to origin: No, local only by request.
+
+Uncommitted changes: None
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1,180 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.App: modified shell, views, controls, styles, view models, chart builder and preset store.
+docs/: modified project records, launch guide and manual.
+tests/: modified App walkthroughs and Core portability tests.
+
+Decisions Made
+[Windows fixes from main](DECISIONS.md#d-272-local-windows-backport-2026-12-21)
+[Workspace and live validation](DECISIONS.md#d-271-clinic-workspace-2026-12-21)
+[Trace scrolling](DECISIONS.md#d-273-trace-end-position-2026-12-21)
+
+Assumptions Added/Changed
+[VERIFIED] Owner confirmed the existing ρ threshold and local-only work.
+
+Notes for Next Session
+Applied the fixes from db6bf33 selectively. Main was untouched. Windows headless checks passed. Linux was not rerun.
+
 ## Integration merge — all delivered branches and reference docs on main — 2026-12-18
 
 - **Merged into `integration/2026-12-17` → `main` (owner direct instruction, D-268):** `feat/foundation-unit-and-authority` (9P), `feat/panel-relevance` (9A), `feat/run-follows-data` (9C), `feat/phase-6-guide-presets` (Phase 6 guide + presets), `feat/wait-histogram-bins` (8Z, carrying 8Y from `feat/queue-chart-operating-time`), and `feat/theory-tab` (9Q). Merge commits: `c8a9a7b` (8Y/8Z) and `736bcd2` (9Q); 9P/9A/9C/Phase 6 fast-forwarded; reference imports `965a9bf` (reference set + cleanup plan) and `137db3f` (deep-dive + calculations/flow).
