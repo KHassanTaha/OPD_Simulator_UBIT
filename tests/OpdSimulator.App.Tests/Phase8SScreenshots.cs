@@ -303,6 +303,38 @@ public sealed class Phase8SScreenshots
 
     private static Window WindowOf(MainViewModel _) => Last;
 
+    /// <summary>All six metrics share the available width at production size.</summary>
+    [AvaloniaFact]
+    public void ResultsDashboard_AlignsTotalsAndFitsStageColumns()
+    {
+        var window = new MainWindow();
+        window.Show();
+        try
+        {
+            var main = Assert.IsType<MainViewModel>(window.DataContext);
+            RunThreeStage(main, new[] { 2, 4, 5 }, "0.8, 0.5, 0.4");
+            window.UpdateLayout();
+            var panel = window.GetVisualDescendants().OfType<ResultsPanel>().Single();
+            var cards = panel.GetVisualDescendants().OfType<Border>()
+                .Where(b => b.Classes.Contains("KpiCard")).ToList();
+            Assert.Equal(6, cards.Count);
+            Assert.All(cards, card => Assert.InRange(card.Bounds.Width, cards[0].Bounds.Width - 1, cards[0].Bounds.Width + 1));
+            var header = panel.GetVisualDescendants().OfType<Grid>()
+                .Single(g => g.Classes.Contains("tableHead") && g.ColumnDefinitions.Count == 10);
+            var last = header.Children.OfType<TextBlock>().Single(t => Grid.GetColumn(t) == 9);
+            Assert.InRange(last.TranslatePoint(new Point(last.Bounds.Width, 0), panel)!.Value.X, 1, panel.Bounds.Width);
+            const string name = "clinic-results-dashboard.png";
+            Save(window, name);
+            using var image = new Avalonia.Media.Imaging.Bitmap(
+                Path.Combine(FindRepoRoot(AppContext.BaseDirectory), "logs", "screenshots", name));
+            Assert.True(image.PixelSize.Width > 0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static void Capture(string fileName, int height, Action<MainViewModel> assert)
     {
         var window = new MainWindow();
