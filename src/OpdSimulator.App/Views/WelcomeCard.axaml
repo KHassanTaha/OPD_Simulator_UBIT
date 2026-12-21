@@ -248,7 +248,7 @@
                                                FontSize="{DynamicResource FontSizeMicro}"
                                                Foreground="{DynamicResource BrushTextSecondary}"
                                                Margin="0,1,8,1"
-                                               TextTrimming="CharacterEllipsis"/>
+                                               TextWrapping="Wrap"/>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

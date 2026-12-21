@@ -26,7 +26,7 @@ public static class CourseInfo
         "Anas Shoaib",
         "Hamza Wahaj",
         "M. Shayan Ghouri",
-        "Zayan Ali",
+        "Syed Zayan Ali",
         "Yahya Arif Butt",
     };
 

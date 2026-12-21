@@ -7,7 +7,7 @@
 - **Department:** Department of Computer Science, UBIT, University of Karachi
 - **Semester:** [[TBD: semester]] · **Submission:** [[TBD: date]]
 
-**Group members:** Taha Hassan Khan, Anas Shoaib, Hamza Wahaj, M. Shayan Ghouri, Zayan Ali, Yahya Arif Butt
+**Group members:** Taha Hassan Khan, Anas Shoaib, Hamza Wahaj, M. Shayan Ghouri, Syed Zayan Ali, Yahya Arif Butt
 
 **Status:** Preliminary draft — 15 December 2026
 

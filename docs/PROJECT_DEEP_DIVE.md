@@ -36,7 +36,7 @@ flow through an Outpatient Department.
 | 2 | Anas Shoaib |
 | 3 | Hamza Wahaj |
 | 4 | M. Shayan Ghouri |
-| 5 | Zayan Ali |
+| 5 | Syed Zayan Ali |
 | 6 | Yahya Arif Butt |
 
 **Date:** 2026-09-16.

@@ -9,14 +9,14 @@ namespace OpdSimulator.App.Views;
 
 /// <summary>
 /// Root window of the OPD Clinic Queue Simulator. Phase 3 ships the shell:
-/// header bar + TabControl (Simulation / Input / Help),
+/// header bar + TabControl (Simulation / Input / Theory / Help / About),
 /// Simulation tab carries the 380px-config / fill-results split. Phase 7D
 /// wires the shell's tab selection and the single data-file picker to the
 /// view models.
 /// </summary>
 public partial class MainWindow : Window
 {
-    /// <summary>Zero-based index of the Help tab in the four-tab shell (Phase 9Q inserted Theory at 2).</summary>
+    /// <summary>Zero-based index of the Help tab between Theory and About.</summary>
     private const int HelpTabIndex = 3;
 
     private int _tabBeforeHelp;

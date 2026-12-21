@@ -10,7 +10,7 @@ namespace OpdSimulator.App.Tests;
 
 /// <summary>
 /// Phase 3 shell tests (feat/gui-rebuild gate): MainWindow is now the
-/// TabControl shell — Simulation | Input | Theory | Help (Phase 9Q) —
+/// TabControl shell — Simulation | Input | Theory | Help | About —
 /// with the Simulation tab carrying the 380px-config / fill-results split.
 /// Keyboard contract (AGENTS §16.7): the tab headers are the first focusable
 /// element and arrow keys move selection between tabs.
@@ -63,6 +63,42 @@ public class Phase3ShellTests
         }
     }
 
+    /// <summary>The fifth tab shares the welcome credits and survives a Help round trip.</summary>
+    [AvaloniaFact]
+    public void AboutShowsCreditsAndReturnsFromHelp()
+    {
+        var window = new MainWindow();
+        window.Show();
+        try
+        {
+            var tabs = Shell(window);
+            ((TabItem)tabs.Items[3]!).Focus();
+            tabs.SelectedIndex = 3;
+            window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+            window.UpdateLayout();
+            Assert.Equal(4, tabs.SelectedIndex);
+            var panel = window.GetVisualDescendants().OfType<AboutPanel>().Single();
+            var labels = panel.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+            Assert.Contains("Syed Zayan Ali", labels);
+            Assert.Contains(CourseInfo.Professor, labels);
+            Assert.All(CourseInfo.Members, name => Assert.Contains(name, labels));
+            Assert.Equal(2, panel.GetVisualDescendants().OfType<Image>().Count(i => i.Source != null));
+            using var frame = HeadlessScreenshot.Capture(window);
+            var path = System.IO.Path.Combine(System.AppContext.BaseDirectory, "clinic-about.png");
+            frame.Save(path);
+            using var saved = new Avalonia.Media.Imaging.Bitmap(path);
+            Assert.Equal(frame.PixelSize, saved.PixelSize);
+            window.KeyPressQwerty(PhysicalKey.F1, RawInputModifiers.None);
+            Assert.Equal(3, tabs.SelectedIndex);
+            window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Assert.Equal(4, tabs.SelectedIndex);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static TabControl Shell(MainWindow window)
         => window.GetVisualDescendants().OfType<TabControl>().Single();
 
@@ -72,7 +108,7 @@ public class Phase3ShellTests
                .ToArray();
 
     [AvaloniaFact]
-    public void MainWindow_HasFourTabs_InExpectedOrder()
+    public void MainWindow_HasFiveTabs_InExpectedOrder()
     {
         var window = new MainWindow();
         window.Show();
@@ -81,9 +117,9 @@ public class Phase3ShellTests
         // Phase 9Q (FR-UI-44) inserts Theory between Input and Help; Help moves
         // from index 2 to 3. The old three-tab assertion would have passed with
         // Help silently occupying the new tab's slot.
-        Assert.Equal(4, tabs.Items.Count);
+        Assert.Equal(5, tabs.Items.Count);
         Assert.Equal(
-            new[] { "Simulation", "Input", "Theory", "Help" },
+            new[] { "Simulation", "Input", "Theory", "Help", "About" },
             Headers(tabs));
 
         window.Close();

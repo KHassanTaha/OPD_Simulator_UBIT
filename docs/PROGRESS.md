@@ -6064,3 +6064,16 @@ Not done, deliberately: no change to the D-137 steady-state gate, so the widget 
 2026-12-21 Codex verified D-273 on Windows. Render_ShortWindowOneSequence_SavePhase8T5ResultsSequencePng reached the last row in one scroll. Evidence in logs/screenshots/phase-8t5-results-one-sequence.png. Full build and all 1,180 tests passed before increasing the histogram height.
 
 2026-12-21 22:29 Codex completed FR-UI-WS on Windows. Final dotnet build passed with zero warnings. dotnet test --no-build --logger "console;verbosity=detailed" passed 193 Core, 139 Data, 45 CLI and 803 App tests.
+
+
+2026-12-21 22:45 Codex reviewed the results layout and recorded the dashboard request.
+
+2026-12-21 Codex added a production-size results walkthrough. MSB3027 identified the open Debug process (8856), so verification moved to Release without interrupting the session.
+
+2026-12-21 Codex reviewed logs/screenshots/clinic-results-dashboard.png and the 15 passing Release layout checks. Extended card styling and responsive columns to the lower report.
+
+2026-12-21 22:54 Codex completed FR-UI-34. Ran three-stage sample, verified stage headings, six cards and single-scroll trace in headless Release. Opened logs/screenshots/clinic-results-dashboard.png. 1181 tests passed.
+
+2026-12-21 Codex verified FR-UI-ABOUT on Windows headless Release. Focused Help, pressed Down, inspected the six members, both logos and instructor, then F1 and Escape returned to About. Opened tests/OpdSimulator.App.Tests/bin/Release/net8.0/clinic-about.png. Updated the name in both Markdown rosters. All 14 focused checks passed.
+
+2026-12-21 22:59 Codex completed the icon and About update. Windows dotnet build -c Release passed without warnings. dotnet test -c Release --no-build --logger "console;verbosity=detailed" passed 805 App, 193 Core, 139 Data and 45 CLI tests.

@@ -41,6 +41,24 @@ public sealed class WelcomeCardViewModel
     /// <summary>Gets the instructor's name.</summary>
     public string Professor => CourseInfo.Professor;
 
+    /// <summary>Names and initials for the About page, in the same order as the welcome card.</summary>
+    public IReadOnlyList<MemberCredit> Credits { get; } = CourseInfo.Members
+        .Select(name => new MemberCredit(name)).ToArray();
+
     /// <summary>Gets the group members, one per line.</summary>
     public IReadOnlyList<string> Members => CourseInfo.Members;
+}
+/// <summary>A project member and the initials shown on their profile card.</summary>
+/// <param name="Name">Full display name from the course record.</param>
+public sealed record MemberCredit(string Name)
+{
+    /// <summary>First and last initials, including for names with middle words.</summary>
+    public string Initials
+    {
+        get
+        {
+            var parts = Name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length > 1 ? $"{parts[0][0]}{parts[^1][0]}" : Name[..Math.Min(1, Name.Length)];
+        }
+    }
 }

@@ -153,6 +153,10 @@ Last updated: 2026-12-21
 
 ## Upcoming
 
+- [x] DONE 2026-12-21 22:59 Upgrade icons, correct Syed Zayan Ali and add About below Help.
+
+- [x] DONE 2026-12-21 22:54 Refresh the simulation output dashboard (FR-UI-34).
+
 - [x] DONE 2026-12-21 22:24 Verify local Windows fixes from db6bf33.
 
 - [x] DONE 2026-12-21 22:24 Verify Model and Run walkthroughs against the three-step local wizard.

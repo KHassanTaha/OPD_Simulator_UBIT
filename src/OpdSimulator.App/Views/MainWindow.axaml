@@ -26,11 +26,14 @@
         <Style Selector="TabControl.compact TextBlock.navLabel">
             <Setter Property="IsVisible" Value="False"/>
         </Style>
-        <Style Selector="TabControl.AppTabs > TabItem /template/ PathIcon">
-            <Setter Property="Foreground" Value="{DynamicResource BrushTextSecondary}"/>
+        <Style Selector="Path.navIcon">
+            <Setter Property="Stroke" Value="{DynamicResource BrushTextSecondary}"/>
+            <Setter Property="StrokeThickness" Value="2"/>
+            <Setter Property="StrokeLineCap" Value="Round"/>
+            <Setter Property="StrokeJoin" Value="Round"/>
         </Style>
-        <Style Selector="TabControl.AppTabs > TabItem:selected /template/ PathIcon">
-            <Setter Property="Foreground" Value="{DynamicResource BrushTextOnBrand}"/>
+        <Style Selector="TabItem:selected Path.navIcon">
+            <Setter Property="Stroke" Value="{DynamicResource BrushTextOnBrand}"/>
         </Style>
     </Window.Styles>
     <Grid RowDefinitions="Auto,*">
@@ -109,8 +112,12 @@
                     <TabItem.HeaderTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Spacing="10">
-                                <PathIcon Width="16" Height="16" Data="M3,1 L19,10 3,19Z"/>
-                                <TextBlock Classes="navLabel" Text="Simulation"/>
+                                <Viewbox Width="20" Height="20">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Classes="navIcon" Data="M3 12H7L10 4 14 20 17 12H21"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Classes="navLabel" VerticalAlignment="Center" Text="Simulation"/>
                             </StackPanel>
                         </DataTemplate>
                     </TabItem.HeaderTemplate>
@@ -140,8 +147,12 @@
                     <TabItem.HeaderTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Spacing="10">
-                                <PathIcon Width="16" Height="16" Data="M1,2H19V18H1Z M3,6V10H9V6Z M11,6V10H17V6Z M3,12V16H9V12Z M11,12V16H17V12Z"/>
-                                <TextBlock Classes="navLabel" Text="Input"/>
+                                <Viewbox Width="20" Height="20">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Classes="navIcon" Data="M5 3H15L20 8V21H5Z M14 3V9H20 M8 13H16 M8 17H14"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Classes="navLabel" VerticalAlignment="Center" Text="Input"/>
                             </StackPanel>
                         </DataTemplate>
                     </TabItem.HeaderTemplate>
@@ -157,8 +168,12 @@
                     <TabItem.HeaderTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Spacing="10">
-                                <PathIcon Width="16" Height="16" Data="M1,2H9V18H1Z M11,2H19V18H11Z"/>
-                                <TextBlock Classes="navLabel" Text="Theory"/>
+                                <Viewbox Width="20" Height="20">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Classes="navIcon" Data="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Classes="navLabel" VerticalAlignment="Center" Text="Theory"/>
                             </StackPanel>
                         </DataTemplate>
                     </TabItem.HeaderTemplate>
@@ -174,8 +189,12 @@
                     <TabItem.HeaderTemplate>
                         <DataTemplate>
                             <StackPanel Orientation="Horizontal" Spacing="10">
-                                <PathIcon Width="16" Height="16" Data="M7,6H3C3,-2 17,-2 17,6Q17,9 12,11V13H8V9Q13,7 13,6C13,2 7,2 7,6Z M8,15H12V19H8Z"/>
-                                <TextBlock Classes="navLabel" Text="Help"/>
+                                <Viewbox Width="20" Height="20">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Classes="navIcon" Data="M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2 M9 9C9 5 16 5 15 10Q15 11 12 13V14 M12 17V17.3"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Classes="navLabel" VerticalAlignment="Center" Text="Help"/>
                             </StackPanel>
                         </DataTemplate>
                     </TabItem.HeaderTemplate>
@@ -185,6 +204,22 @@
                             Padding="16">
                         <views:GuidePanel x:Name="GuideView" DataContext="{Binding Guide}"/>
                     </Border>
+                </TabItem>
+
+                <TabItem Header="About" TabIndex="4" ToolTip.Tip="About">
+                    <TabItem.HeaderTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Viewbox Width="20" Height="20">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Classes="navIcon" Data="M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2 M12 7V7.4 M10.5 11H12V17 M10 17H14"/>
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Classes="navLabel" VerticalAlignment="Center" Text="About"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </TabItem.HeaderTemplate>
+                    <views:AboutPanel DataContext="{Binding Results.Welcome}"/>
                 </TabItem>
 
             </TabControl>

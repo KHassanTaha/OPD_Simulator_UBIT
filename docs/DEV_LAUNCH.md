@@ -625,6 +625,9 @@ opd-simulator/
 
 ## 9. Troubleshooting
 
+**Windows MSB3027 during a Debug rebuild.** If the error names a running OpdSimulator.App process, save any needed output and close that instance before rebuilding Debug. A Release build uses a separate directory and can leave the Debug session running.
+
+
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | `A compatible .NET SDK was not found` | Wrong SDK installed | Install 8.0.x per `global.json` |

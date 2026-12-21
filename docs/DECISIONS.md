@@ -3979,3 +3979,12 @@ Apply the three code and test changes from db6bf33 as a patch. This retains loca
 Keep the scroll offset at the bottom when measured rows increase the estimated extent there. Observed extent 6374 to 6539 at offset 5740 in a 634px viewport. This preserves wrapped descriptions and virtualization instead of forcing equal row heights. Restrict the adjustment to an existing bottom position so reading earlier events is uninterrupted.
 
 2026-12-21 D-271 Input analysis. The half-width histogram had overlapping intervals. Rotate them 45 degrees and add 90 px to preserve plot height, accepting more vertical scrolling instead of truncating bin boundaries.
+
+
+## D-274 Results dashboard (2026-12-21)
+Use the welcome palette for a summary card, equal-width totals and banded tables. Retain the one scrolling sequence and existing bindings instead of new navigation or duplicated metrics. Narrow cards may need wrapping.
+
+2026-12-21 D-274 trace. The eight fixed columns consumed 566 pixels before Detail. Use proportional widths with wrapping for header and rows rather than introduce a second scrollbar. Long events can require taller rows.
+
+## D-275 About and icons (2026-12-21)
+Append About after Help to preserve tab indices and F1. Bind to Results.Welcome and CourseInfo so both views share credits. Use scalable line icons with selected-state contrast rather than a font dependency. This adds a fifth tab and requires checking compact navigation.

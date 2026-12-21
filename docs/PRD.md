@@ -141,7 +141,7 @@ estimated) or proceeds to Doctor consultation.
   - Performance metrics table (per stage)
   - Chi-square results (fitted + manual side-by-side if applicable)
   - Scrollable event log
-- Tabs: Simulation | Input | Theory | Help *(the Token Generator placeholder tab was removed in Phase 8X, D-221; FR-TOKEN remains planned work. Theory was added between Input and Help in Phase 9Q, D-246)*
+- Tabs: Simulation | Input | Theory | Help | About *(the Token Generator placeholder tab was removed in Phase 8X, D-221; FR-TOKEN remains planned work. Theory was added between Input and Help in Phase 9Q, D-246)*
 
 **FR-UI-2 (Input Validation)**
 - Positive integers for servers, cap, seed.
@@ -745,3 +745,8 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 [FIXED] 2026-12-21 Local backport of db6bf33. Preserve existing preset filename case and verify the exponential RNG stream portably while retaining Linux sample digests. Previously Windows reported two platform-dependent failures.
 
 [UPDATED] 2026-12-21 FR-UI-37. The virtualized trace could grow after reaching the bottom. Keep the final row reachable on one scroll to the end.
+
+
+[UPDATED] 2026-12-21 FR-UI-34. Replace the plain run summary and uneven totals with a dashboard matching the startup screen. Preserve metrics, widget choices, calculations and trace.
+
+[NEW] 2026-12-21 FR-UI-ABOUT. Previously credits were limited to the welcome screen and the rail ended with Help. Add About after Help with group and teacher details, use the full name Syed Zayan Ali and improve navigation and dashboard icons.
