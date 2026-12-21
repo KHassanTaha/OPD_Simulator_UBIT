@@ -9,31 +9,35 @@
             IsVisible="False"
             Background="{DynamicResource BrushErrorBackground}"
             BorderBrush="{DynamicResource BrushError}"
-            BorderThickness="{DynamicResource ThicknessFocusRing}"
+            BorderThickness="1"
             CornerRadius="{DynamicResource CornerRadiusM}"
-            Padding="{DynamicResource ThicknessSpaceS}">
-        <Grid ColumnDefinitions="Auto,* ,Auto"
+            Padding="10,8">
+        <Grid ColumnDefinitions="Auto,*,Auto"
               VerticalAlignment="Center">
             <TextBlock Grid.Column="0"
                        x:Name="AccentGlyph"
                        Text="&#x26A0;"
-                       FontSize="{DynamicResource FontSizeTitle}"
+                       FontSize="{DynamicResource FontSizeBody}"
                        Foreground="{DynamicResource BrushError}"
-                       VerticalAlignment="Top"
-                       Margin="0,2,8,0"/>
+                       VerticalAlignment="Center"
+                       Margin="0,0,8,0"/>
             <TextBlock Grid.Column="1"
                        x:Name="SummaryText"
                        TextWrapping="Wrap"
                        Foreground="{DynamicResource BrushErrorDark}"
-                       FontSize="{DynamicResource FontSizeBody}"
+                       FontSize="{DynamicResource FontSizeCaption}"
+                       FontWeight="Medium"
                        VerticalAlignment="Center"/>
             <Button Grid.Column="2"
                     Content="&#x2715;"
                     ToolTip.Tip="Dismiss this message"
                     Background="Transparent"
                     BorderThickness="0"
+                    Padding="4,2"
+                    FontSize="{DynamicResource FontSizeCaption}"
+                    Foreground="{DynamicResource BrushErrorDark}"
                     Click="OnDismissClick"
-                    Margin="8,0,0,0"/>
+                    Margin="6,0,0,0"/>
         </Grid>
     </Border>
 </UserControl>

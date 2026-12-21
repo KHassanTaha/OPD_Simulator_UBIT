@@ -40,6 +40,7 @@ public class Phase8RScreenshots
     public void Render_CapField_SavePhase8rCapFieldPng()
     {
         var window = new MainWindow();
+        ((OpdSimulator.App.ViewModels.MainViewModel)window.DataContext!).Config.GoToStepCommand.Execute("2");
         window.Show();
         try
         {

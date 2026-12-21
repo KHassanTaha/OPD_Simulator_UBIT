@@ -174,6 +174,30 @@ public class Phase8VGeneralArrivalTests
     }
 
 
+    /// <summary>Exercise the live gate without invoking Start or blurring a field.</summary>
+    [AvaloniaFact]
+    public void CapacityFeedbackTracksEdits()
+    {
+        var vm = ManualClinic();
+        vm.ManualLambda.Value = "1";
+        vm.DailyCap.Value = "85";
+        Assert.False(vm.StageRows[0].AtCapacity);
+        vm.DailyCap.Value = "165";
+        Assert.True(vm.StageRows[0].AtCapacity, vm.RhoSummary);
+        vm.DailyCap.Value = "85";
+        Assert.False(vm.StageRows[0].AtCapacity);
+        vm.IsDiagnosticTrace = true;
+        Assert.True(vm.StageRows[0].AtCapacity, vm.RhoSummary);
+        Assert.Contains(vm.StageRows[0].StageName, vm.StartBlockedBannerMessage);
+        Assert.False(vm.StartCalculationCommand.CanExecute(null));
+        vm.ManualLambda.Value = "2";
+        Assert.Contains("ρ = 2", vm.StartBlockedBannerMessage);
+        vm.ManualLambda.Value = "0.5";
+        Assert.False(vm.StageRows[0].AtCapacity);
+        Assert.Empty(vm.StartBlockedBannerMessage);
+        Assert.True(vm.StartIsEnabled);
+    }
+
     private static ConfigPanelViewModel ManualClinic()
     {
         var vm = new ConfigPanelViewModel

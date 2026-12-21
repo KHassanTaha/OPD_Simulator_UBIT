@@ -94,6 +94,10 @@ useful if you want to see exactly what happened.
 ## 4. The Main Screen
 
 The window has a header and four tabs — **Simulation | Input | Theory | Help**.
+Use the three-line button beside the clinic logo to switch between labelled navigation and a narrow icon rail. Hover over an icon for its name. The **Input** button in the header opens file tools. Upload and clear actions stay at the top, with the preview and recording settings on the left and distribution fits on the right. In **Help**, choose a topic to start at the top of its reading pane.
+
+In **Simulation**, use **1 · Data**, **2 · Model**, and **3 · Run** to move between setup steps. As you edit rates or staffing, each stage’s load bar fills toward capacity. If a stage reaches ρ ≥ 1, Start is disabled and the message names the affected stages. Reduce arrivals or increase service rates or staffing until each stage is below 1. Incomplete inputs can hide the preview.
+
 The **Simulation** tab is split into two panels:
 
 ```

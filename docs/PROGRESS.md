@@ -5996,3 +5996,18 @@ Verified: `AnalyticalModelsTests` 11/11; `Phase8CValidationTests` 15/15 (three n
 Not done, deliberately: no change to the D-137 steady-state gate, so the widget still shows nothing on a 165-minute clinic day; the demo path is a long diagnostic run or the `validate` command. The dropdown's real-display click sequence is `[~]` pending the owner (§18, D-089).
 
 **Follow-up the same day (8U.6):** the first `validate` report compared an M/G/c model with Cs² = 2 against a run that had sampled exponential service, so it could only ever FAIL and the failure read as an engine defect. The CLI has no service-family argument at all (`grep DistributionSpec src/OpdSimulator.Cli` is empty), so a genuine M/G/c validation is impossible there. Fixed: Cs² ≠ 1 now writes *sensitivity analysis — NOT a validation* and issues no verdict; `ValidateCommandTests` asserts the label. A real M/G/c check is available only from the GUI, whose engine builds each stage's sampler from its configured `StageSpec` (`Engine.cs:298`).
+
+
+2026-12-21 Codex traced the existing preview and Start gate. Owner requested local edits only after the upstream overlap.
+
+2026-12-21 Codex implemented the compact rail, Input shortcut, split file workspace, Help reader, styled fields and live stage capacity gate. Added CompactRailWidensResults and CapacityFeedbackTracksEdits.
+
+2026-12-21 Codex verified CompactRailWidensResults, CapacityFeedbackTracksEdits and ConfigHelpIcon_OpensHelpAtTheMappedSection on Windows. Headless navigation used the compact toggle, manual Model step, then expanded navigation. Observed a wider results area, named overloaded stages and disabled Start in tests/OpdSimulator.App.Tests/bin/Debug/net8.0/compact-setup.png. Reviewed logs/screenshots/phase-3-shell.png, phase-7d-input-loaded.png and phase-6-guide.png.
+
+2026-12-21 Codex applied the code and tests from upstream db6bf33 to the local branch by owner request. No push or merge into main. D-269 and D-270 reserved for upstream, UI recorded under D-271.
+
+2026-12-21 22:24 Codex verified both Windows regressions and the inverse-transform test. Model and Run navigation checks passed. Trace grew from 6374 to 6539 at offset 5740 in a 634px viewport.
+
+2026-12-21 Codex verified D-273 on Windows. Render_ShortWindowOneSequence_SavePhase8T5ResultsSequencePng reached the last row in one scroll. Evidence in logs/screenshots/phase-8t5-results-one-sequence.png. Full build and all 1,180 tests passed before increasing the histogram height.
+
+2026-12-21 22:29 Codex completed FR-UI-WS on Windows. Final dotnet build passed with zero warnings. dotnet test --no-build --logger "console;verbosity=detailed" passed 193 Core, 139 Data, 45 CLI and 803 App tests.

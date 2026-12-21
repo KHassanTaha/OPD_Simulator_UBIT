@@ -37,6 +37,17 @@ public partial class CollapsibleSection : ContentControl
         set => SetValue(TitleProperty, value);
     }
 
+    /// <summary>Compact configuration summary shown beneath the title when collapsed.</summary>
+    public static readonly StyledProperty<string?> SummaryProperty =
+        AvaloniaProperty.Register<CollapsibleSection, string?>(nameof(Summary));
+
+    /// <summary>Compact configuration summary shown beneath the title.</summary>
+    public string? Summary
+    {
+        get => GetValue(SummaryProperty);
+        set => SetValue(SummaryProperty, value);
+    }
+
     /// <summary>Whether the content area is visible, two-way updateable.</summary>
     public static readonly StyledProperty<bool> IsExpandedProperty =
         AvaloniaProperty.Register<CollapsibleSection, bool>(

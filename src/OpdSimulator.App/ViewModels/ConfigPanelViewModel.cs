@@ -105,6 +105,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     {
         PresetStore = presetStore ?? new PresetStore();
         StageCount.Value = DefaultStages.ToString();
+        DailyCap.ValueChanged += (_, _) => RecomputeRho();
         ManualLambda.ValueChanged += (_, _) => RecomputeRho();
         ManualMuPerStage.ValueChanged += (_, _) =>
         {
@@ -219,6 +220,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     partial void OnSourceModeChanged(DataSourceMode value)
     {
+        OnPropertyChanged(nameof(ParametersSectionSummary));
         // Keep the string-backed dropdown seam in sync when the mode is set
         // programmatically (ResetToDefaults, tests) as well as from the UI.
         string label = value == DataSourceMode.EnterManually ? EnterManuallyLabel : FitFromDataLabel;
@@ -886,6 +888,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         {
             CustomMinutes.ClearError();
         }
+        RecomputeRho();
         RecomputeBlockingState();
     }
 
@@ -935,6 +938,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(ParametersSupplied));
+        OnPropertyChanged(nameof(ParametersSectionSummary));
         // Switching the channel ON is when the fit's numbers first become real
         // overrides; populate them now so the field never shows a blank that the
         // run silently replaces (Phase 9C, D-233).
@@ -992,6 +996,90 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <summary>Whether the "6 · Advanced" section is expanded.</summary>
     [ObservableProperty]
     private bool _isAdvancedSectionExpanded = true;
+
+    /// <summary>Compact configuration summary shown in the collapsed Model section header.</summary>
+    public string ModelSectionSummary =>
+        $"{(string.IsNullOrWhiteSpace(InterArrivalDistribution) ? "Exponential" : InterArrivalDistribution)} · α = {(string.IsNullOrWhiteSpace(SignificanceLevel.Value) ? "0.05" : SignificanceLevel.Value)}";
+
+    /// <summary>Compact configuration summary shown in the collapsed Parameters section header.</summary>
+    public string ParametersSectionSummary =>
+        ParametersSupplied
+            ? $"{(IsMeanWise ? "Mean-wise" : "Rate-wise")} · {TimeUnit}"
+            : "Off (using defaults)";
+
+    /// <summary>Compact configuration summary shown in the collapsed Stages section header.</summary>
+    public string StagesSectionSummary
+    {
+        get
+        {
+            if (StageRows.Count == 0) { return "No stages"; }
+            var counts = string.Join("/", System.Linq.Enumerable.Select(StageRows, s => s.Servers.Value));
+            return $"{StageRows.Count} stage{(StageRows.Count == 1 ? "" : "s")} ({counts} servers)";
+        }
+    }
+
+    /// <summary>Compact configuration summary shown in the collapsed Horizon section header.</summary>
+    public string HorizonSectionSummary =>
+        IsDiagnosticTrace
+            ? $"Diagnostic · {DurationSelection}"
+            : $"Clinic day · {(string.IsNullOrWhiteSpace(Days.Value) ? "1" : Days.Value)} day(s)";
+
+    /// <summary>Compact configuration summary shown in the collapsed Advanced section header.</summary>
+    public string AdvancedSectionSummary =>
+        AdvancedIsOptionalEnabled
+            ? $"Seed {(string.IsNullOrWhiteSpace(Seed.Value) ? "42" : Seed.Value)}"
+            : "Off (seed 42)";
+
+    // ─── Step-wise Simulation Setup wizard (pure UI navigation) ────────────
+
+    /// <summary>Active wizard step index: 0 = Data &amp; Source, 1 = Model &amp; Stages, 2 = Horizon &amp; Run.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStep1))]
+    [NotifyPropertyChangedFor(nameof(IsStep2))]
+    [NotifyPropertyChangedFor(nameof(IsStep3))]
+    [NotifyPropertyChangedFor(nameof(StepHeaderLabel))]
+    private int _currentSetupStep;
+
+    /// <summary>True when Step 1 (Data &amp; Source) is active.</summary>
+    public bool IsStep1 => CurrentSetupStep == 0;
+
+    /// <summary>True when Step 2 (Model &amp; Stages) is active.</summary>
+    public bool IsStep2 => CurrentSetupStep == 1;
+
+    /// <summary>True when Step 3 (Horizon &amp; Run) is active.</summary>
+    public bool IsStep3 => CurrentSetupStep == 2;
+
+    /// <summary>Short label describing the active wizard step.</summary>
+    public string StepHeaderLabel => CurrentSetupStep switch
+    {
+        0 => "Step 1 of 3 · Data & Source",
+        1 => "Step 2 of 3 · Model & Stages",
+        _ => "Step 3 of 3 · Horizon & Run",
+    };
+
+    /// <summary>Advances to the next wizard step (clamped to 2).</summary>
+    [RelayCommand]
+    private void NextStep()
+    {
+        if (CurrentSetupStep < 2) { CurrentSetupStep++; }
+    }
+
+    /// <summary>Returns to the previous wizard step (clamped to 0).</summary>
+    [RelayCommand]
+    private void PreviousStep()
+    {
+        if (CurrentSetupStep > 0) { CurrentSetupStep--; }
+    }
+
+    /// <summary>Jumps directly to the requested wizard step index ("0", "1", or "2").</summary>
+    [RelayCommand]
+    private void GoToStep(string stepIndex)
+    {
+        if (int.TryParse(stepIndex, out var index) && index is >= 0 and <= 2)
+        {
+            CurrentSetupStep = index;
+        }
+    }
 
     /// <summary>Collapses every configuration section to its header (Phase 8D.3).</summary>
     [RelayCommand]
@@ -1068,7 +1156,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     /// <summary>One-line status of the active configuration path, shown in the Simulation tab's data strip.</summary>
     [ObservableProperty]
-    private string configSourceStatus = "No data — enter manually or upload in the Input tab.";
+    private string configSourceStatus = "No data: enter manually or upload in the Input tab.";
 
     /// <summary>The strip's full display text.</summary>
     public string ConfigSourceText => $"Data source: {ConfigSourceStatus}";
@@ -1235,13 +1323,26 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// The banner text: empty on a fresh launch, the real reason once the user
     /// has interacted. Bound to <c>ErrorBanner.Message</c>.
     /// </summary>
-    public string StartBlockedBannerMessage => HasInteracted ? StartBlockedMessage : "";
+    public string StartBlockedBannerMessage => HasInteracted || _capacityWarning.Length > 0 ? StartBlockedMessage : "";
 
     partial void OnHasInteractedChanged(bool value) =>
         OnPropertyChanged(nameof(StartBlockedBannerMessage));
 
     partial void OnStartBlockedMessageChanged(string value) =>
         OnPropertyChanged(nameof(StartBlockedBannerMessage));
+
+    private string _capacityWarning = "";
+
+    private void UpdateCapacityWarning(string stages)
+    {
+        if (_capacityWarning == stages)
+        {
+            return;
+        }
+
+        _capacityWarning = stages;
+        RecomputeBlockingState();
+    }
 
     private bool CanStartCalculation() => StartIsEnabled;
 
@@ -1591,7 +1692,7 @@ public partial class ConfigPanelViewModel : ObservableObject
             row.DataCoverageWarning = Binding.StageNames.Any(n =>
                 string.Equals(n, row.StageName, StringComparison.OrdinalIgnoreCase))
                 ? null
-                : $"⚠ No data for this stage — {row.StageName}. The run has no fitted μ for it.";
+                : $"⚠ No data for this stage: {row.StageName}. The run has no fitted μ for it.";
         }
 
         if (detected < configured)
@@ -1934,6 +2035,12 @@ public partial class ConfigPanelViewModel : ObservableObject
             // reclaims together — the same shape as the ValueChanged subscriptions above.
             row.PropertyChanged += (_, args) =>
             {
+                if (args.PropertyName is nameof(StageRow.StageName) or nameof(StageRow.ServiceFamily)
+                    or nameof(StageRow.ServiceStdDev) or nameof(StageRow.ServiceShape) or nameof(StageRow.ServiceSpread))
+                {
+                    RecomputeRho();
+                }
+
                 if (args.PropertyName == nameof(StageRow.StageName) && !_isAdoptingStages)
                 {
                     // A rename is an explicit statement that this list is the
@@ -1987,13 +2094,22 @@ public partial class ConfigPanelViewModel : ObservableObject
         if (!TryBuildPreviewTopology(out var topology))
         {
             RhoSummary = "—";
+            UpdateCapacityWarning("");
             foreach (var row in StageRows)
             {
+                row.PreviewLoad = null;
                 row.InflowLabel = "Inflow λᵢ = —   ρᵢ = —";
             }
 
             return;
         }
+
+        // Compare unrounded loads, including routing and any active session cap.
+        var overloaded = StageRows
+            .Select((row, i) => (row.StageName, Load: topology!.RhoFor(i)))
+            .Where(stage => stage.Load >= 1)
+            .Select(stage => $"{stage.StageName} (ρ = {stage.Load:0.###})");
+        UpdateCapacityWarning(string.Join(", ", overloaded));
 
         RhoSummary = string.Join(
             "   ",
@@ -2004,6 +2120,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         string rateLabel = FittingTimeUnits.RateLabel(TimeUnits.ToFitting(TimeUnit));
         for (int i = 0; i < StageRows.Count; i++)
         {
+            StageRows[i].PreviewLoad = topology!.RhoFor(i);
             StageRows[i].InflowLabel =
                 $"Inflow λᵢ = {DescribeFittedRate(topology!.EffectiveArrivalRate(i))} ({rateLabel})   ρᵢ = {topology.RhoFor(i):0.00}";
         }
@@ -2917,6 +3034,11 @@ public partial class ConfigPanelViewModel : ObservableObject
         if (IsAutoFitting)
         {
             missing.Add("fitting the uploaded data (this finishes on its own)");
+        }
+
+        if (missing.Count == 0 && sectionsWithErrors.Count == 0 && _capacityWarning.Length > 0)
+        {
+            missing.Add($"{_capacityWarning}. Keep ρ below 1 by reducing arrivals or increasing service capacity");
         }
 
         bool blocked = missing.Count > 0 || sectionsWithErrors.Count > 0;

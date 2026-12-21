@@ -17,6 +17,52 @@ namespace OpdSimulator.App.Tests;
 /// </summary>
 public class Phase3ShellTests
 {
+    /// <summary>Compact navigation must release horizontal space without changing tabs.</summary>
+    [AvaloniaFact]
+    public void CompactRailWidensResults()
+    {
+        var window = new MainWindow();
+        window.Show();
+        try
+        {
+            var results = window.GetVisualDescendants().OfType<ResultsPanel>().Single();
+            double before = results.Bounds.Width;
+            var toggle = window.FindControl<Avalonia.Controls.Primitives.ToggleButton>("CompactRail")!;
+            toggle.IsChecked = true;
+            window.UpdateLayout();
+            Assert.True(results.Bounds.Width > before + 70);
+            Assert.Equal(0, Shell(window).SelectedIndex);
+            var vm = (OpdSimulator.App.ViewModels.MainViewModel)window.DataContext!;
+            vm.Config.SourceMode = OpdSimulator.App.Models.DataSourceMode.EnterManually;
+            vm.Config.NextStepCommand.Execute(null);
+            vm.Config.IsStagesSectionExpanded = true;
+            vm.Config.ManualLambda.Value = "2";
+            vm.Config.IsDiagnosticTrace = true;
+            vm.Config.PExit.Value = "0.4";
+            foreach (var row in vm.Config.StageRows)
+            {
+                row.Servers.Value = "1";
+                row.MuValue = "1";
+            }
+            window.UpdateLayout();
+            Assert.True(vm.Config.IsStep2);
+            Assert.False(vm.Config.StartIsEnabled);
+            Assert.Contains("ρ", vm.Config.StartBlockedBannerMessage);
+            using var frame = HeadlessScreenshot.Capture(window);
+            var path = System.IO.Path.Combine(System.AppContext.BaseDirectory, "compact-setup.png");
+            frame.Save(path);
+            using var saved = new Avalonia.Media.Imaging.Bitmap(path);
+            Assert.Equal(frame.PixelSize, saved.PixelSize);
+            toggle.IsChecked = false;
+            window.UpdateLayout();
+            Assert.Equal(before, results.Bounds.Width);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static TabControl Shell(MainWindow window)
         => window.GetVisualDescendants().OfType<TabControl>().Single();
 
@@ -97,17 +143,17 @@ public class Phase3ShellTests
         var firstHeader = (TabItem)tabs.Items[0]!;
         firstHeader.Focus();
 
-        window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
+        window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
         Assert.Equal(1, tabs.SelectedIndex);
 
-        window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
+        window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
         Assert.Equal(2, tabs.SelectedIndex);
         Assert.Equal("Theory", (tabs.SelectedItem as TabItem)?.Header as string);
 
-        window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
+        window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
         Assert.Equal(3, tabs.SelectedIndex);
 
-        window.KeyPressQwerty(PhysicalKey.ArrowLeft, RawInputModifiers.None);
+        window.KeyPressQwerty(PhysicalKey.ArrowUp, RawInputModifiers.None);
         Assert.Equal(2, tabs.SelectedIndex);
 
         window.Close();

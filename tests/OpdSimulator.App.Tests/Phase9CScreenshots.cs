@@ -24,6 +24,7 @@ public class Phase9CScreenshots
     {
         // No size override: MainWindow.axaml declares the production size (D-166).
         var window = new MainWindow();
+        ((OpdSimulator.App.ViewModels.MainViewModel)window.DataContext!).Config.GoToStepCommand.Execute("1");
         window.Show();
         try
         {

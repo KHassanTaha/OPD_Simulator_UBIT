@@ -6,47 +6,39 @@
 
     <TemplatedControl.Resources>
 
-        <!-- HeaderToggleSwitch (4c.2): the Fluent ToggleSwitch only exposes
-             KnobTransitions/OnContent/OffContent, not knob colours, so its
-             default dark knob is lost against the brand-green header. This
-             local theme draws an explicit white/light track + knob that reads
-             on the blue bar: dark-on-white when OFF, white-on-dark when ON.
-             ToggleSwitch requires PART_MovingKnobs to be a Panel (its knob
-             animation target), so the knob is a Panel wrapping a Border.
-             State styles (checked/focus colours and knob slide) are inline
-             children of the theme with x:SetterTargetType so the compiled
-             setters know each part's CLR type (Fluent uses VisualStateManager
-             for the same job; inline Styles on parts need this directive in
-             compiled XAML). -->
+        <!-- Clean modern toggle switch for optional sections on a light header -->
         <ControlTheme x:Key="HeaderToggleSwitch"
                       TargetType="ToggleSwitch">
             <Setter Property="Focusable" Value="True"/>
+            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <ControlTemplate>
                     <Border x:Name="PART_Track"
-                            Background="{DynamicResource BrushBackgroundPanel}"
-                            BorderBrush="{DynamicResource BrushTextOnBrand}"
+                            Background="{DynamicResource BrushBackgroundAlt}"
+                            BorderBrush="{DynamicResource BrushBorderDefault}"
                             BorderThickness="1"
-                            CornerRadius="11"
-                            Width="40"
-                            Height="22"
+                            CornerRadius="10"
+                            Width="36"
+                            Height="20"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center">
                         <Panel x:Name="PART_MovingKnobs"
                                Margin="2"
                                HorizontalAlignment="Left">
                             <Border x:Name="PART_KnobVisual"
-                                    Width="16"
-                                    Height="16"
+                                    Width="14"
+                                    Height="14"
                                     VerticalAlignment="Center"
-                                    CornerRadius="8"
-                                    Background="{DynamicResource BrushBrandGreenDark}"/>
+                                    CornerRadius="7"
+                                    Background="{DynamicResource BrushBackgroundPanel}"
+                                    BoxShadow="{DynamicResource ShadowSoft}"/>
                         </Panel>
                     </Border>
                 </ControlTemplate>
             </Setter>
             <Style Selector="^:checked /template/ #PART_Track" x:SetterTargetType="Border">
-                <Setter Property="Background" Value="{DynamicResource BrushBrandGreenDark}"/>
+                <Setter Property="Background" Value="{DynamicResource BrushBrandGreen}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource BrushBrandGreen}"/>
             </Style>
             <Style Selector="^:checked /template/ #PART_MovingKnobs" x:SetterTargetType="Panel">
                 <Setter Property="HorizontalAlignment" Value="Right"/>
@@ -55,35 +47,31 @@
                 <Setter Property="Background" Value="{DynamicResource BrushTextOnBrand}"/>
             </Style>
             <Style Selector="^:focus-visible /template/ #PART_Track" x:SetterTargetType="Border">
+                <Setter Property="BorderBrush" Value="{DynamicResource BrushFocusRing}"/>
                 <Setter Property="BorderThickness" Value="2"/>
             </Style>
         </ControlTheme>
 
     </TemplatedControl.Resources>
 
-    <!-- CollapsibleSection — AGENTS §16.2: config sections collapse behind a
-         chevron header. The chevron rotates on toggle (MotionDurationFast);
-         reduced-motion collapses to zero via MotionDurationReduced. The header
-         is a single brand-green bar spanning the full card width (4c.3 — no
-         second background behind it); optional sections expose a white/light
-         enable switch at the right of the bar (4c.2) and the HelpText InfoIcon
-         sits at the far right (4b.3). -->
+    <!-- Compact, subtle professional accordion section with title, summary, toggle, and chevron -->
     <TemplatedControl.Template>
         <ControlTemplate>
             <Border Background="{DynamicResource BrushBackgroundPanel}"
                     BorderBrush="{DynamicResource BrushBorderDefault}"
                     BorderThickness="1"
-                    CornerRadius="{DynamicResource CornerRadiusM}">
+                    CornerRadius="{DynamicResource CornerRadiusM}"
+                    ClipToBounds="True">
 
                 <StackPanel Spacing="0">
 
-                    <Border Background="{DynamicResource BrushBrandGreen}"
-                            CornerRadius="8,8,0,0"
-                            Padding="{DynamicResource ThicknessSectionHeader}">
-                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                    <Border x:Name="PART_HeaderBar"
+                            Background="{DynamicResource BrushSurfaceSubtle}"
+                            BorderBrush="{DynamicResource BrushBorderSubtle}"
+                            BorderThickness="0"
+                            Padding="11,8">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
 
-                            <!-- Collapse zone: chevron + title cover the bar up
-                                 to the toggle/icon, so a click toggles. -->
                             <ToggleButton x:Name="PART_HeaderToggle"
                                           Grid.Column="0"
                                           Grid.ColumnSpan="2"
@@ -93,21 +81,22 @@
                                           Background="Transparent"
                                           BorderThickness="0"
                                           Focusable="True"
+                                          Cursor="Hand"
                                           Padding="0">
-                                <StackPanel Orientation="Horizontal"
-                                            VerticalAlignment="Center">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9" VerticalAlignment="Center">
                                     <Path x:Name="PART_Chevron"
+                                          Grid.Column="0"
                                           Data="M 6 9 L 12 15 L 18 9"
-                                          Stroke="{DynamicResource BrushTextOnBrand}"
-                                          StrokeThickness="2"
+                                          Stroke="{DynamicResource BrushTextSecondary}"
+                                          StrokeThickness="1.8"
                                           StrokeLineCap="Round"
                                           StrokeJoin="Round"
                                           VerticalAlignment="Center"
-                                          Margin="0,0,10,0"
-                                          MinWidth="18"
-                                          MinHeight="18">
+                                          Width="14"
+                                          Height="14"
+                                          Stretch="Uniform">
                                         <Path.RenderTransform>
-                                            <RotateTransform Angle="90">
+                                            <RotateTransform Angle="0">
                                                 <RotateTransform.Transitions>
                                                     <Transitions>
                                                         <DoubleTransition Property="Angle"
@@ -117,16 +106,21 @@
                                             </RotateTransform>
                                         </Path.RenderTransform>
                                     </Path>
-                                    <TextBlock Text="{TemplateBinding Title}"
-                                               FontSize="{DynamicResource FontSizeBody}"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource BrushTextOnBrand}"
-                                               VerticalAlignment="Center"/>
-                                </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{TemplateBinding Title}"
+                                                   FontSize="{DynamicResource FontSizeLabel}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource BrushTextPrimary}"
+                                                   TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{TemplateBinding Summary}"
+                                                   FontSize="{DynamicResource FontSizeMicro}"
+                                                   Foreground="{DynamicResource BrushTextMuted}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   IsVisible="{TemplateBinding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                                    </StackPanel>
+                                </Grid>
                             </ToggleButton>
 
-                            <!-- Optional-section enable switch: visible only when
-                                 IsOptional is true; two-way bound to IsEnabledToggle. -->
                             <Grid Grid.Column="2"
                                   IsVisible="{TemplateBinding IsOptional}"
                                   VerticalAlignment="Center">
@@ -145,13 +139,32 @@
                         </Grid>
                     </Border>
 
+                    <Border x:Name="PART_Divider"
+                            Height="1"
+                            Background="{DynamicResource BrushBorderSubtle}"
+                            IsVisible="{TemplateBinding IsExpanded}"/>
+
                     <ContentPresenter x:Name="PART_Body"
                                       Content="{TemplateBinding Content}"
-                                      Margin="{DynamicResource ThicknessSpaceM}"
+                                      Margin="12,12,12,14"
                                       IsVisible="{TemplateBinding IsExpanded}"/>
 
                 </StackPanel>
             </Border>
         </ControlTemplate>
     </TemplatedControl.Template>
+    <TemplatedControl.Styles>
+        <Style Selector="controls|CollapsibleSection /template/ ToggleButton#PART_HeaderToggle:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource BrushSurfaceBrandTint}"/>
+        </Style>
+        <Style Selector="controls|CollapsibleSection:pointerover /template/ Border#PART_HeaderBar">
+            <Setter Property="Background" Value="{DynamicResource BrushSurfaceBrandTint}"/>
+        </Style>
+        <Style Selector="controls|CollapsibleSection[IsExpanded=True] /template/ Border#PART_HeaderBar">
+            <Setter Property="Background" Value="{DynamicResource BrushBackgroundPanel}"/>
+        </Style>
+        <Style Selector="controls|CollapsibleSection[IsExpanded=True] /template/ Path#PART_Chevron">
+            <Setter Property="Stroke" Value="{DynamicResource BrushBrandGreen}"/>
+        </Style>
+    </TemplatedControl.Styles>
 </TemplatedControl>

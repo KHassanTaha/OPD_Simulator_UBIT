@@ -3940,3 +3940,42 @@ plus the 8 px spacing, and each value cell hugs its text.
 - **Impact (+):** `main` builds and tests as one complete application with every delivered phase, manual, guide, preset system, Theory tab and reference document; fresh clones and GitHub ZIP downloads are usable; the history keeps both sides of every merge. **Impact (−):** the old `docs/deep-dive-ch1-6`, `feat/calculations-flow-doc`, `feat/milestone-6-charts-and-token` and `archive/m6-charts-wip-2026-12-17` branches are not ancestors of `main` (their content is imported or preserved on archive branches); the owner still owes the unreviewed-frame (B-012), keyboard (B-007), Windows (B-006) and domain clarification checks.
 - **Alternatives considered:** open one PR per branch and wait for review (rejected by the owner's direct instruction to merge to `main` now); merge `feat/queue-chart-operating-time` separately (rejected — `feat/wait-histogram-bins` already contains its two 8Y commits, so merging both would duplicate history); force-merge the old deep-dive/calculations/M6 branches (rejected — huge doc conflicts and incompatible pre-rebuild chart code, while the current docs already contain the deep-dive and calculations text); rewrite the Phase 6 guide tests to a three-tab shell (rejected — 9Q's four-tab shell is the delivered UI).
 
+
+
+## D-271 Clinic workspace (2026-12-21)
+Keep tab order and compact the rail to icons for more room. Reuse the existing topology instead of duplicating routing formulas. Compact mode needs tooltips, but keeps keyboard navigation. Preserve local edits and defer upstream integration per owner.
+
+Use a bounded load bar beside the numerical stage reading. It makes capacity visible during entry, but saturates at 100%, so retain the exact warning and text instead of relying on colour alone.
+
+2026-12-21 D-271 follow-up. Restore expanded setup groups within each wizard step so required values are immediately available. This adds scrolling compared with collapsed groups. Retain collapse controls and preset preferences.
+
+2026-12-21 D-271 test setup. Navigate to Model or Run before checking its controls. Leaving tests on Data misses unmounted controls, while mounting all pages at once would change production layout. Keep behavioural assertions intact.
+
+## D-269 — Preset lookup resolves the on-disk filename casing (2026-12-20)
+
+- **Date:** 2026-12-20
+- **Status:** Implemented; Windows issue #1 preset failure addressed.
+- **Decision:** `PresetStore.FindExistingFile` enumerates `*.json` in the store directory and returns the actual directory entry path, preferring an exact ordinal stem match and falling back to a case-insensitive match. It no longer probes `File.Exists(PathFor(name))` first.
+- **Rationale:** On Windows's case-insensitive file system, `File.Exists(PathFor("casey"))` succeeds against an on-disk `Casey.json` and returns the caller's path `casey.json`. `Save` then reads the canonical name from that path and rewrites the stored preset name to `casey`, failing `PresetStoreTests.Save_CaseVariantOverwritesTheExistingFile_WithoutDuplicatingIt` (issue #1). The directory listing reports the real on-disk entry name on both Linux and Windows, and an exact-match preference keeps Linux behavior when two case-variant files already exist.
+- **Implementation details:** `src/OpdSimulator.App/Services/PresetStore.cs` (`FindExistingFile` only; returns null when the directory is absent); existing `PresetStoreTests` (21) and `PresetLifecycleTests` (11) pass. No new test was needed because the case-variant save/rename/duplicate cases already exist and exercise this path on Windows.
+- **Impact (+):** saving a case variant preserves the existing filename/name casing and never duplicates a preset on Windows, matching Linux. **Impact (−):** each lookup enumerates the preset directory rather than a single path probe; the directory holds a handful of JSON files, so the cost is negligible.
+- **Alternatives considered:** keep `File.Exists` first and fall back to the scan (rejected — the probe is exactly what loses the casing on Windows); compare exact case only (rejected — case-insensitive canonical names are required on Linux to avoid two presets differing only in case); use `DirectoryInfo.GetFiles` with a filter predicate (equivalent, no gain over the explicit exact-first ordering).
+
+## D-270 — Golden service/inter-arrival byte hashes are asserted on Linux; the raw RNG stream is pinned everywhere (2026-12-20)
+
+- **Date:** 2026-12-20
+- **Status:** Implemented; Windows issue #1 hash failure addressed.
+- **Decision:** `StageFamilyDispatchTests.Engine_ExponentialStage_StillByteIdenticalToLegacy` wraps the seeded source in a `RecordingRandomSource`, asserts the FNV-1a64 digest of every raw uniform draw (`FF26D08523584653`) on every platform, and asserts the four captured raw sample-byte digests only under `OperatingSystem.IsLinux()`. Add `DistributionSamplerTests.Exponential_MatchesInverseCdfTransform_ForBothSamplers` to assert both exponential samplers return `-Math.Log(u) / rate` for the running platform's `Math.Log`.
+- **Rationale:** Exponential samples go through `Math.Log(u)`. Linux forwards to glibc and Windows to UCRT, whose correctly-rounded implementation can differ in the last bit; the FNV-1a64 byte digest of ~30,000 samples therefore differs on Windows even though the aggregate metrics match exactly. The uniform draw stream comes from `System.Random` and is platform-independent, so hashing it still locks the pre-8I draw count and order. The new sampler test pins the inverse-CDF transform itself using the platform's `Math.Log`, so the transform cannot drift on either OS.
+- **Implementation details:** `tests/OpdSimulator.Core.Tests/StageFamilyDispatchTests.cs` (`RecordingRandomSource` nested `IRandomSource`, raw-draw digest, Linux guard with comment); `tests/OpdSimulator.Core.Tests/DistributionSamplerTests.cs` (`Exponential_MatchesInverseCdfTransform_ForBothSamplers`, reusing `ScriptedRandomSource`); comments in the test's class remarks updated. Existing exact aggregate/result assertions and explicit-vs-default equality remain unguarded on all platforms.
+- **Impact (+):** the full suite can pass on Windows while the engine's draw order, sample count and transform stay locked there; Linux keeps the full raw-byte golden assertions. **Impact (−):** Windows does not compare the four captured sample-byte digests, because matching them would require replacing `Math.Log` with a custom cross-platform implementation.
+- **Alternatives considered:** replace `Math.Log` in production samplers with a deterministic managed log (rejected — shifts simulated values, every recorded golden hash/trace and many baselines far beyond the issue); delete the sample hashes or loosen them to tolerances (rejected — loses the byte-level regression guard); record a second Windows-specific golden hash (rejected — no Windows host here to capture it, and it would pin UCRT version drift rather than the transform).
+
+
+## D-272 Local Windows backport (2026-12-21)
+Apply the three code and test changes from db6bf33 as a patch. This retains local UI work without merging the unrelated preset feature. The branch still needs reconciliation before publishing.
+
+## D-273 Trace end position (2026-12-21)
+Keep the scroll offset at the bottom when measured rows increase the estimated extent there. Observed extent 6374 to 6539 at offset 5740 in a 634px viewport. This preserves wrapped descriptions and virtualization instead of forcing equal row heights. Restrict the adjustment to an existing bottom position so reading earlier events is uninterrupted.
+
+2026-12-21 D-271 Input analysis. The half-width histogram had overlapping intervals. Rotate them 45 degrees and add 90 px to preserve plot height, accepting more vertical scrolling instead of truncating bin boundaries.

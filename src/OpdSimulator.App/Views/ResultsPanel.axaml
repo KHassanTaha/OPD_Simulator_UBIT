@@ -75,6 +75,7 @@
                 <ToggleButton Grid.Column="1"
                               x:Name="CustomiseToggle"
                               Content="Customise results"
+                              Classes="PillToggle"
                               Margin="0,0,0,4"
                               VerticalAlignment="Top"
                               Click="OnCustomiseToggled"
@@ -144,43 +145,34 @@
 
             <!-- Metrics widget (FR-STAT-6/7). -->
             <Border IsVisible="{Binding ShowMetrics}"
-                    Background="{DynamicResource BrushBackgroundPanel}"
-                    BorderBrush="{DynamicResource BrushBorderDefault}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource CornerRadiusM}"
-                    Padding="{DynamicResource ThicknessSpaceM}">
+                    Classes="PanelCard">
                 <StackPanel Spacing="{DynamicResource SpaceM}">
                     <TextBlock Text="System totals"
+                               FontSize="{DynamicResource FontSizeSection}"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource BrushTextPrimary}"/>
                     <ItemsControl ItemsSource="{Binding SystemMetrics}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:MetricRow">
-                                <Grid ColumnDefinitions="170,Auto" ColumnSpacing="8" Margin="0,2">
-                                    <TextBlock Text="{Binding Label}"
-                                               FontSize="{DynamicResource FontSizeCaption}"
-                                               Foreground="{DynamicResource BrushTextSecondary}"
-                                               TextAlignment="Left"/>
-                                    <!-- A label:value list, not a listing table: no
-                                         header row and no shared column set, so the
-                                         serial-number rule does not apply (FR-UI-36).
-                                         D-187 right-aligns numeric columns so their
-                                         decimals line up, but that only works when
-                                         the column is shared. Here each row is its
-                                         own Grid, so an Auto column is sized by its
-                                         own value and the two never align anyway —
-                                         while a * column plus Right pushed every
-                                         value to the panel's far edge, metres from
-                                         its label. Left-aligned in an Auto column
-                                         the value sits beside its label, which is
-                                         what a label:value list is for. The four
-                                         real listing tables keep right-alignment. -->
-                                    <TextBlock Grid.Column="1"
-                                               Text="{Binding Value}"
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource BrushTextPrimary}"
-                                               TextAlignment="Left"/>
-                                </Grid>
+                                <Border Classes="KpiCard" MinWidth="168" Margin="0,0,10,10">
+                                    <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="12">
+                                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center"
+                                                   FontSize="{DynamicResource FontSizeMicro}"
+                                                   FontWeight="Medium"
+                                                   Foreground="{DynamicResource BrushTextMuted}"
+                                                   TextAlignment="Left"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Value}" HorizontalAlignment="Left"
+                                                   FontSize="{DynamicResource FontSizeKpi}"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource BrushTextPrimary}"
+                                                   TextAlignment="Left"/>
+                                    </Grid>
+                                </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

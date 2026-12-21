@@ -121,6 +121,7 @@ public class Phase9PUnitAxisTests
         // the second one would leave the disagreement reachable from a preset; the
         // assertion therefore looks for its absence, not for a visibility flag.
         var window = new MainWindow();
+        ((OpdSimulator.App.ViewModels.MainViewModel)window.DataContext!).Config.GoToStepCommand.Execute("1");
         window.Show();
         try
         {
@@ -189,6 +190,7 @@ public class Phase9PUnitAxisTests
         var window = new MainWindow();
         window.Width = 1200;
         window.Height = 900;
+        ((OpdSimulator.App.ViewModels.MainViewModel)window.DataContext!).Config.GoToStepCommand.Execute("1");
         window.Show();
         try
         {

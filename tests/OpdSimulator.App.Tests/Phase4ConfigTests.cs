@@ -124,6 +124,7 @@ public class Phase4ConfigTests
     public void StageName_And_Servers_BindCorrectly()
     {
         var vm = NewVm();
+        vm.NextStepCommand.Execute(null); // Model and stage fields live on step 2.
         var panel = new ConfigPanel { DataContext = vm };
         var window = Host(panel);
 

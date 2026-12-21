@@ -112,6 +112,7 @@ public class Phase7CTests
     {
         var vm = NewVm();
         vm.SourceMode = DataSourceMode.EnterManually;
+        vm.NextStepCommand.Execute(null); // Model and stage fields live on step 2.
         var panel = new ConfigPanel { DataContext = vm };
         var window = Host(panel);
 
@@ -136,6 +137,7 @@ public class Phase7CTests
     public void ManualMode_HidesCommaListMuField()
     {
         var vm = ManualVm();
+        vm.NextStepCommand.Execute(null); // Model and stage fields live on step 2.
         var panel = new ConfigPanel { DataContext = vm };
         var window = Host(panel);
 
@@ -155,6 +157,7 @@ public class Phase7CTests
     public void FitMode_ShowsCommaListMuField()
     {
         var vm = NewVm();
+        vm.NextStepCommand.Execute(null); // Model and stage fields live on step 2.
         var panel = new ConfigPanel { DataContext = vm };
         var window = Host(panel);
 

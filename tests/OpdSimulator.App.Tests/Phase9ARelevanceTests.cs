@@ -92,6 +92,7 @@ public class Phase9ARelevanceTests
     public void StageCountDropsToOne_HidesPBypass()
     {
         var vm = NewVm();
+        vm.NextStepCommand.Execute(null); // Model and stage fields live on step 2.
         var window = Host(new ConfigPanel { DataContext = vm });
 
         try
@@ -122,6 +123,7 @@ public class Phase9ARelevanceTests
         // stage to land on, so one stage hides it and two restores it.
         var vm = NewVm();
         vm.StageCount.Value = "1";
+        vm.NextStepCommand.Execute(null); // Model and stage fields live on step 2.
         var window = Host(new ConfigPanel { DataContext = vm });
 
         try
@@ -239,6 +241,7 @@ public class Phase9ARelevanceTests
         // it, and keep reading it after a unit/mode change (a binding, not a
         // one-time copy).
         var vm = new ConfigPanelViewModel { TimeUnit = TimeUnit.Hours };
+        vm.NextStepCommand.Execute(null); // Model and stage fields live on step 2.
         var window = Host(new ConfigPanel { DataContext = vm });
 
         try
@@ -266,6 +269,7 @@ public class Phase9ARelevanceTests
         // must be gone from the tree, not merely hidden — a hidden control would
         // still be found here and the lie would survive for the screen reader.
         var vm = NewVm();
+        vm.NextStepCommand.Execute(null); // Model and stage fields live on step 2.
         var window = Host(new ConfigPanel { DataContext = vm });
 
         try

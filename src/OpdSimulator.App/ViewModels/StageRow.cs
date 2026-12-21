@@ -23,6 +23,19 @@ using Serilog;
 /// </summary>
 public partial class StageRow : ObservableObject
 {
+    /// <summary>Traffic intensity for the live capacity bar, or null for incomplete inputs.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AtCapacity))]
+    [NotifyPropertyChangedFor(nameof(HasLoad))]
+    private double? _previewLoad;
+
+    /// <summary>Whether the current topology has a usable load estimate.</summary>
+    public bool HasLoad => PreviewLoad.HasValue;
+
+    /// <summary>Whether this stage would prevent a run.</summary>
+    public bool AtCapacity => PreviewLoad >= 1;
+
+
     /// <summary>
     /// Guards the two-way <see cref="SelectedModel"/> ⇄ <see cref="Servers"/>
     /// sync against re-entrancy. Writing one side raises the other side's

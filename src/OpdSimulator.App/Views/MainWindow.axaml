@@ -17,94 +17,196 @@
         <viewModels:MainViewModel/>
     </Window.DataContext>
 
-    <!-- MainWindow shell (Phase 3). Layout contract (AGENTS §16.7 — tab order
-         sketched before authoring):
-           Tab order on launch:  TabControl header (Simulation) first → tab
-           headers left→right → the active tab's content (config fields first,
-           results second) → window chrome.   Only the TabControl has focusable
-           content in the shell; placeholder cards are non-interactive.
-         Structure: header bar + TabControl [Simulation | Input | Theory | Help].
-         Simulation carries the 380px-config / fill-results split (GridSplitter,
-         mirrors M5 "400,6,*" design). Phase 7D merged the old Data section and
-         Input Analysis tab into the single "Input" tab. Phase 8X removed the
-         placeholder Token Generator tab; FR-TOKEN remains planned work. -->
+    <Window.Styles>
+        <Style Selector="TabControl.compact > TabItem">
+            <Setter Property="MinWidth" Value="42"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Margin" Value="6,4"/>
+        </Style>
+        <Style Selector="TabControl.compact TextBlock.navLabel">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="TabControl.AppTabs > TabItem /template/ PathIcon">
+            <Setter Property="Foreground" Value="{DynamicResource BrushTextSecondary}"/>
+        </Style>
+        <Style Selector="TabControl.AppTabs > TabItem:selected /template/ PathIcon">
+            <Setter Property="Foreground" Value="{DynamicResource BrushTextOnBrand}"/>
+        </Style>
+    </Window.Styles>
     <Grid RowDefinitions="Auto,*">
 
+        <!-- Soft clinical top header bar -->
         <Border Grid.Row="0"
-                Background="{DynamicResource BrushBackgroundWindow}"
-                BorderBrush="{DynamicResource BrushBorderDefault}"
+                Background="{DynamicResource BrushHeaderGradient}"
+                BorderBrush="{DynamicResource BrushBorderSubtle}"
                 BorderThickness="0,0,0,1"
-                Padding="{DynamicResource ThicknessWindowPadding}">
-            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceM}">
-                <TextBlock Text="&#x1F3E5;"
-                           FontSize="28"
-                           VerticalAlignment="Center"/>
-                <StackPanel VerticalAlignment="Center">
+                Padding="20,12">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="14">
+
+                <ToggleButton x:Name="CompactRail" Classes="PillToggle" TabIndex="5"
+                              AutomationProperties.Name="Compact navigation" ToolTip.Tip="Collapse or expand navigation">
+                    <PathIcon Width="18" Height="16" Data="M0,0H20V2H0Z M0,7H20V9H0Z M0,14H20V16H0Z"/>
+                </ToggleButton>
+                <Border Grid.Column="1"
+                        Width="40"
+                        Height="40"
+                        CornerRadius="11"
+                        Background="{DynamicResource BrushBrandGreen}"
+                        BoxShadow="{DynamicResource ShadowSoft}"
+                        VerticalAlignment="Center">
+                    <Path Data="M 11 4 H 15 V 11 H 22 V 15 H 15 V 22 H 11 V 15 H 4 V 11 H 11 Z"
+                          Fill="{DynamicResource BrushTextOnBrand}"
+                          Width="19"
+                          Height="19"
+                          Stretch="Uniform"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Center"/>
+                </Border>
+
+                <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
                     <TextBlock Text="OPD Clinic Queue Simulator"
                                FontSize="{DynamicResource FontSizeTitle}"
                                FontWeight="Bold"
                                Foreground="{DynamicResource BrushTextPrimary}"/>
-                    <TextBlock Text="Simulation &amp; Modelling — Weekday Clinic"
-                               Classes="Caption"/>
+                    <TextBlock Text="Discrete-Event Simulation for Queuing Analysis"
+                               FontSize="{DynamicResource FontSizeCaption}"
+                               Foreground="{DynamicResource BrushTextMuted}"/>
                 </StackPanel>
-            </StackPanel>
+
+                <Button Grid.Column="3" Content="Input" Classes="SecondaryButton" Click="OpenInput"
+                        ToolTip.Tip="Preview a file and review distribution fits"/>
+                <Border Grid.Column="4"
+                        Background="{DynamicResource BrushSurfaceSubtle}"
+                        BorderBrush="{DynamicResource BrushBorderDefault}"
+                        BorderThickness="1"
+                        CornerRadius="999"
+                        Padding="12,6"
+                        VerticalAlignment="Center"
+                        ToolTip.Tip="Default clinic operating hours: Monday to Thursday and Saturday, 08:15 to 11:00 AM (165 min/session)">
+                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                        <Ellipse Width="7" Height="7" Fill="{DynamicResource BrushBrandGreen}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Mon-Thu &amp; Sat (08:15-11:00)"
+                                   FontSize="{DynamicResource FontSizeMicro}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource BrushTextSecondary}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
+            </Grid>
         </Border>
 
-        <TabControl Grid.Row="1"
-                    x:Name="MainTabs"
-                    Background="{DynamicResource BrushBackgroundWindow}"
-                    TabIndex="0">
+        <!-- Left vertical pill navigation rail backed by TabControl -->
+        <Grid Grid.Row="1">
+            <TabControl x:Name="MainTabs"
+                        Classes="AppTabs" Classes.compact="{Binding #CompactRail.IsChecked}"
+                        TabStripPlacement="Left"
+                        Background="{DynamicResource BrushBackgroundPanel}"
+                        Padding="0"
+                        TabIndex="0">
 
-            <!-- Simulation: 380px config column / fill results column
-                 (results column has a 540 px MinWidth so tables stay readable — 5c.1). -->
-            <TabItem Header="Simulation" TabIndex="0">
-                <Grid ColumnDefinitions="380,6,*">
-                    <Border Grid.Column="0"
-                            Background="{DynamicResource BrushBackgroundPanel}"
-                            BorderBrush="{DynamicResource BrushBorderDefault}"
-                            BorderThickness="1"
-                            Padding="{DynamicResource ThicknessWindowPadding}">
-                        <views:ConfigPanel x:Name="ConfigView" DataContext="{Binding Config}"/>
+                <TabItem Header="Simulation" TabIndex="0" ToolTip.Tip="Simulation">
+                    <TabItem.HeaderTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <PathIcon Width="16" Height="16" Data="M3,1 L19,10 3,19Z"/>
+                                <TextBlock Classes="navLabel" Text="Simulation"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </TabItem.HeaderTemplate>
+                    <Grid ColumnDefinitions="380,6,*" Background="{DynamicResource BrushBackgroundWindow}">
+                        <Border Grid.Column="0"
+                                Background="{DynamicResource BrushBackgroundPanel}"
+                                BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                BorderThickness="1,0,1,0"
+                                Padding="0">
+                            <views:ConfigPanel x:Name="ConfigView" DataContext="{Binding Config}"/>
+                        </Border>
+                        <GridSplitter Grid.Column="1"
+                                      Width="6"
+                                      Classes="ModernSplitter"
+                                      HorizontalAlignment="Stretch"
+                                      VerticalAlignment="Stretch"/>
+                        <Border Grid.Column="2"
+                                MinWidth="540"
+                                Background="{DynamicResource BrushBackgroundWindow}"
+                                Padding="0">
+                            <views:ResultsPanel DataContext="{Binding Results}"/>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Input" TabIndex="1" ToolTip.Tip="Input">
+                    <TabItem.HeaderTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <PathIcon Width="16" Height="16" Data="M1,2H19V18H1Z M3,6V10H9V6Z M11,6V10H17V6Z M3,12V16H9V12Z M11,12V16H17V12Z"/>
+                                <TextBlock Classes="navLabel" Text="Input"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </TabItem.HeaderTemplate>
+                    <Border Background="{DynamicResource BrushBackgroundWindow}"
+                            BorderBrush="{DynamicResource BrushBorderSubtle}"
+                            BorderThickness="1,0,0,0"
+                            Padding="0">
+                        <views:InputTab DataContext="{Binding InputTab}"/>
                     </Border>
-                    <GridSplitter Grid.Column="1"
-                                  Width="6"
-                                  Background="{DynamicResource BrushBorderDefault}"
-                                  HorizontalAlignment="Stretch"
-                                  VerticalAlignment="Stretch"/>
-                    <Border Grid.Column="2"
-                            MinWidth="540"
-                            Background="{DynamicResource BrushBackgroundWindow}"
-                            BorderBrush="{DynamicResource BrushBorderDefault}"
-                            BorderThickness="1,1,0,0"
-                            Padding="{DynamicResource ThicknessWindowPadding}">
-                        <views:ResultsPanel DataContext="{Binding Results}"/>
+                </TabItem>
+
+                <TabItem Header="Theory" TabIndex="2" ToolTip.Tip="Theory">
+                    <TabItem.HeaderTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <PathIcon Width="16" Height="16" Data="M1,2H9V18H1Z M11,2H19V18H11Z"/>
+                                <TextBlock Classes="navLabel" Text="Theory"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </TabItem.HeaderTemplate>
+                    <Border Background="{DynamicResource BrushBackgroundWindow}"
+                            BorderBrush="{DynamicResource BrushBorderSubtle}"
+                            BorderThickness="1,0,0,0"
+                            Padding="16">
+                        <views:TheoryTab DataContext="{Binding TheoryTab}"/>
                     </Border>
-                </Grid>
-            </TabItem>
+                </TabItem>
 
-            <TabItem Header="Input" TabIndex="1">
-                <Border Background="{DynamicResource BrushBackgroundWindow}"
-                        Padding="{DynamicResource ThicknessWindowPadding}">
-                    <views:InputTab DataContext="{Binding InputTab}"/>
-                </Border>
-            </TabItem>
+                <TabItem Header="Help" TabIndex="3" ToolTip.Tip="Help">
+                    <TabItem.HeaderTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <PathIcon Width="16" Height="16" Data="M7,6H3C3,-2 17,-2 17,6Q17,9 12,11V13H8V9Q13,7 13,6C13,2 7,2 7,6Z M8,15H12V19H8Z"/>
+                                <TextBlock Classes="navLabel" Text="Help"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </TabItem.HeaderTemplate>
+                    <Border Background="{DynamicResource BrushBackgroundWindow}"
+                            BorderBrush="{DynamicResource BrushBorderSubtle}"
+                            BorderThickness="1,0,0,0"
+                            Padding="16">
+                        <views:GuidePanel x:Name="GuideView" DataContext="{Binding Guide}"/>
+                    </Border>
+                </TabItem>
 
-            <!-- Phase 9Q (FR-UI-44): the single-server answer key sits before Help. -->
-            <TabItem Header="Theory" TabIndex="2">
-                <Border Background="{DynamicResource BrushBackgroundWindow}"
-                        Padding="{DynamicResource ThicknessWindowPadding}">
-                    <views:TheoryTab DataContext="{Binding TheoryTab}"/>
-                </Border>
-            </TabItem>
+            </TabControl>
 
-            <TabItem Header="Help" TabIndex="3">
-                <Border Background="{DynamicResource BrushBackgroundWindow}"
-                        Padding="{DynamicResource ThicknessWindowPadding}">
-                    <views:GuidePanel x:Name="GuideView" DataContext="{Binding Guide}"/>
-                </Border>
-            </TabItem>
-
-        </TabControl>
+            <!-- Anchored institutional badge at bottom-left of sidebar -->
+            <Border HorizontalAlignment="Left"
+                    VerticalAlignment="Bottom"
+                    Width="172" IsVisible="{Binding !#CompactRail.IsChecked}"
+                    Padding="16,14"
+                    IsHitTestVisible="False">
+                <StackPanel Spacing="2">
+                    <Border Height="1" Background="{DynamicResource BrushBorderSubtle}" Margin="0,0,0,10"/>
+                    <TextBlock Text="University of Karachi"
+                               FontSize="{DynamicResource FontSizeMicro}"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <TextBlock Text="CS-577 · OPD Simulation"
+                               FontSize="{DynamicResource FontSizeMicro}"
+                               Foreground="{DynamicResource BrushTextMuted}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
 
     </Grid>
 </Window>

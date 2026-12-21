@@ -7,21 +7,17 @@
     <!-- In-program guide (FR-UI-18, AGENTS §17.1): searchable section list on
          the left, the selected section rendered on the right. F1 focuses the
          search box; Escape returns to the previous tab (MainWindow). -->
-    <Grid ColumnDefinitions="260,16,*">
+    <Grid ColumnDefinitions="286,16,*">
 
         <Border Grid.Column="0"
-                Background="{DynamicResource BrushBackgroundPanel}"
-                BorderBrush="{DynamicResource BrushBorderDefault}"
-                BorderThickness="1"
-                CornerRadius="6"
-                Padding="12">
-            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                Classes="PanelCard"
+                Padding="14">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
                 <TextBlock Grid.Row="0"
-                           Text="User manual"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource BrushTextPrimary}"/>
+                           Text="Help &amp; user guide" FontSize="18" FontWeight="SemiBold"
+                           Classes="SectionEyebrow"/>
                 <TextBox Grid.Row="1"
-                         x:Name="SearchBox"
+                         x:Name="SearchBox" CornerRadius="8" Padding="12,8" BorderBrush="{DynamicResource BrushBorderDefault}"
                          Text="{Binding SearchText}"
                          Watermark="Search the guide…"
                          ToolTip.Tip="Filter the section list by title or body text"
@@ -29,12 +25,12 @@
                 <ListBox Grid.Row="2"
                          ItemsSource="{Binding SectionTitles}"
                          SelectedItem="{Binding SelectedTitle}"
-                         Background="Transparent"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" Background="Transparent"
                          BorderThickness="0">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:CompileBindings="False">
                             <TextBlock Text="{Binding}"
-                                       TextTrimming="CharacterEllipsis"
+                                       TextWrapping="Wrap" Margin="0,4"
                                        ToolTip.Tip="{Binding}"/>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -42,10 +38,16 @@
             </Grid>
         </Border>
 
-        <ScrollViewer Grid.Column="2"
+        <Border Grid.Column="2" Classes="PanelCard" Padding="20,16">
+            <Grid RowDefinitions="Auto,*" RowSpacing="12">
+                <TextBlock Text="{Binding SelectedTitle}" TextWrapping="Wrap" FontSize="20"
+                           FontWeight="Bold" Foreground="{DynamicResource BrushBrandGreenDark}"/>
+                <ScrollViewer Grid.Row="1" x:Name="Reader"
                       VerticalContentAlignment="Stretch"
                       Margin="8,0,0,8">
-            <StackPanel x:Name="Body" Spacing="8" MaxWidth="900"/>
+            <StackPanel x:Name="Body" Spacing="12" MaxWidth="900"/>
         </ScrollViewer>
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>

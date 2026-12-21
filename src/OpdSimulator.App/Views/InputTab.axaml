@@ -10,36 +10,46 @@
     <!-- Input tab (Phase 7D): one scrollable column that merges the old Data
          section (upload, preview, stage-mismatch warning) and the old Input
          Analysis tab (distribution-fit charts) (AGENTS §19.6). -->
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled"
-                  Padding="{DynamicResource ThicknessWindowPadding}">
+    <Grid RowDefinitions="Auto,*" Margin="16" RowSpacing="14">
+            <!-- Upload / clear header card -->
+            <Border Classes="PanelCard" Padding="16,14">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
+                    <Button Grid.Column="0"
+                            Content="Upload Data"
+                            Command="{Binding UploadFileCommand}"
+                            Classes="PrimaryButton"
+                            ToolTip.Tip="Opens a file picker for an .xlsx or .csv patient data file"/>
+                    <Button Grid.Column="1"
+                            Content="Clear File"
+                            Command="{Binding ClearFileCommand}"
+                            Classes="SecondaryButton"
+                            IsVisible="{Binding HasFile}"
+                            ToolTip.Tip="Unload the data file and clear the preview and fit analysis"/>
+                    <TextBlock Grid.Column="2"
+                               Text="{Binding StatusText}" TextWrapping="Wrap"
+                               Classes="Caption"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource BrushTextMuted}"
+                               Margin="4,0,0,0"/>
+                    <Button Grid.Column="3"
+                            Content="Use for simulation →"
+                            Command="{Binding UseForSimulationCommand}"
+                            Classes="PrimaryButton"
+                            IsVisible="{Binding HasFile}"
+                            ToolTip.Tip="Go to the Simulation tab and fit the parameters from this file"/>
+                </Grid>
+            </Border>
 
-        <StackPanel Spacing="{DynamicResource SpaceM}">
-
-            <!-- Upload / clear -->
-            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceS}">
-                <Button Content="Upload Data"
-                        Command="{Binding UploadFileCommand}"
-                        Classes="PrimaryButton"
-                        ToolTip.Tip="Opens a file picker for an .xlsx or .csv patient data file"/>
-                <Button Content="Clear File"
-                        Command="{Binding ClearFileCommand}"
-                        Classes="GhostButton"
-                        IsVisible="{Binding HasFile}"
-                        ToolTip.Tip="Unload the data file and clear the preview and fit analysis"/>
-                <TextBlock Text="{Binding StatusText}"
-                           Classes="Caption"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource BrushTextMuted}"
-                           Margin="8,0,0,0"/>
-            </StackPanel>
-
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="14">
             <!-- Validation banner (FR-UI-9): row issues or a load failure -->
             <controls:ErrorBanner Message="{Binding Preview.BannerMessage}"
                                   Severity="{Binding Preview.Severity}"
                                   IsVisible="{Binding Preview.HasValidationIssues}"
                                   ToolTip.Tip="The loaded file has validation problems; the affected rows are flagged in the preview below."/>
 
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16" IsVisible="{Binding HasFile}">
+                <StackPanel Spacing="12">
             <!-- Data preview (FR-UI-20) -->
             <Border IsVisible="{Binding HasFile}"
                     Classes="PanelCard"
@@ -81,14 +91,6 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
-
-            <!-- Action: hand the file to the Simulation tab -->
-            <Button Content="Use for simulation →"
-                    Command="{Binding UseForSimulationCommand}"
-                    Classes="PrimaryButton"
-                    HorizontalAlignment="Left"
-                    IsVisible="{Binding HasFile}"
-                    ToolTip.Tip="Go to the Simulation tab and fit the parameters from this file"/>
 
             <!-- Distribution-fit analysis for the loaded file -->
             <Border Height="1" Background="{DynamicResource BrushBorderDefault}"/>
@@ -256,6 +258,9 @@
                 </StackPanel>
             </Border>
 
+                </StackPanel>
+                <Border Grid.Column="1" Classes="PanelCard" Padding="16" VerticalAlignment="Top">
+                    <StackPanel Spacing="12">
             <StackPanel IsVisible="{Binding HasFile}"
                         Spacing="{DynamicResource SpaceXs}">
                 <TextBlock Text="Distribution fit"
@@ -271,6 +276,9 @@
                 <views:InputAnalysisView DataContext="{Binding Analysis}"/>
             </Border>
 
+                    </StackPanel>
+                </Border>
+            </Grid>
             <!-- Empty state -->
             <StackPanel IsVisible="{Binding !HasFile}"
                         Spacing="{DynamicResource SpaceS}"
@@ -303,4 +311,5 @@
 
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </UserControl>

@@ -24,88 +24,154 @@
         <ScrollViewer Grid.Row="0"
                       VerticalScrollBarVisibility="Auto">
 
-            <Border Padding="{DynamicResource ThicknessWindowPadding}">
-            <StackPanel Spacing="{DynamicResource SpaceM}">
+            <Border Padding="16,14,16,16">
+            <StackPanel Spacing="12">
 
-                <!-- Phase 6 / FR-UI-19: saved presets. The dropdown starts at
-                     "(none)" on every launch (FR-UI-21 — no auto-restore). -->
-                <StackPanel Spacing="{DynamicResource SpaceXs}">
-                    <controls:DropdownField Label="Preset"
-                                            Placeholder="(none)"
-                                            Tooltip="Load a saved configuration preset"
-                                            Items="{Binding PresetNames}"
-                                            SelectedItem="{Binding SelectedPresetName, Mode=TwoWay}"
-                                            HelpAnchor="presets"/>
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="{DynamicResource SpaceXs}">
-                        <Button Content="Save preset…"
-                                Click="OnSavePresetClick"
-                                Classes="GhostButton"
-                                ToolTip.Tip="Save the current configuration under a name"/>
-                        <Button Content="Manage presets…"
-                                Click="OnManagePresetsClick"
-                                Classes="GhostButton"
-                                ToolTip.Tip="Load, rename, duplicate, delete, import or export presets"/>
-                    </StackPanel>
-                    <TextBlock Text="{Binding PresetStatusMessage}"
-                               IsVisible="{Binding HasPresetStatus}"
-                               Classes="Caption"
-                               Classes.error="{Binding PresetStatusIsError}"
-                               TextWrapping="Wrap"/>
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0"
+                                   Text="Simulation Setup"
+                                   FontSize="{DynamicResource FontSizeSection}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource BrushTextPrimary}"/>
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding StepHeaderLabel}"
+                                   FontSize="{DynamicResource FontSizeMicro}"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource BrushBrandGreenDark}"
+                                   VerticalAlignment="Center"/>
+                    </Grid>
+                    <!-- Clickable 3-step progress bar -->
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                        <Button Grid.Column="0"
+                                Content="1 · Data"
+                                Command="{Binding GoToStepCommand}"
+                                CommandParameter="0"
+                                Classes="StepPill"
+                                Classes.active="{Binding IsStep1}"/>
+                        <Button Grid.Column="1"
+                                Content="2 · Model"
+                                Command="{Binding GoToStepCommand}"
+                                CommandParameter="1"
+                                Classes="StepPill"
+                                Classes.active="{Binding IsStep2}"/>
+                        <Button Grid.Column="2"
+                                Content="3 · Run"
+                                Command="{Binding GoToStepCommand}"
+                                CommandParameter="2"
+                                Classes="StepPill"
+                                Classes.active="{Binding IsStep3}"/>
+                    </Grid>
                 </StackPanel>
 
-                <!-- Phase 7C: top-level data-source selector. Fit the
-                     distributions from an uploaded file, or enter the rates
-                     by hand; exactly one path is active (D-128). -->
-                <controls:DropdownField Label="Data source"
-                                             Placeholder="Choose how to configure…"
-                                             Tooltip="Fit the distributions from an uploaded data file, or enter the arrival and service rates manually"
-                                             Items="{Binding SourceModeOptions}"
-                                             SelectedItem="{Binding SourceModeSelection, Mode=TwoWay}"
-                                             HelpAnchor="data-source"/>
+                <!-- ═══════ STEP 1: Data & Source ═══════ -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsStep1}">
 
-                <!-- Phase 7D: the Data section is now a compact status strip.
-                     Upload, preview and the stage-mismatch actions live in the
-                     Input tab; this strip only reports the active source and
-                     offers a link across. -->
-                <Border Classes="PanelCard" Padding="{DynamicResource ThicknessSpaceS}"
-                        IsVisible="{Binding IsDataSourceStripVisible}">
-                    <StackPanel Spacing="{DynamicResource SpaceXs}">
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <TextBlock Text="{Binding ConfigSourceText}"
-                                       TextWrapping="Wrap"
-                                       VerticalAlignment="Center"
-                                       Foreground="{DynamicResource BrushTextPrimary}"
-                                       ToolTip.Tip="Where this run's parameters come from. Manage the file in the Input tab."/>
-                            <Button Grid.Column="1"
-                                    Content="Manage input →"
-                                    Command="{Binding NavigateToInputTabCommand}"
-                                    Classes="GhostButton"
-                                    ToolTip.Tip="Open the Input tab to upload a data file, review the preview, or handle a stage mismatch"/>
-                        </Grid>
-                        <TextBlock Text="Stages differ from data — see the Input tab."
-                                   IsVisible="{Binding HasStageMismatch}"
-                                   Classes="Caption"
-                                   TextWrapping="Wrap"
-                                   Foreground="{DynamicResource BrushWarning}"/>
+                <!-- Data source / Input placed first as the top option -->
+                <Border Classes="SubtleCard" Padding="10">
+                    <StackPanel Spacing="7">
+                        <TextBlock Text="INPUT &amp; DATA SOURCE" Classes="SectionEyebrow"/>
+                        <controls:DropdownField Label="Data source"
+                                                Placeholder="Choose how to configure…"
+                                                Tooltip="Fit the distributions from an uploaded data file, or enter the arrival and service rates manually"
+                                                Items="{Binding SourceModeOptions}"
+                                                SelectedItem="{Binding SourceModeSelection, Mode=TwoWay}"
+                                                HelpAnchor="data-source"/>
+                        <Border Background="{DynamicResource BrushBackgroundPanel}"
+                                BorderBrush="{DynamicResource BrushBorderSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="{DynamicResource CornerRadiusS}"
+                                Padding="9,7"
+                                IsVisible="{Binding IsDataSourceStripVisible}">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                    <TextBlock Text="{Binding ConfigSourceText}"
+                                               FontSize="{DynamicResource FontSizeMicro}"
+                                               TextWrapping="Wrap"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource BrushTextSecondary}"
+                                               ToolTip.Tip="Where this run's parameters come from. Manage the file in the Input tab."/>
+                                    <Button Grid.Column="1"
+                                            Content="Manage input →"
+                                            Command="{Binding NavigateToInputTabCommand}"
+                                            Classes="GhostButton"
+                                            Padding="6,3"
+                                            FontSize="{DynamicResource FontSizeMicro}"
+                                            ToolTip.Tip="Open the Input tab to upload a data file, review the preview, or handle a stage mismatch"/>
+                                </Grid>
+                                <TextBlock Text="Stages differ from data — see the Input tab."
+                                           IsVisible="{Binding HasStageMismatch}"
+                                           FontSize="{DynamicResource FontSizeMicro}"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource BrushWarning}"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 
-                <!-- Phase 8D.3: bulk expand/collapse for the five section groups. -->
-                <StackPanel Orientation="Horizontal"
-                            Spacing="{DynamicResource SpaceXs}">
-                    <Button Content="Expand all"
+                <!-- Saved presets card -->
+                <Border Classes="SubtleCard" Padding="10">
+                    <StackPanel Spacing="7">
+                        <TextBlock Text="PRESETS" Classes="SectionEyebrow"/>
+                        <controls:DropdownField Label="Preset"
+                                                Placeholder="(none)"
+                                                Tooltip="Load a saved configuration preset"
+                                                Items="{Binding PresetNames}"
+                                                SelectedItem="{Binding SelectedPresetName, Mode=TwoWay}"
+                                                HelpAnchor="presets"/>
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="6">
+                            <Button Content="Save preset…"
+                                    Click="OnSavePresetClick"
+                                    Classes="SecondaryButton"
+                                    Padding="10,5"
+                                    FontSize="{DynamicResource FontSizeCaption}"
+                                    ToolTip.Tip="Save the current configuration under a name"/>
+                            <Button Content="Manage presets…"
+                                    Click="OnManagePresetsClick"
+                                    Classes="GhostButton"
+                                    ToolTip.Tip="Load, rename, duplicate, delete, import or export presets"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding PresetStatusMessage}"
+                                   IsVisible="{Binding HasPresetStatus}"
+                                   Classes="Caption"
+                                   Classes.error="{Binding PresetStatusIsError}"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <Button Content="Next: Model &amp; Stages →"
+                        Command="{Binding NextStepCommand}"
+                        Classes="SecondaryButton"
+                        HorizontalAlignment="Stretch"
+                        ToolTip.Tip="Continue to Step 2 to configure arrival distributions, parameters, and stages"/>
+
+                </StackPanel>
+
+                <!-- ═══════ STEP 2: Model, Parameters & Stages ═══════ -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsStep2}">
+
+                <!-- Bulk expand/collapse toolbar -->
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                    <TextBlock Grid.Column="0"
+                               Text="PARAMETERS"
+                               Classes="SectionEyebrow"
+                               VerticalAlignment="Center"/>
+                    <Button Grid.Column="1"
+                            Content="Expand all"
                             Command="{Binding ExpandAllCommand}"
                             Classes="GhostButton"
                             ToolTip.Tip="Open every configuration section"/>
-                    <Button Content="Collapse all"
+                    <Button Grid.Column="2"
+                            Content="Collapse all"
                             Command="{Binding CollapseAllCommand}"
                             Classes="GhostButton"
                             ToolTip.Tip="Close every configuration section to just its header"/>
-                </StackPanel>
+                </Grid>
 
                 <!-- ───── 2 · Model ────────────────────────────────────── -->
                 <controls:CollapsibleSection Title="2 · Model"
+                                             Summary="{Binding ModelSectionSummary}"
                                              IsExpanded="{Binding IsModelSectionExpanded, Mode=TwoWay}"
                                              HelpText="Distribution shapes and how the entered numbers are interpreted (rate-wise vs mean-wise, CONTEXT §5.6).">
                     <StackPanel Spacing="{DynamicResource SpaceM}">
@@ -163,6 +229,7 @@
 
                 <!-- ───── 3 · Parameters ───────────────────────────────── -->
                 <controls:CollapsibleSection Title="3 · Parameters"
+                                             Summary="{Binding ParametersSectionSummary}"
                                              IsExpanded="{Binding IsParametersSectionExpanded, Mode=TwoWay}"
                                              IsOptional="True"
                                              IsEnabledToggle="{Binding ParametersIsOptionalEnabled, Mode=TwoWay}"
@@ -278,6 +345,7 @@
 
                 <!-- ───── 4 · Stages (1–5) ─────────────────────────────── -->
                 <controls:CollapsibleSection Title="4 · Stages"
+                                             Summary="{Binding StagesSectionSummary}"
                                              IsExpanded="{Binding IsStagesSectionExpanded, Mode=TwoWay}"
                                              HelpText="Named stages through which every patient flows. The stage list defines topology only (name + server count); the service rate μ comes from the loaded data or the Parameters section (5d.1, D-112).">
                     <StackPanel Spacing="{DynamicResource SpaceM}">
@@ -328,8 +396,26 @@
                     </StackPanel>
                 </controls:CollapsibleSection>
 
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <Button Grid.Column="0"
+                            Content="← Back"
+                            Command="{Binding PreviousStepCommand}"
+                            Classes="GhostButton"/>
+                    <Button Grid.Column="1"
+                            Content="Next: Horizon &amp; Run →"
+                            Command="{Binding NextStepCommand}"
+                            Classes="SecondaryButton"
+                            HorizontalAlignment="Stretch"/>
+                </Grid>
+
+                </StackPanel>
+
+                <!-- ═══════ STEP 3: Horizon & Advanced ═══════ -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsStep3}">
+
                 <!-- ───── 5 · Horizon ──────────────────────────────────── -->
                 <controls:CollapsibleSection Title="5 · Horizon"
+                                             Summary="{Binding HorizonSectionSummary}"
                                              IsExpanded="{Binding IsHorizonSectionExpanded, Mode=TwoWay}"
                                              HelpText="Simulation length, run mode and the clinic opening pattern (Mon–Thu &amp; Sat, 08:15–11:00, CONTEXT §1.1). The diagnostic trace mode runs a bounded minutes-horizon simulation that records every event (D-105, D-174).">
                     <StackPanel Spacing="{DynamicResource SpaceM}">
@@ -413,10 +499,11 @@
 
                 <!-- ───── 6 · Advanced ─────────────────────────────────── -->
                 <controls:CollapsibleSection Title="6 · Advanced"
+                                             Summary="{Binding AdvancedSectionSummary}"
                                              IsExpanded="{Binding IsAdvancedSectionExpanded, Mode=TwoWay}"
                                              IsOptional="True"
                                              IsEnabledToggle="{Binding AdvancedIsOptionalEnabled, Mode=TwoWay}"
-                                             HelpText="Reproducibility and the per-event trace detail written by a diagnostic-trace run (only that run mode records a trace — D-105).">
+                                             HelpText="Reproducibility and the per-event trace detail written by a diagnostic-trace run (only that run mode records a trace, D-105).">
                     <StackPanel Spacing="{DynamicResource SpaceM}">
                         <controls:ValidatedField x:Name="SeedField"
                                                  Label="Random seed"
@@ -436,6 +523,26 @@
                                                      HelpAnchor="trace-level"/>
                     </StackPanel>
                 </controls:CollapsibleSection>
+
+                <Border Classes="SubtleCard" Padding="10">
+                    <StackPanel Spacing="3">
+                        <TextBlock Text="Ready to simulate?"
+                                   FontSize="{DynamicResource FontSizeCaption}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource BrushTextPrimary}"/>
+                        <TextBlock Text="Review any warning banner below, then press Start Calculation to run the simulation."
+                                   FontSize="{DynamicResource FontSizeMicro}"
+                                   Foreground="{DynamicResource BrushTextMuted}"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <Button Content="← Back to Model &amp; Stages"
+                        Command="{Binding PreviousStepCommand}"
+                        Classes="GhostButton"
+                        HorizontalAlignment="Left"/>
+
+                </StackPanel>
 
                 <!-- Phase 8F scroll buffer: the PinnedFooterBar sits directly
                      under this ScrollViewer, so the last section has to be able

@@ -355,7 +355,7 @@ public partial class MainViewModel : ObservableObject
             ? $"Using file: {file}"
             : Config.SourceMode == DataSourceMode.EnterManually
                 ? "Entering parameters manually"
-                : "No data — enter manually or upload in the Input tab.";
+                : "No data: enter manually or upload in the Input tab.";
 
     private void OnNavigateToInputTabRequested(object? sender, EventArgs e) => SetSelectedTabIndex(1);
 

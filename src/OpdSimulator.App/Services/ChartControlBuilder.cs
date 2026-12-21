@@ -68,7 +68,11 @@ public static class ChartControlBuilder
             LineSmoothness = 0,
         };
 
-        return CreateChart(new ISeries[] { observed, fitted }, data.Categories);
+        // Interval labels need their own space in the half-width analysis pane.
+        // Keep the plot as tall as its neighbouring chi-square chart.
+        var chart = CreateChart(new ISeries[] { observed, fitted }, data.Categories, xLabelsRotation: 45);
+        chart.Height = ChartHeight + 90;
+        return chart;
     }
 
     /// <summary>

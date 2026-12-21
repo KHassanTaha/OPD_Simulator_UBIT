@@ -180,6 +180,7 @@ public class Phase8OScreenshots
         var window = new MainWindow();
         window.Width = 1400;
         window.Height = 1800;
+        ((OpdSimulator.App.ViewModels.MainViewModel)window.DataContext!).Config.GoToStepCommand.Execute("2");
         window.Show();
         try
         {

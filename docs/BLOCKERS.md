@@ -21,6 +21,10 @@ Anything preventing progress, with owner and needed action. A task in
 
 ## Active
 
+### B-UI-WS (resolved 2026-12-21 by local backport)
+2026-12-21 · Codex / owner integration. Local branch previously lacked upstream Windows fixes in db6bf33. Exponential hash mismatch (E4544942AB19C7AF vs 33DCA4CAEB8ACA86) and preset filename casing prevent a green gate. Preserve local edits and reconcile with main before publishing. Six files overlap upstream edits. Owner requested local work only.
+
+
 - **B-012:** Headless screenshot frames have never been looked at by a human, and **thirty-eight** frames are still outstanding (the two Phase 9Q frames `phase-9q-theory-mm1.png` and `phase-9q-theory-gg1.png` were added on 2026-11-18; the two Phase 9P frames were added on 2026-11-18; the two Phase 8Y and two Phase 8Z frames, the two Phase 9A frames and the one Phase 9C frame on 2026-11-19; and the two Phase 6 frames on 2026-12-17; none has been looked at).
   - Update 2026-11-18 (Phase 9Q.3, D-250): the two Phase 9Q frames `phase-9q-theory-mm1.png` (134,219 B) and `phase-9q-theory-gg1.png` (143,975 B) were **re-rendered** at the declared 1200×760 after the mean-wise inversion change; numeric assertions in the tests still pass, but human inspection of both remains outstanding. No other frame was overwritten.
   - Owner: Taha

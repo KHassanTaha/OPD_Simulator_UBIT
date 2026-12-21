@@ -120,4 +120,7 @@ public partial class MainWindow : Window
 
         return files[0].TryGetLocalPath() ?? files[0].Path.ToString();
     }
+
+    private void OpenInput(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+        => MainTabs.SelectedIndex = 1;
 }

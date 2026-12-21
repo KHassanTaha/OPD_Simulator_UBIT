@@ -17,12 +17,12 @@
     -->
     <Border Classes="PanelCard"
             Margin="0,0,0,8"
-            Padding="{DynamicResource ThicknessSpaceS}">
+            Padding="14">
         <StackPanel Spacing="{DynamicResource SpaceS}">
             <TextBlock Text="Stage name"
                        FontSize="{DynamicResource FontSizeCaption}"
                        Foreground="{DynamicResource BrushTextSecondary}"/>
-            <TextBox Text="{Binding StageName, Mode=TwoWay}"
+            <TextBox CornerRadius="8" Padding="12,8" FontWeight="SemiBold" FontSize="15" Text="{Binding StageName, Mode=TwoWay}"
                      Watermark="e.g., Reception"
                      ToolTip.Tip="Display name for this stage"/>
             <controls:ValidatedField Label="Servers"
@@ -108,6 +108,18 @@
             <!-- 9A D-229: the derived per-stage inflow is visible on both paths.
                  It sits outside IsRateSourceVisible so manual mode still shows
                  where this stage's patients come from. -->
+            <ProgressBar Minimum="0" Maximum="1" Height="6" CornerRadius="3"
+                         IsVisible="{Binding HasLoad}" Value="{Binding PreviewLoad, TargetNullValue=0}"
+                         Classes.overloaded="{Binding AtCapacity}" AutomationProperties.Name="Stage load">
+                <ProgressBar.Styles>
+                    <Style Selector="ProgressBar">
+                        <Setter Property="Foreground" Value="{DynamicResource BrushBrandGreen}"/>
+                    </Style>
+                    <Style Selector="ProgressBar.overloaded">
+                        <Setter Property="Foreground" Value="{DynamicResource BrushError}"/>
+                    </Style>
+                </ProgressBar.Styles>
+            </ProgressBar>
             <TextBlock Text="{Binding InflowLabel}"
                        Classes="Caption"
                        TextWrapping="Wrap"

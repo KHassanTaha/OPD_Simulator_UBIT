@@ -92,14 +92,18 @@ public sealed class Phase8SScreenshots
                 $"the trace starts at y={traceTop:F0} — it should be the last item, below the fold");
             Assert.Empty(trace.GetVisualDescendants().OfType<ScrollViewer>());
 
-            scroller.Offset = new Vector(0, scroller.Extent.Height);
+            // Let the results and scrollbars finish measuring before scrolling once.
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            double originalExtent = scroller.Extent.Height;
+            scroller.Offset = new Vector(0, originalExtent);
             window.UpdateLayout();
             double traceBottom = trace.TranslatePoint(
                 new Point(0, trace.Bounds.Height), window)!.Value.Y;
             Assert.True(
                 traceBottom <= window.Bounds.Height + 0.5,
                 $"after scrolling to the end the trace ends at y={traceBottom:F0} in a "
-                    + $"{window.Bounds.Height:F0}px window");
+                    + $"{window.Bounds.Height:F0}px window, viewport {scroller.Viewport.Height}, extent {originalExtent} to {scroller.Extent.Height}, offset {scroller.Offset.Y}");
 
             // Back to the top for the frame: it records the header-first sequence.
             scroller.Offset = new Vector(0, 0);

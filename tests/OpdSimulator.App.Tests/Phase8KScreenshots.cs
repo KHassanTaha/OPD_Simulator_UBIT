@@ -49,6 +49,7 @@ public class Phase8KScreenshots
         var window = new MainWindow();
         window.Width = 1200;
         window.Height = 1700; // three stage rows, each with its Advanced setup open
+        ((OpdSimulator.App.ViewModels.MainViewModel)window.DataContext!).Config.GoToStepCommand.Execute("1");
         window.Show();
         try
         {
@@ -94,6 +95,7 @@ public class Phase8KScreenshots
         var window = new MainWindow();
         window.Width = 1200;
         window.Height = 1700;
+        ((OpdSimulator.App.ViewModels.MainViewModel)window.DataContext!).Config.GoToStepCommand.Execute("1");
         window.Show();
         try
         {
@@ -230,6 +232,7 @@ public class Phase8KScreenshots
         var window = new MainWindow();
         window.Width = 1200;
         window.Height = 1700;
+        ((OpdSimulator.App.ViewModels.MainViewModel)window.DataContext!).Config.GoToStepCommand.Execute("1");
         window.Show();
         try
         {
