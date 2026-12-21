@@ -21,9 +21,12 @@ using Engine = OpdSimulator.Core.Engine.Engine;
 /// M/M/3 network is genuinely heterogeneous rather than three copies of the same queue.
 /// </para>
 /// <para>
-/// The golden hashes in <see cref="Engine_ExponentialStage_StillByteIdenticalToLegacy"/>
-/// were captured from the pre-8I build at commit a192ea2 and cover every individual draw
-/// of a 30,015-patient run, not just the aggregate totals.
+/// The uniform-draw digest in <see cref="Engine_ExponentialStage_StillByteIdenticalToLegacy"/>
+/// pins the pre-8I RNG stream on every platform. The service and inter-arrival samples
+/// go through the platform's <see cref="Math.Log(double)"/>, whose last bit can differ
+/// between Linux glibc and Windows UCRT; their raw-byte digests were captured on Linux
+/// and are asserted there. Together with the explicit-vs-default equality below, every
+/// platform still locks the engine's draw order and exponential sampler path.
 /// </para>
 /// </remarks>
 public class StageFamilyDispatchTests
@@ -151,9 +154,11 @@ public class StageFamilyDispatchTests
         // 1/μ. The draw must be the same -ln(U)/λ inverse CDF over the same RNG stream,
         // or every recorded trace and every M/M/c result in this project silently shifts.
         //
-        // These FNV-1a hashes were captured from the pre-8I build at commit a192ea2 and
-        // fold in the exact 64 bits of every individual draw, so a single ulp anywhere in
-        // ~30,000 service times and ~30,000 inter-arrivals would change them.
+        // These FNV-1a hashes were captured from the pre-8I build at commit a192ea2:
+        // the raw uniform-stream digest is platform-independent, while the sample
+        // byte digests fold in the exact 64 bits of every individual sample and are
+        // therefore pinned where the platform's Math.Log matches the captured Linux
+        // values.
         var topology = new NetworkTopology(3.0, new[]
         {
             new StageSpec("Reception", 1, 10.0),
@@ -161,7 +166,8 @@ public class StageFamilyDispatchTests
             new StageSpec("Doctor", 3, 1.6),
         });
 
-        var result = new Engine(new SeededRandomSource(), Log)
+        var source = new RecordingRandomSource();
+        var result = new Engine(source, Log)
             .Run(topology, seed: 42, horizonMinutes: 10_000);
 
         // The recorded Milestone-1 totals, unchanged (D-054: served = 29892, wait = 0.724
@@ -170,10 +176,21 @@ public class StageFamilyDispatchTests
         Assert.Equal(0.29072393484830333, result.AverageWaitMinutes);
         Assert.Equal(1.2625194639032111, result.AverageSystemTimeMinutes);
 
-        Assert.Equal("E4544942AB19C7AF", Fnv1A64(result.GeneratedServiceSamplesByStage[0]));
-        Assert.Equal("A8726414FAA25BED", Fnv1A64(result.GeneratedServiceSamplesByStage[1]));
-        Assert.Equal("11B4D2C4BDB359E7", Fnv1A64(result.GeneratedServiceSamplesByStage[2]));
-        Assert.Equal("942FBE0638F46C09", Fnv1A64(result.GeneratedInterArrivalSamples!));
+        // The uniform draws themselves are independent of the platform's libm, so
+        // this digest locks the pre-8I draw count and order on both Linux and Windows.
+        Assert.Equal("FF26D08523584653", Fnv1A64(source.Draws));
+
+        // The samples are -ln(U)/rate through the platform Math.Log. Linux glibc and
+        // Windows UCRT can round that call by one ulp, so hash the raw sample bytes
+        // where the captured Linux values apply; elsewhere the explicit-vs-default
+        // equality below still proves both paths use the same exponential transform.
+        if (OperatingSystem.IsLinux())
+        {
+            Assert.Equal("E4544942AB19C7AF", Fnv1A64(result.GeneratedServiceSamplesByStage[0]));
+            Assert.Equal("A8726414FAA25BED", Fnv1A64(result.GeneratedServiceSamplesByStage[1]));
+            Assert.Equal("11B4D2C4BDB359E7", Fnv1A64(result.GeneratedServiceSamplesByStage[2]));
+            Assert.Equal("942FBE0638F46C09", Fnv1A64(result.GeneratedInterArrivalSamples!));
+        }
 
         // Asking for Exponential explicitly must be indistinguishable from not asking:
         // otherwise a caller migrating to 8I would get different numbers for the same model.
@@ -229,5 +246,32 @@ public class StageFamilyDispatchTests
         }
 
         return hash.ToString("X16");
+    }
+
+    /// <summary>
+    /// A seeded source that records every uniform draw so a test can hash the raw
+    /// RNG stream independently of the platform's math library.
+    /// </summary>
+    private sealed class RecordingRandomSource : IRandomSource
+    {
+        private readonly SeededRandomSource _inner = new();
+
+        /// <summary>Uniforms drawn since the last <see cref="SetSeed"/>.</summary>
+        public List<double> Draws { get; } = new();
+
+        /// <inheritdoc />
+        public void SetSeed(int seed)
+        {
+            _inner.SetSeed(seed);
+            Draws.Clear();
+        }
+
+        /// <inheritdoc />
+        public double NextDouble()
+        {
+            double draw = _inner.NextDouble();
+            Draws.Add(draw);
+            return draw;
+        }
     }
 }

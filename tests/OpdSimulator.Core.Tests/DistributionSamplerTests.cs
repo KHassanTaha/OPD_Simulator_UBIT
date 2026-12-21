@@ -50,6 +50,25 @@ public class DistributionSamplerTests
         AssertClose(EmpiricalVariance(sampler), mean * mean);
     }
 
+    [Fact]
+    public void Exponential_MatchesInverseCdfTransform_ForBothSamplers()
+    {
+        // The golden hash test cannot compare raw sample bytes across platforms
+        // because Math.Log can differ by one ulp between Linux and Windows. This
+        // check pins the transform itself using the running platform's Math.Log:
+        // X = -ln(U) / rate, for both the legacy and the distribution sampler.
+        const double u = 0.25;
+        const double rate = 4.0;
+        double expected = -Math.Log(u) / rate;
+
+        var legacy = new ExponentialSampler(new ScriptedRandomSource(u));
+        var distribution = new ExponentialDistributionSampler(
+            new ScriptedRandomSource(u), mean: 1.0 / rate);
+
+        Assert.Equal(expected, legacy.Sample(rate));
+        Assert.Equal(expected, distribution.NextSample());
+    }
+
 
     [Fact]
     public void Deterministic_AllSamplesEqualMean()

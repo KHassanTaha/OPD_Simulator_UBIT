@@ -300,20 +300,32 @@ public sealed class PresetStore
 
     private string? FindExistingFile(string name)
     {
-        string direct = PathFor(name);
-        if (File.Exists(direct))
-        {
-            return direct;
-        }
-
         if (!Directory.Exists(_directory))
         {
             return null;
         }
 
-        return Directory.GetFiles(_directory, "*.json")
-            .FirstOrDefault(f
-                => string.Equals(Path.GetFileNameWithoutExtension(f), name, StringComparison.OrdinalIgnoreCase));
+        // Resolve against the directory listing rather than probing PathFor(name):
+        // on a case-insensitive file system File.Exists succeeds for "casey.json"
+        // while the file on disk is "Casey.json", losing the stored casing. The
+        // listing reports the real entry name on every platform.
+        string? caseInsensitiveMatch = null;
+        foreach (string file in Directory.GetFiles(_directory, "*.json"))
+        {
+            string stem = Path.GetFileNameWithoutExtension(file);
+            if (string.Equals(stem, name, StringComparison.Ordinal))
+            {
+                return file;
+            }
+
+            if (caseInsensitiveMatch is null
+                && string.Equals(stem, name, StringComparison.OrdinalIgnoreCase))
+            {
+                caseInsensitiveMatch = file;
+            }
+        }
+
+        return caseInsensitiveMatch;
     }
 
     private string ResolveFile(string name) => FindExistingFile(name) ?? PathFor(name);
