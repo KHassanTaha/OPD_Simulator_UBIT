@@ -44,6 +44,21 @@ public sealed class PriorityReportTests
             main.Results.CompleteRun(outcome, parameters);
             window.UpdateLayout();
             Assert.True(main.Results.HasPriorityResults);
+            var dialog = new OpdSimulator.App.Controls.CalculationsDialog
+            {
+                Run = main.Results.ReportResult,
+                Rows = main.Results.CalculationsRows
+            };
+            dialog.Show();
+            try
+            {
+                dialog.UpdateLayout();
+                var labels = dialog.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToArray();
+                Assert.Contains("Patient records", labels);
+                Assert.Contains("Total wait", labels);
+                Assert.Contains(labels, label => label?.StartsWith("Service Gantt") == true);
+            }
+            finally { dialog.Close(); }
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Priority analysis");
             using var frame = HeadlessScreenshot.Capture(window);
             var path = Path.Combine(AppContext.BaseDirectory, "priority-results.png");
@@ -138,6 +153,20 @@ public sealed class PriorityReportTests
         var result = new SimulatorEngine(new SeededRandomSource(), Log.Logger).Run(topology, horizonMinutes: 100, traceSink: sink);
         var rows = CalculationsTextBuilder.BuildRows(result, null, "Manual", null);
         Assert.Contains(rows, row => row.Label.Contains("Priority 1"));
+        var visuals = new RunVisuals(result);
+        Assert.Equal(1d, visuals.Charts().Single(chart => chart.Percent).Scale);
+        var records = visuals.Patients().ToArray();
+        Assert.Equal(result.Patients.Count, records.Length);
+        foreach (var (patient, record) in result.Patients.Zip(records))
+        {
+            var intervals = result.Intervals.Where(i => i.Patient == patient.PatientId).ToArray();
+            Assert.Equal(patient.Wait, intervals.Where(i => i.Server.HasValue).Sum(i => i.Start - i.Entered), 8);
+            Assert.All(intervals, i => Assert.True(i.End >= i.Start && i.Start >= i.Entered));
+            for (int stage = 0; stage < 3; stage++)
+                Assert.Equal(!intervals.Any(i => i.Stage == stage), record[6 + stage] == "N/A");
+            if (patient.Exit.HasValue)
+                Assert.Equal(patient.Wait.ToString("F3"), record[^1]);
+        }
         Assert.Equal(result.Patients.Count, result.PriorityStatistics.Sum(priority => priority.Arrivals));
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pdf");
         try

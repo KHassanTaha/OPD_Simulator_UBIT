@@ -20,3 +20,6 @@ public sealed record PatientRecord(int PatientId, int Priority, double Arrival, 
 /// <param name="Interruptions">Total interruptions of admitted patients.</param>
 /// <param name="MaximumWait">Maximum accumulated wait among completed patients.</param>
 public sealed record PriorityMetrics(int Priority, int Arrivals, int Completed, int Blocked, double AverageWait, double AverageSystemTime, int Interruptions, double MaximumWait);
+
+/// <summary>One queue entry and its service segment in simulation minutes. Null server means still waiting.</summary>
+public readonly record struct ServiceInterval(int Patient, int Stage, int? Server, double Entered, double Start, double End);

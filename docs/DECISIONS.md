@@ -4022,3 +4022,6 @@ D-281: an empty stage name is a normal intermediate editing state. The preview n
 
 ### D-282 2026-12-22
 Remove the duplicate static workflow strip in WelcomeCard instead of adding dead-end navigation before results exist. Quick Steps remains, with less visual clutter and no progress indicator.
+
+### D-283 2026-12-22
+Collect service spans in Engine to preserve interruption gaps independently of trace verbosity. Share record and chart projections across UI and PDF. Costs memory per service but avoids replay.

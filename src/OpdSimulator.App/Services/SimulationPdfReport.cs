@@ -62,10 +62,9 @@ public static class SimulationPdfReport
             report.Line($"Admission gate refused {result.NotAdmittedArrivals} external arrivals (closed window or cap).");
         }
         report.StartChartSection();
-        report.Bars("Server utilisation (%)", result.StageMetrics.Select(stage => (stage.StageName, 100 * stage.StageUtilisation)).ToArray());
-        report.Bars("Average waiting time (min)", result.StageMetrics.Select(stage => (stage.StageName, stage.AverageWaitMinutes)).ToArray());
-        report.Bars("Average queue length (patients)", result.StageMetrics.Select(stage => (stage.StageName, stage.AverageQueueLength)).ToArray());
-        report.Bars("Patients served by stage", result.StageMetrics.Select(stage => (stage.StageName, (double)stage.PatientsServed)).ToArray());
+        var visuals = new RunVisuals(result);
+        foreach (var chart in visuals.Charts()) report.Bars(chart);
+        report.Timeline(visuals);
         foreach (var stage in result.StageMetrics.Where(stage => stage.QueueLengthSeries.Count > 1))
             report.Series(stage.StageName + " — recorded queue length over time", stage.QueueLengthSeries);
         if (result.PriorityStatistics.Count > 0)
@@ -83,7 +82,9 @@ public static class SimulationPdfReport
             }
             else
                 report.Line("No priority class completed service; class time averages are not applicable.");
-            report.Bars("Priority-wise mean wait (min)", result.PriorityStatistics.Select(priority => ($"Priority {priority.Priority}", priority.AverageWait)).ToArray());
+            if (measured.Length > 0)
+                report.Bars(new RunChart("Priority-wise mean wait (min)", "Only completed patients contribute. Higher bars indicate longer delays.",
+                    measured.Select(p => ($"Priority {p.Priority}", p.AverageWait)).ToArray()));
         }
         report.Heading("Mathematical calculations");
         report.Line("Expected rates and stability are analytical inputs. The remaining results are observed statistics of this run.");
@@ -94,20 +95,19 @@ public static class SimulationPdfReport
             else
                 report.Line($"{row.Label.Trim()} — {row.Value}", indent: row.IndentLevel * 8);
         }
+        report.Heading("Team contributions");
+        foreach (var (name, role) in RunVisuals.Credits)
+            report.Contributor(name, role);
         report.Heading("Patient and event appendix");
         if (!includeAppendix)
             report.Line("Detailed appendix excluded by export choice. Select the full appendix to include all available records.");
         else
         {
-            report.TableHeader("Patient | Priority | Arrival (min) | Exit (min) | Wait (min) | Interruptions | Outcome");
-            foreach (var patient in result.Patients)
-                report.Line($"{patient.PatientId} | {patient.Priority} | {patient.Arrival:F3} | {patient.Exit?.ToString("F3") ?? "—"} | {patient.Wait:F3} | {patient.Interruptions} | {(patient.Blocked ? "Blocked" : patient.Exit.HasValue ? "Completed" : "Unfinished")}");
-            report.EndTable();
-            report.Line($"Recorded events included: {trace.Count} (detail follows the run's selected trace level).");
-            report.TableHeader("Event | Time (min) | Type | Patient | Stage | Server | Queue | Detail");
-            foreach (var row in trace)
-                report.Line($"{row.SerialNumber} | {row.Time} | {row.Type} | {row.Patient} | {row.Stage} | {row.Server} | {row.Queue} | {row.Detail}");
-            report.EndTable();
+            report.Line(RunVisuals.WaitNote);
+            report.Columns(visuals.Headers, visuals.Patients());
+            report.Line($"Recorded events: {trace.Count} at the selected detail level.");
+            report.Columns(new[] { "Event", "Min", "Type", "Patient", "Stage", "Server", "Queue", "Detail" },
+                trace.Select(r => new[] { r.SerialNumber, r.Time, r.Type, r.Patient, r.Stage, r.Server, r.Queue, r.Detail }));
         }
     }
 
@@ -123,7 +123,7 @@ public static class SimulationPdfReport
         private SKCanvas? _canvas;
         private float _y;
         private int _page;
-        private string? _tableHeader;
+
 
         public ReportWriter(Stream output) => _document = SKDocument.CreatePdf(output)
             ?? throw new InvalidOperationException("Could not create PDF document.");
@@ -137,8 +137,8 @@ public static class SimulationPdfReport
             _y = Margin;
             Draw("OPD SIMULATION  •  RUN REPORT", Margin, 28, 9, Green, true);
             Draw($"Page {_page}", Width - 86, Height - 22, 9, Ink, false);
-            if (_tableHeader is not null)
-                Line(_tableHeader, bold: true);
+            _paint.Color = Green;
+            _canvas.DrawRect(Margin, 33, Width - 2 * Margin, 1, _paint);
         }
 
         private void Ensure(float height)
@@ -149,7 +149,7 @@ public static class SimulationPdfReport
 
         public void Heading(string text)
         {
-            Ensure(44);
+            Ensure(76);
             _y += 11;
             Draw(text, Margin, _y + 15, 15, Green, true);
             _y += 27;
@@ -157,64 +157,97 @@ public static class SimulationPdfReport
 
         public void Columns(string[] headings, IEnumerable<string[]> records)
         {
-            Ensure(48);
-            RenderColumns(headings, true);
+            var weights = headings.Select(h => h switch
+            {
+                "Interruptions" => 1.45f, "Detail" => 3f, "Type" or "Outcome" or "Stage" => 1.6f,
+                "Server" or "Queue" or "Priority" or "Patient" => .9f,
+                _ => 1.1f
+            }).ToArray();
+            float[] widths = weights.Select(w => w * (Width - 2 * Margin) / weights.Sum()).ToArray();
+            var header = WrapCells(headings, widths, true);
+            bool first = true;
             foreach (var record in records)
             {
-                if (_y + 34 > Height - Margin)
+                var cells = WrapCells(record, widths, false);
+                int offset = 0;
+                int lines = cells.Max(c => c.Count);
+                do
                 {
-                    NewPage();
-                    RenderColumns(headings, true);
-                }
-                RenderColumns(record, false);
+                    int count = Math.Min(lines - offset, 48);
+                    if (first || _y + 8 + count * 11 > Height - Margin)
+                    {
+                        Ensure(16 + (header.Max(c => c.Count) + count) * 11);
+                        Render(header, widths, true, 0, header.Max(c => c.Count));
+                        first = false;
+                    }
+                    Render(cells, widths, false, offset, count);
+                    offset += count;
+                } while (offset < lines);
             }
-            _y += 10;
+            if (first) Line("No records.");
+            _y += 7;
         }
 
-        private void RenderColumns(string[] values, bool header)
+        private List<string>[] WrapCells(string[] values, float[] widths, bool bold)
         {
-            float cellWidth = (Width - 2 * Margin) / values.Length;
-            SetFont(9, Ink, header);
-            // Cell wrapping is measured using the same typeface as the PDF text.
-            var cells = values.Select(value =>
+            SetFont(8.5f, Ink, bold);
+            return values.Select((value, col) =>
             {
                 var lines = new List<string>();
-                string remaining = value;
-                while (remaining.Length > 0)
+                foreach (string part in (value ?? "").Replace("\r", "").Split('\n'))
                 {
-                    int count = remaining.Length;
-                    while (count > 1 && _paint.MeasureText(remaining[..count]) > cellWidth - 8)
-                        count--;
-                    lines.Add(remaining[..count]);
-                    remaining = remaining[count..];
+                    string rest = part;
+                    while (_paint.MeasureText(rest) > widths[col] - 8 && rest.Length > 1)
+                    {
+                        int n = 1;
+                        while (n < rest.Length && _paint.MeasureText(rest[..(n + 1)]) <= widths[col] - 8) n++;
+                        int split = rest[..n].LastIndexOf(' ');
+                        if (split > 0) n = split;
+                        lines.Add(rest[..n]);
+                        rest = rest[n..].TrimStart();
+                    }
+                    lines.Add(rest);
                 }
                 return lines;
             }).ToArray();
-            float height = 10 + Math.Max(1, cells.Max(lines => lines.Count)) * 12;
-            Ensure(height);
-            if (header)
+        }
+
+        private void Render(List<string>[] cells, float[] widths, bool header, int offset, int count)
+        {
+            float x = Margin, height = 8 + 11 * count;
+            for (int i = 0; i < cells.Length; i++)
             {
-                _paint.Color = SKColor.Parse("#E3F5EA");
-                _canvas!.DrawRect(Margin, _y, Width - 2 * Margin, height, _paint);
+                float width = widths[i];
+                if (header)
+                {
+                    _paint.Color = Green;
+                    _canvas!.DrawRect(x, _y, width, height, _paint);
+                }
+                _paint.Color = SKColor.Parse("#AABDC3");
+                _paint.Style = SKPaintStyle.Stroke;
+                _paint.StrokeWidth = .6f;
+                _canvas!.DrawRect(x, _y, width, height, _paint);
+                _paint.Style = SKPaintStyle.Fill;
+                for (int j = 0; j < count && offset + j < cells[i].Count; j++)
+                {
+                    string text = cells[i][offset + j];
+                    SetFont(8.5f, Ink, header);
+                    bool number = !header && double.TryParse(text.TrimEnd('*', '%'), out _);
+                    float left = number ? width - 4 - _paint.MeasureText(text) : 4;
+                    Draw(text, x + left, _y + 12 + 11 * j, 8.5f, header ? SKColors.White : Ink, header);
+                }
+                x += width;
             }
-            for (int column = 0; column < cells.Length; column++)
-                for (int line = 0; line < cells[column].Count; line++)
-                    Draw(cells[column][line], Margin + column * cellWidth + 4,
-                        _y + 13 + line * 12, 9, Ink, header);
-            _paint.Color = SKColor.Parse("#D5E1E4");
-            _canvas!.DrawLine(Margin, _y + height, Width - Margin, _y + height, _paint);
             _y += height;
         }
 
-        public void TableHeader(string header)
+        public void Contributor(string name, string role)
         {
-            _tableHeader = null;
-            Heading("Records");
-            _tableHeader = header;
-            Line(header, bold: true);
+            Ensure(50);
+            _y += 5;
+            Line(name, true);
+            Line(role, indent: 10);
         }
-
-        public void EndTable() => _tableHeader = null;
 
         public void Line(string text, bool bold = false, int indent = 0)
         {
@@ -255,7 +288,7 @@ public static class SimulationPdfReport
         public void Flow(IReadOnlyList<string> stages, int exitIndex, double exitProbability,
             int skippedIndex, int destinationIndex, double bypassProbability)
         {
-            Ensure(130);
+            Ensure(140);
             // Reserve space for the labelled alternate routes above and below the main flow.
             _y += 22;
             float step = (Width - 2 * Margin) / (stages.Count + 2);
@@ -301,25 +334,57 @@ public static class SimulationPdfReport
             Heading("Charts");
         }
 
-        public void Bars(string title, IReadOnlyList<(string Label, double Value)> data)
+        public void Bars(RunChart chart)
         {
-            if (data.Count == 0) return;
-            Ensure(72);
-            Heading(title);
-            double max = Math.Max(data.Max(point => point.Value), 0.0001);
-            foreach (var point in data)
+            Ensure(62 + 28 * chart.Points.Length);
+            Heading(chart.Title);
+            float width = Width - 2 * Margin;
+            double scale = chart.Scale;
+            foreach (var point in chart.Points)
             {
-                Ensure(35);
-                Line($"{point.Label}: {point.Value:F3}");
+                Ensure(42);
+                Line($"{point.Name}   {chart.Format(point.Value)}");
+                _paint.Color = SKColor.Parse("#E3E9ED");
+                _canvas!.DrawRect(Margin, _y, width, 7, _paint);
                 _paint.Color = Green;
-                _canvas!.DrawRect(Margin, _y, (float)(point.Value / max * (Width - 2 * Margin)), 7, _paint);
-                _y += 14;
+                _canvas.DrawRect(Margin, _y, width * (float)Math.Clamp(point.Value / scale, 0, 1), 7, _paint);
+                _y += 13;
             }
+            Line(chart.Caption);
+        }
+
+        public void Timeline(RunVisuals visuals)
+        {
+            double duration = visuals.Duration;
+            if (duration <= 0) return;
+            Ensure(118);
+            Heading($"Service Gantt   /   0 to {duration:F2} min");
+            float width = Width - 2 * Margin;
+            foreach (var (label, parts) in visuals.Lanes())
+            {
+                Ensure(42);
+                Line(label);
+                _paint.Color = SKColor.Parse("#E3E9ED");
+                _canvas!.DrawRect(Margin, _y, width, 13, _paint);
+                int index = 0;
+                foreach (var part in parts)
+                {
+                    float x = Margin + width * (float)(part.Start / duration);
+                    float w = width * (float)((part.End - part.Start) / duration);
+                    _paint.Color = index++ % 2 == 0 ? Green : SKColor.Parse("#306996");
+                    _canvas.DrawRect(x, _y, w, 13, _paint);
+                    string id = $"P{part.Patient}";
+                    SetFont(8, SKColors.White, false);
+                    if (_paint.MeasureText(id) + 4 < w) Draw(id, x + 2, _y + 10, 8, SKColors.White, false);
+                }
+                _y += 18;
+            }
+            Line(RunVisuals.TimelineNote);
         }
 
         public void Series(string title, IReadOnlyList<QueueSample> data)
         {
-            Ensure(122);
+            Ensure(155);
             Heading(title);
             float x = Margin, y = _y + 65, w = Width - 2 * Margin;
             double duration = Math.Max(data[^1].Time - data[0].Time, 0.0001);
@@ -337,6 +402,7 @@ public static class SimulationPdfReport
             }
             _y += 70;
             Line($"Time {data[0].Time:F2}–{data[^1].Time:F2} min; maximum scale {maximum} patients.");
+            Line("Higher steps mean more patients waiting. Wider steps indicate longer periods at that level.");
         }
 
         private void SetFont(float size, SKColor color, bool bold)

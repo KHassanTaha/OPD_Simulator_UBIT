@@ -48,6 +48,16 @@ public sealed class Engine
 {
     private readonly Dictionary<int, Event> _activeEnds = new();
     private readonly List<Patient> _admitted = new();
+    private readonly List<ServiceInterval> _intervals = new();
+    private readonly Dictionary<int, int> _openSegments = new();
+
+    private void CloseSegment(int id, double clock)
+    {
+        int index = _openSegments[id];
+        _intervals[index] = _intervals[index] with { End = clock };
+        _openSegments.Remove(id);
+    }
+
     private readonly List<PatientRecord> _blocked = new();
     private readonly Dictionary<int, double> _exits = new();
     private int[] _observedArrivals = Array.Empty<int>();
@@ -329,6 +339,8 @@ public sealed class Engine
 
         _activeEnds.Clear();
         _admitted.Clear();
+        _intervals.Clear();
+        _openSegments.Clear();
         _blocked.Clear();
         _exits.Clear();
         _observedArrivals = new int[stages.Length];
@@ -638,8 +650,18 @@ public sealed class Engine
             .SelectMany(m => m.PerServerUtilisation)
             .ToArray();
 
+        foreach (var patient in _admitted)
+        {
+            if (_openSegments.ContainsKey(patient.Id))
+                CloseSegment(patient.Id, clock);
+            else if (!_exits.ContainsKey(patient.Id))
+                _intervals.Add(new(patient.Id, patient.StageIndex, null,
+                    patient.InterruptedAt ?? patient.ArrivalTime, clock, clock));
+        }
+
         return new SimulationResult
         {
+            Intervals = _intervals.ToArray(),
             TotalPatientsServed = completed,
             Topology = topology,
             Seed = seed,
@@ -796,7 +818,10 @@ public sealed class Engine
         CalendarGate? gate)
     {
         bool resuming = patient.RemainingService.HasValue;
-        double wait = clock - (patient.InterruptedAt ?? patient.ArrivalTime);
+        double entered = patient.InterruptedAt ?? patient.ArrivalTime;
+        double wait = clock - entered;
+        _openSegments.Add(patient.Id, _intervals.Count);
+        _intervals.Add(new(patient.Id, patient.StageIndex, server.Id, entered, clock, clock));
         if (!resuming)
             patient.MarkServiceStarted(clock);
         patient.InterruptedAt = null;
@@ -872,6 +897,7 @@ public sealed class Engine
         _completedSojourn[patient.StageIndex] += sojourn;
         _completedService[patient.StageIndex] += Math.Max(0, sojourn - patient.StageWait);
         patient.MarkServiceCompleted(clock);
+        CloseSegment(patient.Id, clock);
         server.EndService(clock);
         inService.Remove(evt.PatientId);
         patientServer.Remove(evt.PatientId);
@@ -1063,6 +1089,7 @@ public sealed class Engine
         _activeEnds.Remove(victim.Id);
         inService.Remove(victim.Id);
         patientServer.Remove(victim.Id);
+        CloseSegment(victim.Id, clock);
         server.InterruptService(clock);
         stage.Queue.Enqueue(victim);
         EmitTrace(TraceEventType.Interrupt, clock, victim.Id, stage.Name, server.Id, stage.Queue.Count,

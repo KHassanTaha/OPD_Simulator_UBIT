@@ -349,3 +349,7 @@ against the current code** (AGENTS §18).
 | FR-PDF-REPORT | Run-bound selectable PDF report and optional appendix | [x] | App/Services/SimulationPdfReport.cs, App/Services/CollectionTraceSink.cs, App/Services/SimulationCoordinator.cs, App/Views/ResultsPanel.axaml(.cs) | PriorityReportTests.ExportUsesActualPriorityRunAndCalculationRows; FullAppendixRetentionDoesNotTruncateAtTheUiLimit | D-280 |
 
 [x] UI-282 D-282 src/OpdSimulator.App/Views/WelcomeCard.axaml Phase5cFixesTests
+
+[~] UI-283 D-283 Engine.cs, SimulationPdfReport.cs, CalculationsDialog.axaml
+
+UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, ResultsPanel.axaml.cs, CalculationsDialog.axaml.cs and above. PriorityReportTests verified shared records, Gantt and PDF. [?] B-283 remaining roles.

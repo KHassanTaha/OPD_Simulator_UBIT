@@ -80,6 +80,7 @@ public partial class ResultsPanel : UserControl
         var dialog = new Controls.CalculationsDialog
         {
             Title = "Calculations",
+            Run = _results.ReportResult,
             Rows = _results.CalculationsRows,
             CopyText = _results.CalculationsText,
         };

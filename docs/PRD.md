@@ -777,3 +777,5 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 [UPDATED] 2026-12-22 FR-UI-5. Static three-stage welcome diagram and generic executable icon replaced by live configuration preview and the owner-supplied clinic mark. FR-PRIORITY wording clarifies patient-level assignment and stage-level service discipline.
 
 [UPDATED] UI-282 2026-12-22 Remove misleading welcome workflow tabs. Retain Quick Steps.
+
+[UPDATED] UI-283 2026-12-22 Replace aggregate-only records and relative percentage bars with per-stage waits, fixed percent scales, annotated charts, Gantt, bordered tables and contributor sections.

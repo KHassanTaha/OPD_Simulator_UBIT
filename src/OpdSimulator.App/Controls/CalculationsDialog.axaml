@@ -77,7 +77,7 @@
                       VerticalScrollBarVisibility="Auto">
             <Border Padding="{DynamicResource ThicknessSpaceL}">
                 <StackPanel>
-                    <ContentControl x:Name="RowsContainer"/>
+                    <ContentControl x:Name="RowsContainer" HorizontalContentAlignment="Stretch"/>
 
                     <!-- The bottom buffer. The last body row must be able to travel
                          clear of the footer's top edge, so the content ends in a

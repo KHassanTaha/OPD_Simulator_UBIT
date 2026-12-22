@@ -45,6 +45,9 @@ public readonly record struct WaitSample(double Time, double Minutes);
 /// </remarks>
 public sealed class SimulationResult
 {
+    /// <summary>Queue and service intervals, including partial intervals at the stop clock.</summary>
+    public IReadOnlyList<ServiceInterval> Intervals { get; init; } = Array.Empty<ServiceInterval>();
+
     /// <summary>Unique identifier assigned once to the completed run.</summary>
     public Guid RunId { get; init; } = Guid.NewGuid();
 

@@ -573,3 +573,6 @@ delivered on `feat/wait-histogram-bins` (D-253/D-254); 9A and 9C follow in plan 
 - [x] DONE — **9C.9 — docs + gates** (started 2026-11-19 04:04, completed 2026-11-19 04:15): PRD v1.17.2/FR-UI-49, REQUIREMENTS row, USER_MANUAL §7.8 + FULL, D-235/D-233/D-236, CONTEXT `[UNVERIFIED]`, B-014, §18 verification table + handoff in PROGRESS, DEV_LAUNCH verified commands. Dead-state Release **and** Debug 0/0, full suite 1052/1052 each (Core 183 / Data 139 / Cli 45 / App 685); smoke launch `Application started.`, no new crash log; boundary `git diff --name-only 2371c2b...HEAD` and all grep gates clean (only explicit G/G/c `ApplyFittedSpec` at ConfigPanelViewModel.cs:2510).
 
 - [x] DONE 2026-12-22 16:47 Remove passive workflow strip (completed 16:51)
+
+- [x] DONE 2026-12-22 22:30 UI-283 Report charts and stage waits
+- [?] BLOCKED B-283 Confirm remaining contributor domains

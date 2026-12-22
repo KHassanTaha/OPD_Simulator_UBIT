@@ -1,3 +1,43 @@
+Session Handoff — 2026-12-22 22:30
+Branch: feature/priority-handling
+Status: Blocked
+
+Done
+[x] UI-283 Report charts and stage waits
+
+In Progress
+None
+What is complete: Verified shared patient records, visualizations, Gantt and A4 PDF with repeated grid headers and fixed percentage tracks.
+What remains: Four team roles.
+
+Next Session Should Start With
+Confirm roles and update RunVisuals.Credits.
+Blocked
+B-283 in BLOCKERS.md
+
+Git State
+Commits made this session: See local feature commit containing this handoff.
+Pushed to origin: No, owner manages push.
+Uncommitted changes: None planned.
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1204 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src: Engine, PatientRecord, SimulationResult, CalculationsDialog, ResultsPanel, SimulationPdfReport, RunPanels, RunVisuals
+docs: PRD, TODO, PROGRESS, DECISIONS, REQUIREMENTS, CONTEXT, BLOCKERS, USER_MANUAL
+tests: PriorityReportTests
+
+Decisions Made
+Shared service intervals — DECISIONS.md#d-283-2026-12-22
+
+Assumptions Added/Changed
+[UNVERIFIED] Four contributor roles in CONTEXT.md
+
+Notes for Next Session
+Verified 12 pages and utilisation ratios 50.726%, 30.679%, 35.151% in logs/verified-gantt-report.pdf.
 Session Handoff — 2026-12-22 16:43
 Branch: feature/priority-handling
 Status: Clean
