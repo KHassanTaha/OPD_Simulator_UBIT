@@ -172,6 +172,10 @@ public partial class ConfigPanelViewModel : ObservableObject
             RecomputeRho();
         };
         StageCount.ValueChanged += (_, _) => OnStageCountEdited();
+        StageRows.CollectionChanged += (_, _) => OnPropertyChanged(nameof(StagesSectionSummary));
+        SignificanceLevel.ValueChanged += (_, _) => OnPropertyChanged(nameof(ModelSectionSummary));
+        Days.ValueChanged += (_, _) => OnPropertyChanged(nameof(HorizonSectionSummary));
+        Seed.ValueChanged += (_, _) => OnPropertyChanged(nameof(AdvancedSectionSummary));
         // The arrival spread participates in the Start gate, so an edit must
         // re-evaluate it immediately — the same reason λ and the comma-list μ do.
         ArrivalSpread.ValueChanged += (_, _) => RecomputeBlockingState();
@@ -384,6 +388,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <param name="value">The newly selected arrival family label.</param>
     partial void OnInterArrivalDistributionChanged(string? value)
     {
+        OnPropertyChanged(nameof(ModelSectionSummary));
         // A fit writes this field under _isApplyingAutoFit; an unguarded write is
         // the user choosing a family over the data (Phase 9C, D-232).
         if (!_isApplyingAutoFit)
@@ -431,7 +436,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         if (!double.TryParse(ArrivalSpread.Value, out var spread) || spread <= 0)
         {
             ArrivalSpread.SetError(
-                $"{ArrivalFamily} arrivals need a {ArrivalSpreadLabel.ToLowerInvariant()} greater than 0. " +
+                $"{ArrivalFamily} arrivals need a {ArrivalSpreadLabel.ToLowerInvariant()} greater than 0. For constant arrivals select Deterministic. " +
                 $"You entered \"{ArrivalSpread.Value}\".");
             return;
         }
@@ -787,6 +792,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     partial void OnDurationSelectionChanged(string value)
     {
+        OnPropertyChanged(nameof(HorizonSectionSummary));
         var preset = ParseDurationPreset(value);
         if (preset != Duration)
         {
@@ -881,6 +887,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     partial void OnIsMultiDayChanged(bool value)
     {
+        OnPropertyChanged(nameof(HorizonSectionSummary));
         if (value)
         {
             IsSingleDay = false;
@@ -900,6 +907,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     partial void OnIsSingleDayChanged(bool value)
     {
+        OnPropertyChanged(nameof(HorizonSectionSummary));
         if (value)
         {
             IsMultiDay = false;
@@ -910,6 +918,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     partial void OnIsDiagnosticTraceChanged(bool value)
     {
+        OnPropertyChanged(nameof(HorizonSectionSummary));
         if (value)
         {
             IsSingleDay = false;
@@ -993,6 +1002,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     partial void OnAdvancedIsOptionalEnabledChanged(bool value)
     {
+        OnPropertyChanged(nameof(AdvancedSectionSummary));
         if (!value)
         {
             Seed.ClearError();
@@ -1294,6 +1304,15 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     /// <summary>Provenance of the Model section's arrival family (Phase 9C, D-232).</summary>
     private FieldProvenance _arrivalFamilyProvenance = FieldProvenance.Default;
+
+    // Saved shapes are explicit choices even if assigning the same family did
+    // not trigger a change notification before the asynchronous file fit.
+    internal void RetainPresetFamilies()
+    {
+        _arrivalFamilyProvenance = FieldProvenance.UserSet;
+        foreach (var row in StageRows)
+            row.FamilyProvenance = FieldProvenance.UserSet;
+    }
 
     /// <summary>
     /// The one sentence under the arrival-family dropdown saying what a load
@@ -2040,7 +2059,11 @@ public partial class ConfigPanelViewModel : ObservableObject
                 ArrivalFamily = DefaultStageArrivalFamily,
                 ServiceFamily = DefaultStageServiceFamily,
             };
-            row.Servers.ValueChanged += (_, _) => RecomputeRho();
+            row.Servers.ValueChanged += (_, _) =>
+            {
+                OnPropertyChanged(nameof(StagesSectionSummary));
+                RecomputeRho();
+            };
             // A manual per-stage μ edit changes ρ and Start readiness (7C.4/7C.6),
             // and it decides the value's provenance: a number typed while a fit
             // exists is an override, a number typed before any data was loaded is a
@@ -2503,6 +2526,7 @@ public partial class ConfigPanelViewModel : ObservableObject
                 // Equal values are skipped by the generated setters, so loading the
                 // same file twice emits no second round of change notifications.
                 row.ApplyFittedShape(best.Spec);
+                row.RefreshShortcut(fitted: true);
                 row.FamilyProvenance = FieldProvenance.AutoFitted;
                 row.BestFitFamily = best.Family;
                 row.BestFitAic = best.Aic;
@@ -2713,6 +2737,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         // receives it directly instead of receiving its reciprocal in a
         // duration-shaped field.
         row.ApplyFittedSpec(fit.Best.Spec, ParameterMode);
+        row.Servers.Value = ModelNotationParser.Parse(row.SelectedModel).ServerCount.ToString();
         row.AutoFitBadge =
             $"Best fit: {fit.Best.Family} (AIC {fit.Best.Aic:F0}, " +
             $"p={fit.Best.ChiSquare?.PValue:F3})";
@@ -3085,7 +3110,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         {
             missing.Add(
                 $"the arrival spread ({ArrivalSpreadLabel.ToLowerInvariant()}) is missing, " +
-                "zero, or too large for the mean inter-arrival time");
+                "zero, or too large for the mean inter-arrival time. For constant arrivals select Deterministic.");
         }
         else if (sectionsWithErrors.Count == 0)
         {
@@ -3666,7 +3691,7 @@ public partial class ConfigPanelViewModel : ObservableObject
                 if (!TryPositive(row.ServiceStdDev, out var stdDev))
                 {
                     Refuse(
-                        $"{family} needs a standard deviation greater than 0. " +
+                        $"{family} needs a standard deviation greater than 0. For constant times choose Advanced → Deterministic. " +
                         $"You entered \"{row.ServiceStdDev ?? "blank"}\".");
                     return null;
                 }
@@ -3694,7 +3719,7 @@ public partial class ConfigPanelViewModel : ObservableObject
                 if (!TryPositive(row.ServiceSpread, out var halfWidth))
                 {
                     Refuse(
-                        "Uniform needs a half-width w greater than 0. " +
+                        "Uniform needs a half-width w greater than 0. For constant times choose Advanced → Deterministic. " +
                         $"You entered \"{row.ServiceSpread ?? "blank"}\".");
                     return null;
                 }

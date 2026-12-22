@@ -41,11 +41,11 @@
                  Model section's engine-wide arrival family, never chosen on a row.
                  The trailing digits are the server count. Advanced mode hides the
                  shortcut and reveals the service-family dropdown instead. -->
-            <controls:DropdownField Label="Model"
-                                         Placeholder="e.g., M/M/2"
+            <controls:DropdownField x:Name="ModelPicker" Label="Model"
+                                         Placeholder="Custom · see Advanced"
                                          Tooltip="Kendall notation shortcut. The first letter follows the Model section's arrival family; choose the service family and server count here."
                                          Items="{Binding ModelOptions}"
-                                         SelectedItem="{Binding SelectedModel, Mode=TwoWay}"
+                                         SelectedItem="{Binding SelectedModel, Mode=OneWay}"
                                          IsVisible="{Binding !UseAdvancedSetup}"
                                          HelpAnchor="stage-model"/>
             <ToggleSwitch Content="Advanced"
@@ -66,6 +66,7 @@
                  family can never be read as a valid one. -->
             <StackPanel Spacing="2"
                         IsVisible="{Binding NeedsShapeParameters}">
+                <TextBlock TextWrapping="Wrap" Text="Constant service times? Select Advanced → Deterministic instead of entering zero spread."/>
                 <controls:ValidatedField Label="{Binding SpreadLabel}"
                                          Watermark="e.g., 0.4"
                                          Unit="{Binding SpreadUnit}"

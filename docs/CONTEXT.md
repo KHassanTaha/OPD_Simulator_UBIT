@@ -713,3 +713,6 @@ stop mode — not the fix for the histogram the owner saw.
 [VERIFIED] 2026-12-22 Owner supplied logo set and requested live network. Patient priority remains stable across the network; each stage chooses its discipline.
 
 [VERIFIED] UI-283 Git records engine and integration work by Taha Hassan and priority and dashboard work by Syed Zayan Ali. [UNVERIFIED] Four other member domains need team confirmation.
+
+[VERIFIED] C07 Diagnostic mode has no calendar admission gate. B04/B05 the final service event differs from the requested horizon.
+[UNVERIFIED] B01 original failing key and B07 exact cause. QA-Recheck-Files.zip unavailable.

@@ -44,6 +44,10 @@ public static class PresetMapping
                 Name = row.StageName,
                 Servers = row.Servers.Value,
                 Mu = row.MuValue,
+                ManualRate = row.MuProvenance == MuProvenance.UserSet,
+                ServiceStdDev = row.ServiceStdDev,
+                ServiceShape = row.ServiceShape,
+                ServiceSpread = row.ServiceSpread,
                 ServiceFamily = row.ServiceFamily.ToString(),
                 ArrivalFamily = row.ArrivalFamily.ToString(),
             }).ToArray(),
@@ -112,6 +116,8 @@ public static class PresetMapping
         config.PriorityWeights = saved.PriorityWeights ?? "0.2,0.3,0.5";
         config.ImportPriorityWeights = saved.ImportPriorityWeights;
         ApplyStages(saved.Stages, config);
+        if (saved.Stages?.Any(stage => stage.ManualRate.HasValue) == true)
+            config.RetainPresetFamilies();
 
         // Run mode: setting the true flag clears the other two (the VM's
         // OnIs*Changed handlers enforce the radio exclusivity).
@@ -187,6 +193,12 @@ public static class PresetMapping
                 row.ArrivalFamily = arrival;
             }
             row.MuValue = saved.Mu ?? string.Empty;
+            if (saved.ManualRate is bool manual)
+                row.MuProvenance = manual ? MuProvenance.UserSet : MuProvenance.Default;
+            row.ServiceStdDev = saved.ServiceStdDev;
+            row.ServiceShape = saved.ServiceShape;
+            row.ServiceSpread = saved.ServiceSpread;
+            row.RefreshShortcut();
         }
     }
 }

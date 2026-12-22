@@ -381,8 +381,8 @@ Gamma row never asks you for a σ. **Uniform additionally refuses w ≥ mean**,
 because that would put the lower bound at zero or below and a negative
 service time is not a service time; the field explains this itself.
 
-**G/G/c and General** mean "work the family out for me". Pick a `G/G/c`
-shortcut, load a data file, and the simulator searches all six families for
+**G/G/c and General** mean "work the family out for me". Load a data file first and select a `G/G/c`
+shortcut. The final number sets the server count on a successful fit, and the simulator searches all six families for
 the one that best fits that stage's historical service times, then:
 
 - keeps your **G/G/c** on screen and shows a badge naming the family it chose;
@@ -391,6 +391,8 @@ the one that best fits that stage's historical service times, then:
   ready to edit;
 - and if it cannot (no data loaded, no family fits, or the file does not cover
   that stage) it **changes nothing** and tells you which of those it was.
+
+For constant observations select **Deterministic** in Model for arrivals or Advanced for stage service. A zero spread is invalid for variable distributions. New presets preserve stage spreads and distinguish manual rates from fitted ones.
 
 **Gamma and Uniform need a service rate before you can start.** Their spread
 is measured *from* the mean service time — Gamma's scale is the mean divided
@@ -419,7 +421,7 @@ day: Friday and Sunday are skipped rather than simulated as empty days, and
 **Operating days = 4** starting on Saturday therefore means Saturday, Monday,
 Tuesday and Wednesday.
 
-**For a Diagnostic trace**, the arrival window comes only from the
+**For a Diagnostic trace**, clinic hours and daily caps do not apply. The arrival window comes only from the
 **Duration** dropdown, which appears in that run mode and nowhere else:
 
 - **1 hour** — the default, and the first option in the list.
@@ -959,6 +961,8 @@ configured — the widget checks this before it computes anything (D-212):
 All three also require every stage to be **stable** (ρ < 1) and a
 **steady-state run** of at least **100,000 simulated minutes** (about 70
 operating days).
+
+The duration check uses the requested arrival window. The last event can occur earlier or later as the queue drains.
 
 If a condition fails, the table stays empty and the widget prints the reason
 that run produced, naming the offending input and a model that would accept

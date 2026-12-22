@@ -4025,3 +4025,6 @@ Remove the duplicate static workflow strip in WelcomeCard instead of adding dead
 
 ### D-283 2026-12-22
 Collect service spans in Engine to preserve interruption gaps independently of trace verbosity. Share record and chart projections across UI and PDF. Costs memory per service but avoids replay.
+
+### D-284 2026-12-22
+Use the requested diagnostic arrival window for long-run eligibility, retaining actual elapsed time for statistics. Calendar and legacy results retain existing checks. Keep fit requests separate from server edits and restore refused selections without executing another shortcut. Retain optional preset shape parameters instead of relying on rounded or inherited values. No changes to random draws or clinic admission rules.

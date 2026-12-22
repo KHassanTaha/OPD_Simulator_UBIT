@@ -100,6 +100,9 @@ public sealed class SimulationResult
     /// <summary>Operating time (minutes): first arrival to last service end.</summary>
     public double OperatingTimeMinutes { get; init; }
 
+    /// <summary>Requested arrival window for a duration run. Calendar runs have no fixed horizon.</summary>
+    public double? RequestedHorizonMinutes { get; init; }
+
     /// <summary>
     /// Per-stage metrics for the serial network. A single-element array for the
     /// legacy single-stage model; one entry per stage for the multi-stage topology.

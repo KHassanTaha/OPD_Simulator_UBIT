@@ -680,6 +680,7 @@ public sealed class Engine
             PerServerUtilisation = perServerUtilisation,
             ThroughputPerMinute = operatingTime > 0 ? completed / operatingTime : 0,
             OperatingTimeMinutes = operatingTime,
+            RequestedHorizonMinutes = gate is null ? horizonMinutes : null,
             StageMetrics = stageMetrics,
             AdmittedPerSession = gate?.AdmittedPerSession ?? Array.Empty<int>(),
             ScreeningAdmittedPerSession = gate?.ScreeningAdmittedPerSession ?? Array.Empty<int>(),

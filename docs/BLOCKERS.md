@@ -147,3 +147,5 @@ Determine whether adding the "Per-session totals" section (FR-UI-38) in `Results
 **Status:** Closed — The fragility was in the test selector, not in the new table.
 
 B-283 2026-12-22 Owner to confirm Anas, Hamza, Shayan and Yahya contributions. Their report entries remain explicitly unconfirmed.
+
+B-284 Exact QA replay requires QA-Recheck-Files.zip from the tester. Repository fixture and keyboard sequence passed.

@@ -779,3 +779,5 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 [UPDATED] UI-282 2026-12-22 Remove misleading welcome workflow tabs. Retain Quick Steps.
 
 [UPDATED] UI-283 2026-12-22 Replace aggregate-only records and relative percentage bars with per-stage waits, fixed percent scales, annotated charts, Gantt, bordered tables and contributor sections.
+
+[UPDATED] QA-284 2026-12-22 Keep setup, model, servers and results consistent, validate requested long runs, clarify diagnostic cap and constant data and preserve preset precision.

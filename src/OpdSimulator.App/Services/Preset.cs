@@ -170,6 +170,22 @@ public sealed class PresetConfig
 /// <summary>One stage row inside a preset (name, servers, μ, families).</summary>
 public sealed class PresetStage
 {
+    /// <summary>Whether a file-backed service rate was manually overridden.</summary>
+    [JsonPropertyName("manualRate")]
+    public bool? ManualRate { get; set; }
+
+    /// <summary>Service standard deviation in the chosen time unit.</summary>
+    [JsonPropertyName("serviceStdDev")]
+    public string? ServiceStdDev { get; set; }
+
+    /// <summary>Dimensionless gamma shape.</summary>
+    [JsonPropertyName("serviceShape")]
+    public string? ServiceShape { get; set; }
+
+    /// <summary>Uniform half-width in the chosen time unit.</summary>
+    [JsonPropertyName("serviceSpread")]
+    public string? ServiceSpread { get; set; }
+
     /// <summary>Queue discipline name; absent in legacy presets.</summary>
     public string? Discipline { get; set; }
 

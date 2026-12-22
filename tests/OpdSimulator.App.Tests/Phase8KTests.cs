@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using OpdSimulator.App.Controls;
 using OpdSimulator.App.Models;
@@ -40,6 +42,97 @@ namespace OpdSimulator.App.Tests;
 /// </remarks>
 public class Phase8KTests
 {
+    [AvaloniaFact]
+    public void GeneralPickerCommitsCountAndRestoresRefusal()
+    {
+        var panel = Panel(1);
+        var row = panel.StageRows[0];
+        row.SelectedModel = "M/D/2";
+        var view = new StageRowControl { DataContext = row };
+        var window = new Window { Content = view };
+        window.Show();
+        try
+        {
+            var combo = view.FindControl<DropdownField>("ModelPicker")!.FindControl<ComboBox>("Combo")!;
+            combo.Focus();
+            combo.IsDropDownOpen = true;
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            window.KeyPress(Key.Home, RawInputModifiers.None, PhysicalKey.Home, "");
+            for (int i = 0; i < 9; i++)
+                window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, "");
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "");
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.False(combo.IsDropDownOpen);
+            Assert.Equal("M/D/2", combo.SelectedItem);
+            combo.SelectedItem = "G/G/1";
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal("M/D/2", combo.SelectedItem);
+            Assert.Equal("2", row.Servers.Value);
+            Assert.True(row.HasInlineError);
+            var (_, fitted) = ScreeningWithData();
+            view.DataContext = fitted;
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            combo.SelectedItem = "G/G/2";
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal("2", fitted.Servers.Value);
+            Assert.Equal("G/G/2", combo.SelectedItem);
+            fitted.Servers.Value = "3";
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal("G/G/3", combo.SelectedItem);
+        }
+        finally { window.Close(); }
+    }
+
+    [Fact]
+    public void SeededFilePresetRestoresPatientRecords()
+    {
+        var panel = Panel(3);
+        panel.SourceMode = DataSourceMode.FitFromData;
+        panel.ApplyLoadedFile(VariablePath());
+        panel.ParametersIsOptionalEnabled = true;
+        panel.ManualLambda.Value = "0.2";
+        panel.PExit.Value = "0.2";
+        panel.PBypass.Value = "0.5";
+        foreach (var row in panel.StageRows)
+        {
+            row.Servers.Value = "2";
+            row.MuValue = "0.5";
+            row.ServiceFamily = DistributionFamily.Uniform;
+            row.ServiceSpread = "0.432156789";
+        }
+        var before = SimulationCoordinator.Run(panel.TryBuildRunParameters()!, panel.Binding);
+        Assert.Null(before.Error);
+        Assert.NotEmpty(before.Result!.Patients);
+
+        var restored = Panel(1);
+        PresetMapping.Apply(PresetMapping.Capture(panel), restored);
+        restored.ApplyLoadedFile(VariablePath());
+        restored.ApplyAutoFit(AutoFitService.Fit(restored.Binding!, 0.05));
+        var after = SimulationCoordinator.Run(restored.TryBuildRunParameters()!, restored.Binding);
+        Assert.Null(after.Error);
+        Assert.Equal(before.Result.Patients.ToArray(), after.Result!.Patients.ToArray());
+    }
+
+    [Fact]
+    public void SetupSummariesAndPresetPreserveEditedInputs()
+    {
+        var panel = Panel(3);
+        var changed = new HashSet<string?>();
+        panel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        panel.StageCount.Value = "1";
+        panel.InterArrivalDistribution = "Uniform";
+        Assert.Contains(nameof(panel.StagesSectionSummary), changed);
+        Assert.Contains(nameof(panel.ModelSectionSummary), changed);
+        Assert.StartsWith("1 stage ", panel.StagesSectionSummary);
+        Assert.StartsWith("Uniform", panel.ModelSectionSummary);
+        var row = panel.StageRows.Single();
+        row.ServiceFamily = DistributionFamily.Uniform;
+        row.ServiceSpread = "0.123456789123";
+        var restored = Panel(3);
+        PresetMapping.Apply(PresetMapping.Capture(panel), restored);
+        Assert.Equal(row.ServiceSpread, restored.StageRows.Single().ServiceSpread);
+    }
+
     private const double Mu = 0.5; // per minute, rate-wise → Mean = 2.0
 
     /// <summary>Decimal places for derived means and rates, matching D-147's 1e-9 relative check.</summary>

@@ -1,3 +1,43 @@
+Session Handoff — 2026-12-22 23:37
+Branch: feature/priority-handling
+Status: Clean
+
+Done
+[x] QA-284 Recheck B01-B08 and C07
+
+In Progress
+None
+What is complete: Model picker keyboard handling, server and summary sync, preset precision, window eligibility and diagnostic and constant-data guidance.
+What remains: Optional original dataset recheck.
+
+Next Session Should Start With
+Recheck against original files if supplied.
+Blocked
+B-284 Exact replay only.
+
+Git State
+Commits made this session: Local QA fix containing this entry.
+Pushed to origin: No, owner manages push.
+Uncommitted changes: None planned.
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1209 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src: StageRowControl, StageRow, ConfigPanel, ConfigPanelViewModel, Preset, PresetMapping, AnalyticalValidationService, Engine, SimulationResult
+docs: PRD, TODO, PROGRESS, REQUIREMENTS, CONTEXT, DECISIONS, BLOCKERS, DEV_LAUNCH, USER_MANUAL
+tests: Phase8KTests and Phase8CValidationTests
+
+Decisions Made
+Window threshold and model synchronization — DECISIONS.md#d-284-2026-12-22
+
+Assumptions Added/Changed
+[UNVERIFIED] Exact historical B01 and B07 triggers. [VERIFIED] Cap and elapsed-time semantics.
+
+Notes for Next Session
+Published Windows EXE in logs/qa-release. Embedded manual test passed after rebuild.
 Session Handoff — 2026-12-22 22:30
 Branch: feature/priority-handling
 Status: Blocked
@@ -6343,3 +6383,5 @@ Not done, deliberately: no change to the D-137 steady-state gate, so the widget 
 2026-12-22 16:43 D-281 verified on Windows Debug. MainWindow headless walkthrough changed stage count 3→2, renamed Triage, set two servers, configured exit/bypass, observed live nodes and routing, cleared and restored name, then reduced to one stage. Screenshot logs/screenshots/live-network-welcome-verified.png. Extracted executable icon logs/screenshots/opd-executable-icon.png. dotnet build passed 0 warnings/errors; dotnet test --no-build --logger "console;verbosity=detailed" passed 1204/1204 (207 Core, 139 Data, 45 CLI, 813 App). Linux and native taskbar presentation were not tested.
 
 2026-12-22 16:51 Codex removed the static welcome tabs (UI-282). Windows build clean, 1204 tests passed.
+
+2026-12-22 23:23 QA-284 Codex compared the HTML and PDF checks and updated model selection, setup summaries, validation window and preset shape handling. Build passed. Regression in progress.

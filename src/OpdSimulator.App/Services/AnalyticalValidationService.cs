@@ -162,9 +162,8 @@ public static class AnalyticalValidationService
     /// <see cref="StageMetrics.ServerCount"/>), not from this service reading
     /// the result — this keeps the analytical formula independent of however
     /// the engine happens to report its own rates. The steady-state guard reads
-    /// <see cref="SimulationResult.OperatingTimeMinutes"/>: for a horizon run
-    /// this is the elapsed simulated time, and for a calendar run it is the
-    /// summed open-day block time, which stays far below the threshold.
+    /// <see cref="SimulationResult.RequestedHorizonMinutes"/> for a fixed window.
+    /// Older results fall back to their recorded operating time.
     /// </remarks>
     public static IReadOnlyList<ComparisonRow> Compare(
         SimulationResult result,
@@ -233,10 +232,12 @@ public static class AnalyticalValidationService
 
         // Every model here is a steady-state result: a short/transient run (e.g. one
         // 165-minute clinic day) is not comparable, regardless of model or families.
-        if (result.OperatingTimeMinutes < MinimumSteadyStateMinutes)
+        // The final event can fall before the arrival cutoff, or after it during drain.
+        double window = result.RequestedHorizonMinutes ?? result.OperatingTimeMinutes;
+        if (window < MinimumSteadyStateMinutes)
         {
             refusal =
-                $"The run lasted {result.OperatingTimeMinutes:0} simulated minutes, but " +
+                $"The run lasted {window:0.###} simulated minutes, but " +
                 $"{DisplayName(model)} values are steady-state results and need at least " +
                 $"{MinimumSteadyStateMinutes:0} minutes (~70 operating days). Run a " +
                 "steady-state validation from the Results panel.";

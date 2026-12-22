@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Avalonia.Threading;
+using OpdSimulator.App.ViewModels;
 using Avalonia.Markup.Xaml;
 
 namespace OpdSimulator.App.Controls;
@@ -21,6 +23,29 @@ public sealed partial class StageRowControl : UserControl
     public StageRowControl()
     {
         InitializeComponent();
+        var picker = this.FindControl<DropdownField>("ModelPicker")!;
+        var combo = picker.FindControl<ComboBox>("Combo")!;
+
+        // Arrow keys move through candidates. Commit only after the popup closes,
+        // outside Avalonia's selection transaction. A refused fit must also restore
+        // the visible selection, even when the effective model never changed.
+        void Commit()
+        {
+            if (DataContext is not StageRow row || row.UseAdvancedSetup || combo.IsDropDownOpen)
+                return;
+            if (combo.SelectedItem is string choice && row.ModelOptions.Contains(choice)
+                && row.SelectedModel != choice)
+                row.SelectedModel = choice;
+
+            if (!Equals(picker.SelectedItem, row.SelectedModel))
+                picker.SetCurrentValue(DropdownField.SelectedItemProperty, row.SelectedModel);
+        }
+
+        combo.DropDownClosed += (_, _) => Dispatcher.UIThread.Post(Commit);
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (!combo.IsDropDownOpen) Dispatcher.UIThread.Post(Commit);
+        };
     }
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);

@@ -495,13 +495,10 @@ public partial class StageRow : ObservableObject
     /// </summary>
     partial void OnSelectedModelChanged(string value)
     {
-        // G/G/c names no family, so it has to be fitted before anything else looks at
-        // the value — including the Advanced check below. Restricting auto-fit to Model
-        // mode would mean the same dropdown did two different things depending on which
-        // panel it sat in, and Advanced is where a user assembles a mixed network, which
-        // is exactly where a per-stage fit is wanted. _suppressNotationSync is not
-        // consulted here on purpose: nothing inside the sync writes a G/G notation, so
-        // honouring it would only add a way for the trigger to be silently skipped.
+        // A suffix edit or rejected selection must never recursively request a fit.
+        if (_suppressModelServerSync || _suppressNotationSync || string.IsNullOrEmpty(value))
+            return;
+
         if (ModelNotationParser.IsGeneralModel(value))
         {
             AutoFitRequested?.Invoke(this, ModelAutoFitRequestedEventArgs.ForStage(StageName, value));
@@ -662,27 +659,25 @@ public partial class StageRow : ObservableObject
             return;
         }
 
-        if (string.IsNullOrEmpty(SelectedModel))
-        {
-            // The two-way ComboBox pushes a null SelectedItem back when its Items
-            // are replaced by the family-driven ModelOptions. Re-seed a valid
-            // notation instead of dereferencing the null (Phase 9C load path).
-            SelectedModel = ModelOptions.FirstOrDefault() ?? "M/M/1";
-            return;
-        }
+        RefreshShortcut();
+    }
 
-        var parts = SelectedModel.Split('/');
-        if (parts.Length != 3)
-        {
+    // Changing the arrival family or restoring a preset must not silently
+    // select the first entry (one server) or execute another data fit.
+    internal void RefreshShortcut(bool fitted = false)
+    {
+        if (UseAdvancedSetup || _suppressNotationSync)
             return;
-        }
 
-        var options = ModelOptions;
-        var candidate = $"{ArrivalLetter}/{parts[1]}/{parts[2]}";
+        var service = ArrivalToken(ServiceFamily);
+        string candidate = $"{ArrivalLetter}/{service}/{Servers.Value}";
+        string general = $"G/G/{Servers.Value}";
         _suppressNotationSync = true;
         try
         {
-            SelectedModel = options.Contains(candidate) ? candidate : options[0];
+            SelectedModel = fitted && ModelOptions.Contains(general) ? general
+                : service != "G" && ModelOptions.Contains(candidate) ? candidate
+                : CustomModel;
         }
         finally
         {
@@ -877,7 +872,12 @@ public partial class StageRow : ObservableObject
     /// triggered an auto-fit, so a G/G/c selection that could not be fitted does
     /// not leave the row claiming a family it never received.
     /// </summary>
-    public void RevertSelectedModel() => SelectedModel = _previousModel ?? "M/M/1";
+    public void RevertSelectedModel()
+    {
+        _suppressNotationSync = true;
+        try { SelectedModel = _previousModel ?? "M/M/1"; }
+        finally { _suppressNotationSync = false; }
+    }
 
     /// <summary>
     /// Records why this row cannot be built, in the row's single inline error

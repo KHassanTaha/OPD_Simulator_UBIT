@@ -576,3 +576,5 @@ delivered on `feat/wait-histogram-bins` (D-253/D-254); 9A and 9C follow in plan 
 
 - [x] DONE 2026-12-22 22:30 UI-283 Report charts and stage waits
 - [?] BLOCKED B-283 Confirm remaining contributor domains
+
+- [x] DONE 2026-12-22 23:37 QA-284 Recheck B01-B08 and C07

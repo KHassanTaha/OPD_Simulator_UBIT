@@ -488,6 +488,7 @@
                              above. -->
                         <StackPanel IsVisible="{Binding IsDiagnosticTrace}"
                                     Spacing="{DynamicResource SpaceM}">
+                            <TextBlock TextWrapping="Wrap" Text="Diagnostic runs use a continuous arrival window. Clinic hours and daily caps do not apply."/>
                             <controls:DropdownField x:Name="DurationDropdown"
                                                          Label="Duration"
                                                          Placeholder="Choose a duration…"

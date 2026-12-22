@@ -26,6 +26,22 @@ namespace OpdSimulator.App.Tests;
 /// </summary>
 public class Phase8CValidationTests
 {
+    [Theory]
+    [InlineData(100000, 99998, 1)]
+    [InlineData(99998, 100001, 0)]
+    public void ComparisonUsesArrivalCutoffEvenWhenLastEventDiffers(double cutoff, double elapsed, int count)
+    {
+        var result = new SimulationResult
+        {
+            RequestedHorizonMinutes = cutoff,
+            OperatingTimeMinutes = elapsed,
+            StageMetrics = new[] { Stage("Reception", .5, 1, 1, 1, .5) }
+        };
+        var rows = AnalyticalValidationService.Compare(result, "Exponential",
+            new[] { "Exponential" }, new[] { (.5, 1.0, 1) });
+        Assert.Equal(count, rows.Count);
+    }
+
     /// <summary>Builds one stage's metrics with the supplied simulated averages.</summary>
     private static StageMetrics Stage(
         string name,
