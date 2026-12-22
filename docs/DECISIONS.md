@@ -4019,3 +4019,6 @@ D-280 follow-up: use bounded queues for UI trace buffers so eviction is O(1) and
 Reuse ConfigPanelViewModel’s preview topology for effective routing. Show actual stage rows and counts even when inputs are incomplete; show pending routing instead of a misleading fixed bypass. Extract the owner-supplied square logo as PNG and multi-size ICO for Avalonia window and Windows executable. No new dependency.
 
 D-281: an empty stage name is a normal intermediate editing state. The preview now rejects it before creating a StageSpec and displays pending routing; retyping the name restores the resolved preview.
+
+### D-282 2026-12-22
+Remove the duplicate static workflow strip in WelcomeCard instead of adding dead-end navigation before results exist. Quick Steps remains, with less visual clutter and no progress indicator.

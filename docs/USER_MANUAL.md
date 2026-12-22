@@ -1691,3 +1691,5 @@ In Model → Stages, enable patient priorities and enter 1–10 comma-separated 
 View Calculations opens the actual completed run and has a section selector. Export PDF Report opens a destination picker after the full-appendix choice. The report includes the completed run's calculations, vector charts, configuration, all patient and recorded trace records if requested (including those beyond the screen’s 50,000-row limit, at the trace detail level selected for the run), and a unique run identifier. No simulation is launched to calculate or export the report.
 
 2026-12-22: The welcome page displays the current configured stage names and server counts, with routing pending until the simulation parameters form a valid topology. Priorities are assigned to patients and retained across all stages. Stage queue discipline determines whether the patient’s priority influences the order of service.
+
+The welcome screen gives guidance under Quick Steps. Use Simulation Setup to move between configuration steps.

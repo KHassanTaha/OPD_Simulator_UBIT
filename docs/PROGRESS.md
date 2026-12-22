@@ -6301,3 +6301,5 @@ Not done, deliberately: no change to the D-137 steady-state gate, so the widget 
 2026-12-22 First build passed; new test reached a correct two-stage rendering and then reproduced StageSpec exception when the name was emptied (guard was added after the first compilation). Rebuild verifies the fix. ExtractAssociatedIcon verified the compiled apphost contains the supplied logo at 32×32; evidence logs/screenshots/opd-executable-icon.png.
 
 2026-12-22 16:43 D-281 verified on Windows Debug. MainWindow headless walkthrough changed stage count 3→2, renamed Triage, set two servers, configured exit/bypass, observed live nodes and routing, cleared and restored name, then reduced to one stage. Screenshot logs/screenshots/live-network-welcome-verified.png. Extracted executable icon logs/screenshots/opd-executable-icon.png. dotnet build passed 0 warnings/errors; dotnet test --no-build --logger "console;verbosity=detailed" passed 1204/1204 (207 Core, 139 Data, 45 CLI, 813 App). Linux and native taskbar presentation were not tested.
+
+2026-12-22 16:51 Codex removed the static welcome tabs (UI-282). Windows build clean, 1204 tests passed.

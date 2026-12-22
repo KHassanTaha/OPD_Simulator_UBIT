@@ -775,3 +775,5 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 - FR-PDF-REPORT: A4 selectable vector report with shared calculations, actual topology, patient-level records, charts, optional complete recorded event appendix. UI trace remains capped; appendix retention respects the run's trace level.
 
 [UPDATED] 2026-12-22 FR-UI-5. Static three-stage welcome diagram and generic executable icon replaced by live configuration preview and the owner-supplied clinic mark. FR-PRIORITY wording clarifies patient-level assignment and stage-level service discipline.
+
+[UPDATED] UI-282 2026-12-22 Remove misleading welcome workflow tabs. Retain Quick Steps.

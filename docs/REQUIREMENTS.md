@@ -347,3 +347,5 @@ against the current code** (AGENTS §18).
 | FR-CALC-WORKSPACE | Run-bound calculation workspace | [x] | App/Controls/CalculationsDialog.axaml(.cs), App/Services/CalculationsTextBuilder.cs, App/ViewModels/ResultsPanelViewModel.cs | Phase8NDialogSizingTests; PriorityReportTests.ExportUsesActualPriorityRunAndCalculationRows | D-280 |
 
 | FR-PDF-REPORT | Run-bound selectable PDF report and optional appendix | [x] | App/Services/SimulationPdfReport.cs, App/Services/CollectionTraceSink.cs, App/Services/SimulationCoordinator.cs, App/Views/ResultsPanel.axaml(.cs) | PriorityReportTests.ExportUsesActualPriorityRunAndCalculationRows; FullAppendixRetentionDoesNotTruncateAtTheUiLimit | D-280 |
+
+[x] UI-282 D-282 src/OpdSimulator.App/Views/WelcomeCard.axaml Phase5cFixesTests
