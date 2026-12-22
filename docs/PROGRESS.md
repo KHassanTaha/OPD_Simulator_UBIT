@@ -1,3 +1,59 @@
+Session Handoff — 2026-12-22 16:17
+Branch: feature/priority-handling
+Status: Clean
+
+Done
+[x] Connected network audit and stage limit.
+[x] Downloadable CSV samples.
+[x] Priority disciplines and statistics.
+[x] Calculation workspace and PDF export.
+
+In Progress
+None
+
+What is complete:
+Connected zero-delay routing is verified for one to three stages. Priorities 1–10 with manual or empirical CSV frequencies, FIFO/non-preemptive/preemptive-resume disciplines, full patient records, observed inflows, shared calculations and A4 PDF exports are implemented. The full trace appendix is independent of the bounded UI display. Existing seeded FIFO regression passed.
+
+What remains:
+Native save-picker interaction and Linux runtime were not exercised. Stage waiting queues remain unlimited (the existing calendar/admission gate provides blocking). CSV import fits priority frequencies rather than replaying historical patient records. No explicit travel delay or stage-level priority reassignment was introduced.
+
+Next Session Should Start With
+Review the priority workflow, sample PDF and native save dialogs (owner visual acceptance).
+None.
+
+Blocked
+None for the automated Windows gate; existing manual visual/keyboard and Linux verification remain in BLOCKERS.md.
+
+Git State
+Commits made this session: 9dac516 feat: add priority scheduling and run-bound simulation reports; handoff documentation.
+Pushed to origin: No — local branch, following the owner's existing preference to push themselves.
+Uncommitted changes: None
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1203 passed, 0 failed (207 Core, 139 Data, 45 CLI, 812 App)
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.Core: Engine, StageMetrics, SimulationResult, PatientRecord, Patient, Server, Queue, QueueDiscipline, StageSpec, Stage, NetworkTopology and trace types.
+src/OpdSimulator.App: config, preset, result, calculation, sample CSV, trace, analytical applicability and PDF services/views.
+src/OpdSimulator.Data, src/OpdSimulator.Cli: import validation and stage/routing bounds.
+samples/sample_priority_clinic.csv, README.md, .gitignore: sample and launch discovery.
+docs/: project records and manuals.
+tests/: PriorityNetworkTests, PriorityReportTests and affected stage-limit or calculation selector fixtures.
+
+Decisions Made
+D-277 — Network audit and 3-stage limit.
+D-278 — CSV sample.
+D-279 — Priority scheduling.
+D-280 — Calculation and PDF rendering.
+
+Assumptions Added/Changed
+[VERIFIED] User requested one to three stages and priorities. Existing queues are unlimited; the calendar and cap reject external arrivals. Priority 1 is highest. Imported values supply empirical frequencies.
+
+Notes for Next Session
+Final evidence: logs/screenshots/priority-results-verified.png, logs/screenshots/priority-report-network-page1.png, logs/priority-simulation-report-example.pdf. Example seed 42 PDF has 10 A4 pages, 19,194 selectable characters and 171 recorded events, with no extracted text block outside a page. Sample data is synthetic and tracked. No external push was made. Run dotnet run --project src/OpdSimulator.App to view the updated app on Windows.
+
 Session Handoff — 2026-12-21 23:14
 Branch: feauture/ui-enhancement
 Status: Clean
