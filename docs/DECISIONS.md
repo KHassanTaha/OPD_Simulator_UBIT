@@ -3994,3 +3994,40 @@ Append About after Help to preserve tab indices and F1. Bind to Results.Welcome 
 Recheck Start on server edits even when the overload text stays empty. Blank and stable counts have identical capacity warnings but different completeness. Reuse the existing checks, accepting one form scan per edit rather than relying on focus changes or relaxing the threshold.
 
 Evidence: logs/server-before.log, ScreeningServerEditsRecheckStartWithoutBlur: “Cannot start: Screening needs at least one server.” The load was already 0.7425. Removed the text-only early return in UpdateCapacityWarning, keeping one eligibility check for each preview refresh.
+
+## D-277 — Network audit and 3-stage limit (2026-12-22)
+The external FEL Arrival is the only generator; RouteTo reuses Patient and advances at clock. The enum ends at DoctorEnd, so four or five stages cannot complete. Reject counts before modifying saved configuration; keep originals on disk. Keep event timing and FIFO draw order. Alternatives: extend enum or silently truncate, both rejected because the owner requested at most three stages.
+
+## D-278 — CSV sample (2026-12-22)
+Embed the existing validated three-stage sample. Save through Avalonia storage provider, preserving the actual schema; optional priority validates each row. Avoid a second parser or arbitrary synthetic format.
+
+## D-279 — Priority scheduling (2026-12-22)
+Use existing FEL and patient objects. A completion is associated with its exact Event instance; discarded interrupted events cannot advance the clock. Strictly higher priority may interrupt the lowest-priority busy patient whose service is not due now; ties select server index deterministically. Resume stored remaining work, account each busy segment without incrementing served until completion. Equal-priority queues use original stage arrival order, including after interruption. Priority draws occur only when enabled; existing admission gate stays intact. Unlimited waiting queues remain the supported capacity model. CSV priorities supply an empirical class distribution for generated patients.
+
+## D-280 — Calculation and PDF rendering (2026-12-22)
+Use actual run snapshot and existing CalculationRow list for both outputs. PDF uses SkiaSharp already used by charts, vector text and shapes with A4 pagination; no new external dependency. Add explicit appendix option; retain separate calculations window with section selector. The report is generated only from already-recorded outcomes.
+
+D-279 follow-up: equal priority after interruption retains original stage arrival sequence. Rejoining the tail would incorrectly let an equal-priority later arrival overtake a patient already served. Sequence is assigned from each stage’s observed arrival counter.
+
+D-280 follow-up: report/UI now format only applicable distribution parameters and display actual topology routing rather than typed or inferred probabilities. This corrects one-stage summaries that previously displayed a default Screening exit probability despite no early exit route.
+
+D-280 follow-up: existing CollectionTraceSink evicted events at 50,000 rows. Keep bounded UI rendering, but retain all structured events at the configured trace level for explicit full appendix export. This adds memory proportional to recorded events; Minimal retains none and report states count. A capacity-two test proves that the UI eviction does not remove report data.
+
+D-280 follow-up: use bounded queues for UI trace buffers so eviction is O(1) and generate PDF on a background task after capturing the run snapshot. Full event retention is separate from the UI cap.
+
+## D-281 — Live welcome network and clinic mark (2026-12-22)
+Reuse ConfigPanelViewModel’s preview topology for effective routing. Show actual stage rows and counts even when inputs are incomplete; show pending routing instead of a misleading fixed bypass. Extract the owner-supplied square logo as PNG and multi-size ICO for Avalonia window and Windows executable. No new dependency.
+
+D-281: an empty stage name is a normal intermediate editing state. The preview now rejects it before creating a StageSpec and displays pending routing; retyping the name restores the resolved preview.
+
+### D-282 2026-12-22
+Remove the duplicate static workflow strip in WelcomeCard instead of adding dead-end navigation before results exist. Quick Steps remains, with less visual clutter and no progress indicator.
+
+### D-283 2026-12-22
+Collect service spans in Engine to preserve interruption gaps independently of trace verbosity. Share record and chart projections across UI and PDF. Costs memory per service but avoids replay.
+
+### D-284 2026-12-22
+Use the requested diagnostic arrival window for long-run eligibility, retaining actual elapsed time for statistics. Calendar and legacy results retain existing checks. Keep fit requests separate from server edits and restore refused selections without executing another shortcut. Retain optional preset shape parameters instead of relying on rounded or inherited values. No changes to random draws or clinic admission rules.
+
+### D-285 2026-12-22
+Emit the transfer before dispatch. Predict queue size from server availability without extra draws. Share patient-relative timelines and absolute interval labels from stored service spans. Round display only. Use pages to limit visual density instead of scaling all patients onto a page.

@@ -66,7 +66,17 @@ public partial class CalculationsDialog : Window
         {
             _rows = value ?? Array.Empty<CalculationRow>();
             RowsContainer.Content = BuildBody(_rows);
+            SectionPicker.ItemsSource = _rows.Where(row => row.Kind == CalculationRowKind.Section)
+                .Select(row => row.Label).Concat(Run is null ? Array.Empty<string>() : RunPanels.Sections).ToArray();
         }
+    }
+
+    internal OpdSimulator.Core.Engine.SimulationResult? Run { get; init; }
+
+    private void OnSectionSelected(object? sender, SelectionChangedEventArgs args)
+    {
+        if (SectionPicker.SelectedItem is string name && RowsContainer.Content is Grid grid)
+            grid.Children.OfType<TextBlock>().FirstOrDefault(block => block.Text == name)?.BringIntoView();
     }
 
     private IReadOnlyList<CalculationRow> _rows = Array.Empty<CalculationRow>();
@@ -94,7 +104,7 @@ public partial class CalculationsDialog : Window
     /// rows) and because the column span varies by row kind. The window and the button
     /// row stay declarative; only the data-driven body is imperative.
     /// </remarks>
-    private static Control BuildBody(IReadOnlyList<CalculationRow> rows)
+    private Control BuildBody(IReadOnlyList<CalculationRow> rows)
     {
         if (rows.Count == 0)
         {
@@ -121,7 +131,9 @@ public partial class CalculationsDialog : Window
                 var heading = new TextBlock
                 {
                     Text = row.Label,
-                    FontWeight = FontWeight.SemiBold,
+                    FontWeight = FontWeight.Bold,
+                    FontSize = 17,
+                    Foreground = new SolidColorBrush(Color.Parse("#145C39")),
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, SpaceIndent, 0, 4),
                 };
@@ -141,7 +153,7 @@ public partial class CalculationsDialog : Window
                 Text = row.Label,
                 TextWrapping = TextWrapping.NoWrap,
                 VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(row.IndentLevel * SpaceIndent, 0, 8, 2),
+                Margin = new Thickness(row.IndentLevel * SpaceIndent, 4, 12, 4),
             };
 
             // TextWrapping.Wrap, never NoWrap and never a MaxWidth: a long value moves
@@ -149,7 +161,7 @@ public partial class CalculationsDialog : Window
             // phase fixes — the reader cannot tell a clipped number from a real one.
             var value = new TextBlock
             {
-                Text = row.Value,
+                Text = MinuteDisplay.Calculation(row.Value),
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 0, 0, 2),
@@ -162,6 +174,16 @@ public partial class CalculationsDialog : Window
             grid.Children.Add(label);
             grid.Children.Add(value);
             rowIndex++;
+        }
+
+        if (Run is not null)
+        {
+            foreach (var control in RunPanels.Build(new RunVisuals(Run)))
+            {
+                Grid.SetColumnSpan(control, 2);
+                Grid.SetRow(control, rowIndex++);
+                grid.Children.Add(control);
+            }
         }
 
         // One star row per content row: the grid grows with the run, and the

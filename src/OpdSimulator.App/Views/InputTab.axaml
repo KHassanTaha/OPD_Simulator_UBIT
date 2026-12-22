@@ -13,7 +13,7 @@
     <Grid RowDefinitions="Auto,*" Margin="16" RowSpacing="14">
             <!-- Upload / clear header card -->
             <Border Classes="PanelCard" Padding="16,14">
-                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
+                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10" RowSpacing="8">
                     <Button Grid.Column="0"
                             Content="Upload Data"
                             Command="{Binding UploadFileCommand}"
@@ -37,6 +37,10 @@
                             Classes="PrimaryButton"
                             IsVisible="{Binding HasFile}"
                             ToolTip.Tip="Go to the Simulation tab and fit the parameters from this file"/>
+                    <StackPanel Grid.Row="1" Grid.ColumnSpan="4" Spacing="4">
+                        <Button Content="Download Sample CSV" Click="DownloadSampleCsv" Classes="SecondaryButton"/>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Required: arrival_time, departure_stage (Screening or Doctor), paired reception/screening/doctor _start and _end columns for visited stages. Use HH:mm or HH:mm:ss. Optional: session_date (YYYY-MM-DD), priority (1–10). Leave unvisited stage times blank."/>
+                    </StackPanel>
                 </Grid>
             </Border>
 

@@ -37,7 +37,7 @@ internal static class TraceCommand
         "  --mu         one service rate μᵢ per stage, patients/minute/server (required)\n" +
         "  --servers    one server count cᵢ per stage (required)\n" +
         "  --stages     stage names, default the clinic flow (Reception, Screening, Doctor)\n" +
-        "  --p-exit     probability of exiting after Screening (needs ≥ 3 stages; default 0)\n" +
+        "  --p-exit     probability of exiting after the penultimate stage (needs ≥ 2 stages; default 0)\n" +
         "  --patients   stop the run after this many patients have fully exited (required)\n" +
         "  --seed       random seed, default 42 (FR-VAL-3)\n" +
         "  --level      trace detail: minimal | standard | detailed | debug (default detailed)\n" +
@@ -88,9 +88,14 @@ internal static class TraceCommand
             stderr.WriteLine($"Invalid --p-exit value '{pExitText}' (must be in [0, 1)).");
             return 2;
         }
-        if (pExit > 0 && servers.Length < 3)
+        if (servers.Length > 3)
         {
-            stderr.WriteLine("--p-exit needs at least three stages (an exit stage plus a downstream stage).");
+            stderr.WriteLine("A network must contain one to three stages.");
+            return 2;
+        }
+        if (pExit > 0 && servers.Length < 2)
+        {
+            stderr.WriteLine("--p-exit needs at least two stages (an exit stage plus a downstream stage).");
             return 2;
         }
 

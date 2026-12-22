@@ -184,19 +184,54 @@
                  into a two-column row so the "View Calculations" action can sit
                  on the same line as the heading it belongs to, right-aligned. -->
             <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
-                <TextBlock Text="Performance Measures" VerticalAlignment="Center"
+                <TextBlock Text="Performance Measures" TextWrapping="Wrap" VerticalAlignment="Center"
                            FontSize="{DynamicResource FontSizeTitle}"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource BrushTextPrimary}"/>
-                <Button Grid.Column="1"
-                        Content="View Calculations"
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                <Button Content="Export PDF Report" Classes="SecondaryButton" Click="ExportPdf" IsVisible="{Binding HasCalculations}"/>
+                <Button Content="View Calculations"
                         Classes="SecondaryButton"
                         Command="{Binding ShowCalculationsCommand}"
                         IsVisible="{Binding HasCalculations}"
                         VerticalAlignment="Center"
                         ToolTip.Tip="Show the formulas and inputs behind every number on this tab."/>
+                </StackPanel>
             </Grid>
 
+            <Expander Header="Patient Gantt chart" IsVisible="{Binding HasCalculations}"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <controls:JourneyView DataContext="{Binding ReportResult}"/>
+            </Expander>
+
+            <Border Classes="PanelCard" IsVisible="{Binding HasPriorityResults}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Priority analysis" FontWeight="Bold" FontSize="17"/>
+                    <TextBlock Text="Priority 1 is highest. Times describe completed patients; interruptions include all admitted patients." Classes="Caption" TextWrapping="Wrap"/>
+                    <ItemsControl ItemsSource="{Binding PriorityResults}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Classes="KpiCard" Margin="0,3">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock FontWeight="SemiBold" Text="{Binding Priority, StringFormat='Priority {0}'}"/>
+                                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding Arrivals, StringFormat='Arrivals {0}'}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Completed, StringFormat='Completed {0}'}"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Blocked, StringFormat='Blocked {0}'}"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding Interruptions, StringFormat='Interruptions {0}'}"/>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding AverageWait, StringFormat='Wait {0:F0} min'}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding AverageSystemTime, StringFormat='System {0:F0} min'}"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding MaximumWait, StringFormat='Max wait {0:F0} min'}"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
             <!-- Metrics widget (FR-STAT-6/7). -->
             <Border IsVisible="{Binding ShowMetrics}"
                     Classes="PanelCard">
@@ -225,7 +260,7 @@
                                                    FontWeight="Medium"
                                                    Foreground="{DynamicResource BrushTextSecondary}"
                                                    TextAlignment="Left"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Value}" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                        <TextBlock Grid.Column="1" Text="{Binding DisplayValue}" VerticalAlignment="Center" HorizontalAlignment="Left"
                                                    FontSize="{DynamicResource FontSizeKpi}"
                                                    FontWeight="Bold"
                                                    Foreground="{DynamicResource BrushTextPrimary}"
@@ -266,10 +301,17 @@
                                     <TextBlock Grid.Column="4" Text="{Binding ServiceRate}" TextAlignment="Right"/>
                                     <TextBlock Grid.Column="5" Text="{Binding Rho}" TextAlignment="Right"/>
                                     <TextBlock Grid.Column="6" Text="{Binding Served}" TextAlignment="Right"/>
-                                    <TextBlock Grid.Column="7" Text="{Binding Wait}" TextAlignment="Right"/>
+                                    <TextBlock Grid.Column="7" Text="{Binding DisplayWait}" TextAlignment="Right"/>
                                     <TextBlock Grid.Column="8" Text="{Binding Queue}" TextAlignment="Right"/>
                                     <TextBlock Grid.Column="9" Text="{Binding Utilisation}" TextAlignment="Right"/>
                                 </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding StageInflowResults}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Classes="Caption" TextWrapping="Wrap"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
@@ -301,7 +343,7 @@
                                                    TextAlignment="Right"/>
                                         <TextBlock Grid.Column="1" Text="{Binding StageName}" FontWeight="SemiBold" ToolTip.Tip="{Binding StageName}" TextAlignment="Left"/>
                                         <TextBlock Grid.Column="2" Text="{Binding BacklogAtClose}" TextAlignment="Left"/>
-                                        <TextBlock Grid.Column="3" Text="{Binding DrainMinutes}" TextAlignment="Right"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding DisplayDrainMinutes}" TextAlignment="Right"/>
                                         <TextBlock Grid.Column="4" Text="{Binding Basis}"
                                                    FontSize="{DynamicResource FontSizeCaption}"
                                                    Foreground="{DynamicResource BrushTextSecondary}"
@@ -380,10 +422,10 @@
                                         <TextBlock Grid.Column="1" Text="{Binding Session}" TextAlignment="Left"/>
                                         <TextBlock Grid.Column="2" Text="{Binding Stage}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextAlignment="Left"/>
                                         <TextBlock Grid.Column="3" Text="{Binding Served}" TextAlignment="Right"/>
-                                        <TextBlock Grid.Column="4" Text="{Binding MeanWait}" TextAlignment="Right"/>
+                                        <TextBlock Grid.Column="4" Text="{Binding DisplayMeanWait}" TextAlignment="Right"/>
                                         <TextBlock Grid.Column="5" Text="{Binding MeanQueue}" TextAlignment="Right"/>
                                         <TextBlock Grid.Column="6" Text="{Binding BacklogAtClose}" TextAlignment="Right"/>
-                                        <TextBlock Grid.Column="7" Text="{Binding Drain}" TextAlignment="Right"/>
+                                        <TextBlock Grid.Column="7" Text="{Binding DisplayDrain}" TextAlignment="Right"/>
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -674,8 +716,8 @@
                                                    Foreground="{DynamicResource BrushTextMuted}"
                                                    TextAlignment="Right"/>
                                         <TextBlock Grid.Column="1" Text="{Binding StageName}" TextAlignment="Left"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding SimulatedAvgWait, StringFormat={}{0:0.###}}" TextAlignment="Right"/>
-                                        <TextBlock Grid.Column="3" Text="{Binding AnalyticalAvgWait, StringFormat={}{0:0.###}}" TextAlignment="Right"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding SimulatedAvgWait, StringFormat={}{0:0}}" TextAlignment="Right"/>
+                                        <TextBlock Grid.Column="3" Text="{Binding AnalyticalAvgWait, StringFormat={}{0:0}}" TextAlignment="Right"/>
                                         <TextBlock Grid.Column="4" Text="{Binding SimulatedQueueLength, StringFormat={}{0:0.###}}" TextAlignment="Right"/>
                                         <TextBlock Grid.Column="5" Text="{Binding AnalyticalQueueLength, StringFormat={}{0:0.###}}" TextAlignment="Right"/>
                                         <TextBlock Grid.Column="6" Text="{Binding DeltaPercent, StringFormat={}{0:0.#}}" TextAlignment="Right"/>
@@ -777,9 +819,9 @@
                                         <Grid ColumnDefinitions="0.65*,1.2*,1.2*,1.4*,0.85*,1.4*,0.85*,0.85*,2.4*">
                                             <SelectableTextBlock Grid.Column="0" Text="{Binding SerialNumber}"
                                                                  Classes="TraceCell" TextAlignment="Right"/>
-                                            <SelectableTextBlock Grid.Column="1" Text="{Binding Time}"
+                                            <SelectableTextBlock Grid.Column="1" Text="{Binding MinuteLabel}"
                                                                  Classes="TraceCell" TextAlignment="Right"/>
-                                            <SelectableTextBlock Grid.Column="2" Text="{Binding Clock}"
+                                            <SelectableTextBlock Grid.Column="2" Text="{Binding ClockLabel}"
                                                                  Classes="TraceCell"/>
                                             <SelectableTextBlock Grid.Column="3" Text="{Binding Type}"
                                                                  Classes="TraceCell"/>

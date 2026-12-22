@@ -29,6 +29,9 @@ public sealed class NetworkTopology
 {
     private readonly StageSpec[] _stageSpecs;
 
+    /// <summary>Optional relative class weights (priority 1 first); empty disables assignment.</summary>
+    public IReadOnlyList<double> PriorityWeights { get; init; } = Array.Empty<double>();
+
     /// <summary>
     /// Creates a serial network configuration.
     /// </summary>
@@ -66,8 +69,8 @@ public sealed class NetworkTopology
     {
         if (arrivalRate <= 0)
             throw new ArgumentOutOfRangeException(nameof(arrivalRate), arrivalRate, "Arrival rate λ must be strictly positive.");
-        if (stageSpecs is null || stageSpecs.Count == 0)
-            throw new ArgumentException("At least one stage is required.", nameof(stageSpecs));
+        if (stageSpecs is null || stageSpecs.Count is < 1 or > 3)
+            throw new ArgumentException("A network must contain between one and three stages.", nameof(stageSpecs));
         if (exitProbability < 0.0 || exitProbability >= 1.0)
             throw new ArgumentOutOfRangeException(nameof(exitProbability), exitProbability, "Exit probability must be in [0, 1).");
         if (exitProbability > 0.0 && (exitStageIndex < 0 || exitStageIndex >= stageSpecs.Count))
@@ -450,6 +453,11 @@ public sealed class NetworkTopology
     /// </exception>
     public void Validate()
     {
+        if (PriorityWeights.Count > 10 || PriorityWeights.Any(weight => !double.IsFinite(weight) || weight < 0)
+            || (PriorityWeights.Count > 0 && !(PriorityWeights.Sum() > 0 && double.IsFinite(PriorityWeights.Sum()))))
+            throw new ArgumentException("Priority weights must contain one to ten nonnegative finite values with positive total.");
+        if (_stageSpecs.Any(stage => !Enum.IsDefined(stage.Discipline)))
+            throw new ArgumentException("Unsupported queue discipline.");
         var unstable = new List<UnstableStage>();
         for (int i = 0; i < _stageSpecs.Length; i++)
         {

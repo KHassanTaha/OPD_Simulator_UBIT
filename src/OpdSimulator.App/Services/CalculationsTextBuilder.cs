@@ -62,6 +62,18 @@ public sealed record CalculationRow(
 /// </remarks>
 public static class CalculationsTextBuilder
 {
+    /// <summary>Formats only applicable distribution parameters in the simulator's minute axis.</summary>
+    public static string DescribeDistribution(OpdSimulator.Core.Distributions.DistributionSpec specification)
+    {
+        var fields = new List<string> { $"mean {Num(specification.Mean, 4)} min" };
+        if (specification.StdDev is double sd) fields.Add($"σ {Num(sd, 4)} min");
+        if (specification.Shape is double shape) fields.Add($"shape {Num(shape, 4)}");
+        if (specification.Scale is double scale) fields.Add($"scale {Num(scale, 4)}");
+        if (specification.Min is double min) fields.Add($"min {Num(min, 4)} min");
+        if (specification.Max is double max) fields.Add($"max {Num(max, 4)} min");
+        return $"{specification.Family} ({string.Join(", ", fields)})";
+    }
+
     /// <summary>Culture-invariant percent, e.g. 0.4231 → "42.31%".</summary>
     private static string Percent(double value) =>
         (value * 100).ToString("0.00", CultureInfo.InvariantCulture) + "%";
@@ -200,6 +212,12 @@ public static class CalculationsTextBuilder
         }
 
         Section(text, "ARRIVAL PROCESS");
+        if (result.Topology is { } runTopology)
+        {
+            Field(text, "Distribution parameters (external gap in minutes)", DescribeDistribution(runTopology.EffectiveArrivalDistribution));
+            Field(text, "Configured routing", $"Exit p = {runTopology.ExitProbability:0.####}; bypass p = {runTopology.BypassProbability:0.####}");
+            Field(text, "Waiting queue capacity", "Unlimited at every stage; admission cap is a separate external gate.");
+        }
         var lambda = parameters?.ManualArrivalRate;
         Field(text, "Arrival rate λ", lambda is null
             ? "fitted from the loaded data file"
@@ -314,6 +332,8 @@ public static class CalculationsTextBuilder
             }
 
             Field(text, $"{stage.StageName} — family", ServiceFamilyOf(parameters, index) ?? "(engine default: Exponential)");
+            if (result.Topology is { } actual && index < actual.StageSpecs.Count)
+                Field(text, "  Actual service parameters (minutes)", DescribeDistribution(actual.StageSpecs[index].EffectiveServiceDistribution));
         }
 
         Section(text, "UTILISATION");
@@ -374,7 +394,20 @@ public static class CalculationsTextBuilder
         Field(text, "Throughput", $"{Num(result.ThroughputPerMinute, 5)} patients/min");
         Field(text, "Mean queue length (time-weighted)", Num(result.AverageQueueLength, 4));
         Field(text, "Mean wait", $"{Num(result.AverageWaitMinutes, 3)} min");
-        if (parameters?.PExitOverride is double pexit)
+        if (result.Topology is { } actualTopology)
+        {
+            Field(text, "Exit probability p_exit", Percent(actualTopology.ExitProbability));
+            Field(text, "Bypass probability p_bypass", Percent(actualTopology.BypassProbability));
+            Field(text, "External λ₀", $"{Num(actualTopology.ArrivalRate)} patients/min");
+            for (int index = 0; index < actualTopology.StageSpecs.Count; index++)
+            {
+                var spec = actualTopology.StageSpecs[index];
+                double inflow = actualTopology.EffectiveArrivalRate(index);
+                Field(text, $"{spec.Name} — expected (offered / admitted)", $"{Num(actualTopology.OfferedArrivalRate(index))} / {Num(inflow)} patients/min");
+                Field(text, "  ρ = λᵢ / (c × μ)", $"{Num(inflow)} ÷ ({spec.ServerCount} × {Num(spec.ServiceRate)}) = {Num(actualTopology.RhoFor(index))}");
+            }
+        }
+        else if (parameters?.PExitOverride is double pexit)
         {
             Field(text, "Exit probability p_exit", Percent(pexit));
             Field(text, "  expected share leaving", Percent(pexit));
@@ -384,10 +417,13 @@ public static class CalculationsTextBuilder
         // Direct-to-Doctor (D-179). Reported from the value the run ACTUALLY used,
         // not the typed one, because a network with fewer than three stages cannot
         // route a bypass and the coordinator normalises it to zero.
-        double pBypassUsed = effectiveBypassProbability;
-        Field(text, "Bypass probability p_bypass", Percent(pBypassUsed));
-        Field(text, "  expected share skipping Screening", Percent(pBypassUsed));
-        Field(text, "  expected share reaching Screening", Percent(1 - pBypassUsed));
+        double pBypassUsed = result.Topology is null ? effectiveBypassProbability : 0;
+        if (result.Topology is null)
+        {
+            Field(text, "Bypass probability p_bypass", Percent(pBypassUsed));
+            Field(text, "  expected share skipping Screening", Percent(pBypassUsed));
+            Field(text, "  expected share reaching Screening", Percent(1 - pBypassUsed));
+        }
 
         if (pBypassUsed > 0)
         {
@@ -399,10 +435,24 @@ public static class CalculationsTextBuilder
         }
 
         Section(text, "PER-STAGE RESULT");
+        Field(text, "Observed flow", "Observed inflow = actual stage admissions ÷ operating minutes; expected λ is derived from routing probabilities.");
+        Field(text, "System generated / completed / blocked",
+            $"{result.Patients.Count} / {result.TotalPatientsServed} / {result.NotAdmittedArrivals}");
+        Field(text, "Mean system wait (simulation)", $"{Num(result.AverageWaitMinutes, 3)} min");
+        Field(text, "Mean system time (simulation)", $"{Num(result.AverageSystemTimeMinutes, 3)} min");
+        Field(text, "Throughput (simulation)", $"{result.TotalPatientsServed} ÷ {Num(result.OperatingTimeMinutes, 3)} = {Num(result.ThroughputPerMinute, 3)} patients/min");
+
         foreach (var stage in stageMetrics)
         {
+            Field(text, $"{stage.StageName} — expected / observed λ", $"{Num(stage.ArrivalRate)} / {Num(stage.ObservedArrivalRate)} patients/min ({stage.ObservedArrivals} arrivals)");
+            Field(text, $"{stage.StageName} — mean service / stage time", $"{Num(stage.AverageServiceMinutes, 3)} / {Num(stage.AverageStageTimeMinutes, 3)} min");
             Field(text, $"{stage.StageName} — served", stage.PatientsServed.ToString(CultureInfo.InvariantCulture));
             Field(text, $"{stage.StageName} — mean wait", $"{Num(stage.AverageWaitMinutes, 3)} min");
+            if (stage.PatientsServed > 0)
+                Field(text, "  Wq = accumulated wait / served",
+                    $"{Num(stage.AverageWaitMinutes * stage.PatientsServed, 3)} patient-min ÷ {stage.PatientsServed} = {Num(stage.AverageWaitMinutes, 3)} min (numerator reconstructed from recorded mean)");
+            Field(text, "  Lq = integrated queue area / T",
+                $"{Num(stage.AverageQueueLength * result.OperatingTimeMinutes, 3)} patient-min ÷ {Num(result.OperatingTimeMinutes, 3)} min = {Num(stage.AverageQueueLength, 3)} patients (area reconstructed from recorded mean)");
             Field(text, $"{stage.StageName} — mean queue", Num(stage.AverageQueueLength, 4));
 
             // The scalar is the FINAL session's state. On a multi-day run the mean
@@ -428,6 +478,22 @@ public static class CalculationsTextBuilder
             }
         }
 
+        if (result.PriorityStatistics.Count > 0)
+        {
+            Section(text, "PRIORITY ANALYSIS — OBSERVED");
+            Field(text, "Definitions", "Priority 1 highest. Wq = total queue time including interruptions ÷ completed patients. W = total time from external arrival to exit ÷ completed patients.");
+            foreach (var priority in result.PriorityStatistics)
+            {
+                Field(text, $"Priority {priority.Priority}", $"Arrivals {priority.Arrivals}; completed {priority.Completed}; blocked {priority.Blocked}; interruptions {priority.Interruptions}");
+                if (priority.Completed > 0)
+                {
+                    var completedPriority = result.Patients.Where(patient => patient.Priority == priority.Priority && patient.Exit.HasValue).ToArray();
+                    Field(text, "  Wq = Σ wait / completed", $"{Num(completedPriority.Sum(patient => patient.Wait), 3)} ÷ {priority.Completed} = {Num(priority.AverageWait, 3)} min");
+                    Field(text, "  W = Σ(exit − arrival) / completed", $"{Num(completedPriority.Sum(patient => patient.Exit!.Value - patient.Arrival), 3)} ÷ {priority.Completed} = {Num(priority.AverageSystemTime, 3)} min");
+                }
+                Field(text, "  Mean wait / system / maximum wait", $"{Num(priority.AverageWait, 3)} / {Num(priority.AverageSystemTime, 3)} / {Num(priority.MaximumWait, 3)} min");
+            }
+        }
         return text;
     }
 

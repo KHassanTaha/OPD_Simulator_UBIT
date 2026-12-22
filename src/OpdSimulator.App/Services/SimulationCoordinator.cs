@@ -34,6 +34,9 @@ public sealed record RunOutcome(
     /// Empty for a refused run or a trace level that recorded nothing.
     /// </summary>
     public IReadOnlyList<TraceEvent> TraceEvents { get; init; } = Array.Empty<TraceEvent>();
+
+    /// <summary>Full recorded trace for an explicitly requested appendix, independent of the UI cap.</summary>
+    public IReadOnlyList<TraceEvent> FullTraceEvents { get; init; } = Array.Empty<TraceEvent>();
 }
 
 /// <summary>
@@ -90,6 +93,9 @@ public static class SimulationCoordinator
     /// <param name="significanceLevel">α used for every chi-square verdict (5d.2, D-113).</param>
     public static RunOutcome Run(SimulationParameters parameters, DataBindingResult? binding, Action<string>? status = null, double significanceLevel = FitsService.DefaultAlpha)
     {
+        if (parameters.StageNames.Count is < 1 or > 3)
+            return Refused(Array.Empty<FitReport>(), 0, 0, "A network must contain one to three stages.");
+
         status?.Invoke("Fitting distributions…");
         var fits = BuildFits(parameters, binding, significanceLevel);
 
@@ -209,10 +215,13 @@ public static class SimulationCoordinator
                 exitStageIndex, routingExitProbability,
                 routingBypassProbability, bypassStageIndex, bypassDestinationIndex,
                 capRate, capStageIndex,
-                arrivalSpec);
+                arrivalSpec)
+            {
+                PriorityWeights = ResolvePriorityWeights(parameters, binding)
+            };
 
             var traceLevel = TraceLevelFromName(parameters.TraceLevelName);
-            var sink = new CollectionTraceSink(traceLevel);
+            var sink = new CollectionTraceSink(traceLevel, retainFullTrace: true);
             var engine = new Engine(new SeededRandomSource(), Log.Logger);
 
             SimulationResult result = parameters.RunMode == RunMode.DiagnosticTrace
@@ -224,6 +233,7 @@ public static class SimulationCoordinator
             return new RunOutcome(result, fits, sink.Lines, exitProbability, routingBypassProbability, null)
             {
                 TraceEvents = sink.Events,
+                FullTraceEvents = sink.FullEvents,
             };
         }
         catch (UnstableSystemException ex)
@@ -231,7 +241,7 @@ public static class SimulationCoordinator
             Log.Warning(ex, "Run refused: unstable configuration");
             return Refused(fits, exitProbability, bypassProbability, ex.Message);
         }
-        catch (ArgumentOutOfRangeException ex) when (string.Equals(ex.ParamName, "exitProbability", StringComparison.Ordinal))
+        catch (ArgumentException ex)
         {
             Log.Warning(ex, "Run refused: exit probability out of the [0, 1) contract");
             return Refused(fits, exitProbability, bypassProbability, ex.Message);
@@ -294,6 +304,19 @@ public static class SimulationCoordinator
     /// This is a misconfiguration rather than a user error, so it is surfaced loudly
     /// instead of being papered over by padding or truncating a list.
     /// </exception>
+    private static IReadOnlyList<double> ResolvePriorityWeights(SimulationParameters parameters, DataBindingResult? binding)
+    {
+        if (!parameters.ImportPriorityWeights)
+            return parameters.PriorityWeights;
+        var rows = binding?.DataSet?.Rows ?? throw new ArgumentException("Upload CSV data containing a priority column.");
+        var levels = rows.Select(row => row.TryGetValue("priority", out var value) &&
+            int.TryParse(value, out int level) && level is >= 1 and <= 10 ? level :
+            throw new ArgumentException("Every CSV row must have a priority between 1 and 10.")).ToArray();
+        if (levels.Length == 0)
+            throw new ArgumentException("No patient priorities found in the uploaded file.");
+        return Enumerable.Range(1, levels.Max()).Select(level => (double)levels.Count(p => p == level)).ToArray();
+    }
+
     private static (List<StageSpec>? Specs, string? MissingStageName) BuildStageSpecs(SimulationParameters parameters, DataBindingResult? binding)
     {
         int stageCount = parameters.StageNames.Count;
@@ -339,7 +362,11 @@ public static class SimulationCoordinator
                 name,
                 parameters.ServerCounts[i],
                 mu,
-                spec));
+                spec)
+            {
+                Discipline = i < parameters.StageDisciplines.Count ? parameters.StageDisciplines[i] :
+                    OpdSimulator.Core.Queues.QueueDiscipline.Fifo
+            });
         }
 
         if (specs.Count != stageCount)

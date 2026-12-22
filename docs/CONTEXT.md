@@ -707,3 +707,14 @@ stop mode — not the fix for the histogram the owner saw.
 
 
 [VERIFIED] 2026-12-21 Owner screenshots show Screening G/G/1 at ρ = 1.485 and a stale missing-server message with G/G/2. Changing focus did not clear it.
+
+[VERIFIED] 2026-12-22 Owner requests 1–3 stages, priority scheduling, sample CSV, calculations and a PDF. Existing queue capacity is unlimited; the existing admission gate is the blocking mechanism. Travel delay and reassignment are not currently configured.
+
+[VERIFIED] 2026-12-22 Owner supplied logo set and requested live network. Patient priority remains stable across the network; each stage chooses its discipline.
+
+[VERIFIED] UI-283 Git records engine and integration work by Taha Hassan and priority and dashboard work by Syed Zayan Ali. [UNVERIFIED] Four other member domains need team confirmation.
+
+[VERIFIED] C07 Diagnostic mode has no calendar admission gate. B04/B05 the final service event differs from the requested horizon.
+[UNVERIFIED] B01 original failing key and B07 exact cause. QA-Recheck-Files.zip unavailable.
+
+[VERIFIED] UI-285 Rounded journey endpoints can coincide even during a positive short wait. Geometry and queue statistics use the original times.

@@ -150,7 +150,7 @@ public class CliSimulateNetworkTests
     public static IEnumerable<object[]> InvalidArgumentsCases()
     {
         yield return new object[] { new[] { "--lambda", "0.2", "--c", "1,2", "--mu", "0.5,0.25,0.2" } };                 // length mismatch
-        yield return new object[] { new[] { "--lambda", "0.2", "--c", "1,2", "--mu", "0.5,0.25", "--p-exit", "0.7" } };   // p-exit needs ≥ 3 stages
+        yield return new object[] { new[] { "--lambda", "0.2", "--c", "1", "--mu", "0.5", "--p-exit", "0.7" } };   // p-exit needs downstream stage
         yield return new object[] { new[] { "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--days", "5", "--horizon", "1000" } }; // conflicting run modes
         yield return new object[] { new[] { "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--start-day", "Monday" } };           // start-day without --days
         yield return new object[] { new[] { "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--cap", "5" } };                       // cap without --days

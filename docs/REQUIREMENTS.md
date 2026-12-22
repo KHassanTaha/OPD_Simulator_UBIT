@@ -6,7 +6,7 @@ spec → code → test → decision.
 **Source of truth:** `PRD.md` (master). If this file disagrees with PRD.md,
 PRD.md wins.
 
-**Last synced with PRD.md:** 2026-12-20 (v1.18.1)
+**Last synced with PRD.md:** 2026-12-22 (v1.19.0)
 **Status vocabulary:** `[ ]` TODO · `[~]` IN PROGRESS · `[x]` DONE ·
 `[?]` BLOCKED · `[-]` CANCELLED
 
@@ -20,7 +20,7 @@ PRD.md wins.
 | FR-UI-2 | Input validation (numeric, file type, mode mismatch) | [~] | Controls/ValidatedField.axaml + Views/ConfigPanel.axaml | — (edge-case test rows outstanding) | D-080 |
 | FR-UI-3 | Background thread + progress indicator | [x] | ViewModels/MainViewModel.cs (Task.Run on RunRequested, Dispatcher.UIThread.Post updates) + ViewModels/ResultsPanelViewModel.cs (IsRunning) | Phase5RunFlowTests (coordinator outcome delivery) + ResultsPanelViewModel.IsRunning smoke | D-078, D-104 |
 | FR-UI-4 | Charts via LiveCharts2 (P1 + P2) | [x] | Views/InputAnalysisView.axaml, ViewModels/InputAnalysisViewModel.cs, ViewModels/InputAnalysisChartViewModel.cs, Services/InputAnalysisService.cs, Services/ChartControlBuilder.cs, Services/QueueLengthChartService.cs, Services/WaitHistogramService.cs, ViewModels/ResultsPanelViewModel.cs, Views/ResultsPanel.axaml, src/OpdSimulator.Core/Queues/Queue.cs, src/OpdSimulator.Core/Engine/StageMetrics.cs, src/OpdSimulator.Core/Engine/Engine.cs (8Z censored waits) (6c.2 = input histogram cards + fitted-PDF overlay; 6c.3 = per-fit chi-square observed-vs-expected bars with verbatim ResultsPanel caption; 6c.4 = per-server utilisation widget on the Results tab, run-driven per D-121; 6c.5 = P2 complete — queue-length-over-time lines per stage (min-max decimation ≤ 2000 pts, D-122) + one-stage waiting-time histogram with optional log-scale Y, both Results widgets under FR-UI-14; 6c.6 = gate verified — rendered picker lists exactly the Results widgets, empty/error states for all three chart widgets, all-widgets-in-one-frame screenshot; 8B = simulation-verification widget (output-side chi-square on the engine's own retained samples + one histogram per series) under FR-UI-14; 8Z = zero bar + p95 ladder bins + overflow + named axes + integer Y ticks + censored-wait caption, D-224) | Phase6c2HistogramTests + Phase6c3ChiSquareTests + Phase6c4UtilisationTests + Phase6c4Screenshot + Phase6c5ChartTests + Phase8ZWaitHistogramTests + Phase8ZHistogramScreenshot + Phase6c6WidgetSelectorTests + Phase6c6EmptyStateTests + Phase6c6Screenshots + Phase8BVerificationTests (App.Tests) + Phase8ZCensoredWaitTests (Core.Tests) | D-118, D-119, D-120, D-121, D-122, D-123, D-124, D-136, D-224, D-254 |
-| FR-UI-5 | Welcome/landing panel (logos, course, members, professor) | [x] | Views/WelcomeCard.axaml, ViewModels/WelcomeCardViewModel.cs, CourseInfo.cs (src/OpdSimulator.App/CourseInfo.cs) | Phase5RunFlowTests.WelcomeCard_VisibleInitially_ReplacedByFirstRunAttempt (App.Tests) | D-077, D-104 |
+| FR-UI-5 | Welcome/landing panel, live configured network and clinic icon | [x] | Views/WelcomeCard.axaml, Views/MainWindow.axaml, ViewModels/WelcomeCardViewModel.cs, ConfigPanelViewModel.cs, ClinicNetworkPreview.cs, Assets/opd-clinic.ico, CourseInfo.cs | Phase5RunFlowTests.WelcomeCard_VisibleInitially_ReplacedByFirstRunAttempt; Phase5cFixesTests.WelcomeNetworkTracksConfigurationAndUsesClinicIcon | D-077, D-104, D-281 |
 | FR-UI-6 | Labelled dropdowns on the platform-standard ComboBox (prebuilt; click/Alt+Down opens, arrows move, Enter commits, Escape closes) with persistent label, format placeholder, tooltip and "?" help anchor. Type-to-filter, × clear and "no matches" were dropped by owner request in Phase 8X | [x] | Controls/DropdownField.axaml + .axaml.cs (ComboBox wrapper), Controls/TimeUnitSelector.axaml, Views/{ConfigPanel,InputTab,ResultsPanel,ControlsDemo}.axaml | Phase8EFixTests (3 ComboBox tests), ControlsSmokeTests, Phase8EScreenshots, Phase8SScreenshots, Phase8XTests | **D-218** (supersedes D-080) |
 | FR-UI-7 | Disabled field treatment (dimmed + reason tooltip) | [~] — Start is now a completeness gate with a naming banner (D-128); dimmed/tooltip audit of the remaining disabled controls pending | Views/ConfigPanel.axaml + ViewModels/ConfigPanelViewModel.cs (StartBlockedMessage) | Phase7CTests (ManualMode_*/FitMode_* blocked + message tests) | D-128 |
 | FR-UI-8 | Hover tooltips on every interactive control (≤120 chars) | [x] | Controls/InfoIcon.axaml (hover + HelpAnchor deep-link) | — (visual acceptance pending) | D-080 |
@@ -335,3 +335,25 @@ against the current code** (AGENTS §18).
 | FR-UI-WS | Clinic workspace and live FR-VAL-1 | [x] | src/OpdSimulator.App/Views/{MainWindow,InputTab,GuidePanel}.axaml, Controls/{StageRowControl,ValidatedField}.axaml, ViewModels/{StageRow,ConfigPanelViewModel}.cs, Services/ChartControlBuilder.cs | CompactRailWidensResults, CapacityFeedbackTracksEdits, ConfigHelpIcon_OpensHelpAtTheMappedSection, Phase7DScreenshots | D-271 |
 
 | FR-UI-ABOUT | About and icon refresh | [x] | src/OpdSimulator.App/Views/{MainWindow,AboutPanel,WelcomeCard,ResultsPanel}.axaml, CourseInfo.cs, ViewModels/WelcomeCardViewModel.cs | Phase3ShellTests.AboutShowsCreditsAndReturnsFromHelp, Phase7DTests.Shell_Tabs_AreSimulationInputTheoryHelpAbout | D-275 |
+
+| FR-NET-VERIFY | Connected network audit and observed stage inflow | [x] | src/OpdSimulator.Core/Engine/Engine.cs, Stages/NetworkTopology.cs, App/Services/AnalyticalValidationService.cs | PriorityNetworkTests.ConnectedStagesHaveOneExternalArrivalStream; BypassRoutingTests; StageFamilyDispatchTests | D-277, D-279 |
+
+| FR-STAGE-LIMIT | One to three stages with non-destructive rejection | [x] | Core/Stages/NetworkTopology.cs, App/ViewModels/ConfigPanelViewModel.cs, App/Services/PresetMapping.cs, Data/Validation/DataValidator.cs, Cli/Commands | PriorityNetworkTests.RejectFourStages; Phase4ConfigTests.StageCount_Change_ResizesRows; PriorityReportTests.OversizedPresetPreservesCurrentConfiguration | D-277 |
+
+| FR-CSV-SAMPLE | Downloadable parser-compatible CSV samples | [x] | samples/sample_priority_clinic.csv, App/Views/InputTab.axaml(.cs), App/OpdSimulator.App.csproj, Data/Validation/DataValidator.cs | PriorityReportTests.DownloadSampleReimportsWithExistingParser; InvalidCsvPriorityReportsItsColumnAndRow | D-278 |
+
+| FR-PRIORITY | FIFO, non-preemptive and preemptive priority with per-class statistics | [x] | Core/Engine/{Engine,SimulationResult,PatientRecord}.cs, Core/Queues/{Queue,QueueDiscipline}.cs, Core/Patients/Patient.cs, Core/Servers/Server.cs, Core/Stages/StageSpec.cs, App/Services/SimulationCoordinator.cs, App/ViewModels/{ConfigPanelViewModel,StageRow,ResultsPanelViewModel}.cs, App/Views/ConfigPanel.axaml, App/Controls/StageRowControl.axaml, App/Services/PresetMapping.cs | PriorityNetworkTests; PriorityReportTests.PriorityConfigurationReachesCoordinatorAndResults; StageFamilyDispatchTests | D-279 |
+
+| FR-CALC-WORKSPACE | Run-bound calculation workspace | [x] | App/Controls/CalculationsDialog.axaml(.cs), App/Services/CalculationsTextBuilder.cs, App/ViewModels/ResultsPanelViewModel.cs | Phase8NDialogSizingTests; PriorityReportTests.ExportUsesActualPriorityRunAndCalculationRows | D-280 |
+
+| FR-PDF-REPORT | Run-bound selectable PDF report and optional appendix | [x] | App/Services/SimulationPdfReport.cs, App/Services/CollectionTraceSink.cs, App/Services/SimulationCoordinator.cs, App/Views/ResultsPanel.axaml(.cs) | PriorityReportTests.ExportUsesActualPriorityRunAndCalculationRows; FullAppendixRetentionDoesNotTruncateAtTheUiLimit | D-280 |
+
+[x] UI-282 D-282 src/OpdSimulator.App/Views/WelcomeCard.axaml Phase5cFixesTests
+
+[~] UI-283 D-283 Engine.cs, SimulationPdfReport.cs, CalculationsDialog.axaml
+
+UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, ResultsPanel.axaml.cs, CalculationsDialog.axaml.cs and above. PriorityReportTests verified shared records, Gantt and PDF. [?] B-283 remaining roles.
+
+[x] QA-284 D-284 B01-B08 and C07. StageRowControl, StageRow, ConfigPanelViewModel, ConfigPanel, PresetMapping, Preset, Engine, SimulationResult, AnalyticalValidationService. Phase8KTests.GeneralPickerCommitsCountAndRestoresRefusal, SetupSummariesAndPresetPreserveEditedInputs, SeededFilePresetRestoresPatientRecords and Phase8CValidationTests.ComparisonUsesArrivalCutoffEvenWhenLastEventDiffers.
+
+[x] UI-285 D-285 Engine.cs, ResultsPanel, ResultsPanelViewModel, JourneyChart, JourneyView, MinuteDisplay, SimulationPdfReport, RunVisuals, ChartControlBuilder, RunPanels, CalculationsDialog. PriorityReportTests.PatientGanttMatchesTransfersAndPaginates, Phase8RTests, Phase8T2SessionTotalsTests, ResultsPanelBufferTraceTests.

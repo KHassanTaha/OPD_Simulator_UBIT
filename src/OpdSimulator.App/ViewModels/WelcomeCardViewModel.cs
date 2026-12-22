@@ -13,6 +13,9 @@ using OpdSimulator.App;
 /// </summary>
 public sealed class WelcomeCardViewModel
 {
+    /// <summary>Live configuration used by the welcome network preview.</summary>
+    public ConfigPanelViewModel? Configuration { get; set; }
+
     private static readonly Func<string, Bitmap?> BitmapFromAvares = path =>
     {
         try

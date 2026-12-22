@@ -1,3 +1,226 @@
+Session Handoff — 2026-12-23 00:04
+Branch: feature/priority-handling
+Status: Clean
+
+Done
+[x] UI-285 Journey Gantt and route order
+
+In Progress
+None
+What is complete: Results and PDF journey charts, route-before-service trace with source and destination, integer time displays and PDF charts and tables.
+What remains: None.
+
+Next Session Should Start With
+None
+Blocked
+None for UI-285.
+
+Git State
+Commits made this session: Local feature commit containing UI-285.
+Pushed to origin: No, owner manages push.
+Uncommitted changes: None planned.
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1210 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src: Engine, ResultsPanel and view model, JourneyChart, JourneyView, MinuteDisplay, SimulationPdfReport, RunVisuals, ChartControlBuilder, RunPanels, CalculationsDialog
+docs: PRD, TODO, PROGRESS, REQUIREMENTS, DECISIONS, CONTEXT, USER_MANUAL, DEV_LAUNCH
+tests: PriorityReportTests, Phase8RTests, Phase8T2SessionTotalsTests, ResultsPanelBufferTraceTests
+
+Decisions Made
+Shared intervals and trace ordering — DECISIONS.md#d-285-2026-12-22
+
+Assumptions Added/Changed
+[VERIFIED] Rounded endpoints can coincide.
+
+Notes for Next Session
+123 patient test, 44 PDF pages and 7 Gantt pages. Windows executable in logs/journey-release.
+Session Handoff — 2026-12-22 23:37
+Branch: feature/priority-handling
+Status: Clean
+
+Done
+[x] QA-284 Recheck B01-B08 and C07
+
+In Progress
+None
+What is complete: Model picker keyboard handling, server and summary sync, preset precision, window eligibility and diagnostic and constant-data guidance.
+What remains: Optional original dataset recheck.
+
+Next Session Should Start With
+Recheck against original files if supplied.
+Blocked
+B-284 Exact replay only.
+
+Git State
+Commits made this session: Local QA fix containing this entry.
+Pushed to origin: No, owner manages push.
+Uncommitted changes: None planned.
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1209 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src: StageRowControl, StageRow, ConfigPanel, ConfigPanelViewModel, Preset, PresetMapping, AnalyticalValidationService, Engine, SimulationResult
+docs: PRD, TODO, PROGRESS, REQUIREMENTS, CONTEXT, DECISIONS, BLOCKERS, DEV_LAUNCH, USER_MANUAL
+tests: Phase8KTests and Phase8CValidationTests
+
+Decisions Made
+Window threshold and model synchronization — DECISIONS.md#d-284-2026-12-22
+
+Assumptions Added/Changed
+[UNVERIFIED] Exact historical B01 and B07 triggers. [VERIFIED] Cap and elapsed-time semantics.
+
+Notes for Next Session
+Published Windows EXE in logs/qa-release. Embedded manual test passed after rebuild.
+Session Handoff — 2026-12-22 22:30
+Branch: feature/priority-handling
+Status: Blocked
+
+Done
+[x] UI-283 Report charts and stage waits
+
+In Progress
+None
+What is complete: Verified shared patient records, visualizations, Gantt and A4 PDF with repeated grid headers and fixed percentage tracks.
+What remains: Four team roles.
+
+Next Session Should Start With
+Confirm roles and update RunVisuals.Credits.
+Blocked
+B-283 in BLOCKERS.md
+
+Git State
+Commits made this session: See local feature commit containing this handoff.
+Pushed to origin: No, owner manages push.
+Uncommitted changes: None planned.
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1204 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src: Engine, PatientRecord, SimulationResult, CalculationsDialog, ResultsPanel, SimulationPdfReport, RunPanels, RunVisuals
+docs: PRD, TODO, PROGRESS, DECISIONS, REQUIREMENTS, CONTEXT, BLOCKERS, USER_MANUAL
+tests: PriorityReportTests
+
+Decisions Made
+Shared service intervals — DECISIONS.md#d-283-2026-12-22
+
+Assumptions Added/Changed
+[UNVERIFIED] Four contributor roles in CONTEXT.md
+
+Notes for Next Session
+Verified 12 pages and utilisation ratios 50.726%, 30.679%, 35.151% in logs/verified-gantt-report.pdf.
+Session Handoff — 2026-12-22 16:43
+Branch: feature/priority-handling
+Status: Clean
+
+Done
+[x] Live welcome network, clinic icon and priority explanation.
+
+In Progress
+None
+
+What is complete:
+Welcome shows live configured stage names, counts and effective early-exit/bypass routes. Pending inputs have a corresponding pending state. Owner-supplied square mark is used in header, welcome banner, window icon and Windows executable. UI clarifies patient priority versus the stage's queue discipline.
+
+What remains:
+Native taskbar appearance and Linux runtime were not visually exercised.
+
+Next Session Should Start With
+Review the live application with the supplied icon.
+None.
+
+Blocked
+None for this task.
+
+Git State
+Commits made this session: b26353f feat: show live clinic configuration and brand application icon; handoff documentation.
+Pushed to origin: No — owner preference to push separately.
+Uncommitted changes: None
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1204 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.App: ClinicNetworkPreview, ConfigPanelViewModel, WelcomeCardViewModel, MainViewModel, welcome/header/config views, project application icon and logo assets.
+docs/: living records, launch guide and manual.
+tests/OpdSimulator.App.Tests/Phase5cFixesTests.cs: live network and icon regression.
+
+Decisions Made
+D-281 — Live welcome network and clinic mark.
+
+Assumptions Added/Changed
+[VERIFIED] Owner supplied the logo set; patient-level priority persists through stages while each stage selects its queue discipline.
+
+Notes for Next Session
+Windows apphost icon extracted and visually verified. Preview screenshot logs/screenshots/live-network-welcome-verified.png and executable icon logs/screenshots/opd-executable-icon.png. Restart with dotnet run --project src/OpdSimulator.App -c Release to rebuild and see changes.
+
+Session Handoff — 2026-12-22 16:17
+Branch: feature/priority-handling
+Status: Clean
+
+Done
+[x] Connected network audit and stage limit.
+[x] Downloadable CSV samples.
+[x] Priority disciplines and statistics.
+[x] Calculation workspace and PDF export.
+
+In Progress
+None
+
+What is complete:
+Connected zero-delay routing is verified for one to three stages. Priorities 1–10 with manual or empirical CSV frequencies, FIFO/non-preemptive/preemptive-resume disciplines, full patient records, observed inflows, shared calculations and A4 PDF exports are implemented. The full trace appendix is independent of the bounded UI display. Existing seeded FIFO regression passed.
+
+What remains:
+Native save-picker interaction and Linux runtime were not exercised. Stage waiting queues remain unlimited (the existing calendar/admission gate provides blocking). CSV import fits priority frequencies rather than replaying historical patient records. No explicit travel delay or stage-level priority reassignment was introduced.
+
+Next Session Should Start With
+Review the priority workflow, sample PDF and native save dialogs (owner visual acceptance).
+None.
+
+Blocked
+None for the automated Windows gate; existing manual visual/keyboard and Linux verification remain in BLOCKERS.md.
+
+Git State
+Commits made this session: 9dac516 feat: add priority scheduling and run-bound simulation reports; handoff documentation.
+Pushed to origin: No — local branch, following the owner's existing preference to push themselves.
+Uncommitted changes: None
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1203 passed, 0 failed (207 Core, 139 Data, 45 CLI, 812 App)
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.Core: Engine, StageMetrics, SimulationResult, PatientRecord, Patient, Server, Queue, QueueDiscipline, StageSpec, Stage, NetworkTopology and trace types.
+src/OpdSimulator.App: config, preset, result, calculation, sample CSV, trace, analytical applicability and PDF services/views.
+src/OpdSimulator.Data, src/OpdSimulator.Cli: import validation and stage/routing bounds.
+samples/sample_priority_clinic.csv, README.md, .gitignore: sample and launch discovery.
+docs/: project records and manuals.
+tests/: PriorityNetworkTests, PriorityReportTests and affected stage-limit or calculation selector fixtures.
+
+Decisions Made
+D-277 — Network audit and 3-stage limit.
+D-278 — CSV sample.
+D-279 — Priority scheduling.
+D-280 — Calculation and PDF rendering.
+
+Assumptions Added/Changed
+[VERIFIED] User requested one to three stages and priorities. Existing queues are unlimited; the calendar and cap reject external arrivals. Priority 1 is highest. Imported values supply empirical frequencies.
+
+Notes for Next Session
+Final evidence: logs/screenshots/priority-results-verified.png, logs/screenshots/priority-report-network-page1.png, logs/priority-simulation-report-example.pdf. Example seed 42 PDF has 10 A4 pages, 19,194 selectable characters and 171 recorded events, with no extracted text block outside a page. Sample data is synthetic and tracked. No external push was made. Run dotnet run --project src/OpdSimulator.App to view the updated app on Windows.
+
 Session Handoff — 2026-12-21 23:14
 Branch: feauture/ui-enhancement
 Status: Clean
@@ -6181,3 +6404,31 @@ Not done, deliberately: no change to the D-137 steady-state gate, so the widget 
 2026-12-21 23:06 Codex traced the stale server message to the unchanged capacity warning and started the edit-sequence regression.
 
 2026-12-21 Codex reproduced the stale refusal in ScreeningServerEditsRecheckStartWithoutBlur at 2 servers. Removed the unchanged-warning shortcut and updated the manual.
+
+2026-12-22 Created feature/priority-handling from pushed 1381480. Audited Engine, FEL, Stage, Patient, Server, Queue, topology, coordinator, presets and imports; connected transfers have zero delay and one external generator. Four/five stages unsupported by EventType.
+
+2026-12-22: Priority deterministic tests passed, including preempt-resume with two total service draws and 4-minute drain. The first full run flagged four legacy bypass tests with four-stage topologies; changed fixtures to equivalent legal 3-stage collision and timing cases (stage 2 cannot be bypassed to a later stage).
+
+2026-12-22 First full gate also exposed selectors in calculations tests that matched ComboBox template containers rather than the calculation grid/footer. Targeted the production named controls; original bounds assertions retained. The embedded manual mismatch was caused by edits after starting the build; next build embeds current file.
+
+2026-12-22 The sample test caught the original clinic CSV’s short Screening-exit rows. Appending a priority directly put it in an omitted doctor timestamp slot. The new sample pads omitted unvisited columns to the header width before appending priority.
+
+2026-12-22 Added run-bound observed inflows, class results, calculation navigation and shared PDF data. PDF has A4 vector text, stage/priority tables, routing diagram, queue charts and explicit full appendix. A post-interruption patient retains original stage FIFO order.
+
+2026-12-22 Final audit: direct parameter building also refuses malformed priority weights and missing/invalid imported priorities; the CSV reimport test exercises empirical class sampling via the coordinator. Reset coverage verifies no stale priority report or trace remains.
+
+2026-12-22 Reviewed headless priority results and the 10-page three-stage report (22 generated and completed patients, seed 42). PyMuPDF extraction confirmed 19,194 selectable characters, A4 page dimensions, configured stages, early exit/bypass, priority analysis, Wq substitutions, and full recorded appendix; no out-of-page text blocks. Evidence: logs/screenshots/priority-report-network-page1.png. Native file-picker interaction and Linux were not tested in this environment.
+
+2026-12-22 16:16 Codex completed FR-NET-VERIFY, FR-STAGE-LIMIT, FR-CSV-SAMPLE, FR-PRIORITY, FR-CALC-WORKSPACE and FR-PDF-REPORT. Windows Debug dotnet build passed with zero warnings; dotnet test --no-build --logger "console;verbosity=detailed" passed 1203/1203 (Core 207, Data 139, CLI 45, App 812). Legacy exponential golden regression passed. Native picker interaction and Linux runtime not verified. Visual evidence includes logs/screenshots/priority-results-verified.png and logs/priority-simulation-report-example.pdf.
+
+2026-12-22 Started and implemented D-281 live welcome preview and owner-logo assets on feature/priority-handling.
+
+2026-12-22 First build passed; new test reached a correct two-stage rendering and then reproduced StageSpec exception when the name was emptied (guard was added after the first compilation). Rebuild verifies the fix. ExtractAssociatedIcon verified the compiled apphost contains the supplied logo at 32×32; evidence logs/screenshots/opd-executable-icon.png.
+
+2026-12-22 16:43 D-281 verified on Windows Debug. MainWindow headless walkthrough changed stage count 3→2, renamed Triage, set two servers, configured exit/bypass, observed live nodes and routing, cleared and restored name, then reduced to one stage. Screenshot logs/screenshots/live-network-welcome-verified.png. Extracted executable icon logs/screenshots/opd-executable-icon.png. dotnet build passed 0 warnings/errors; dotnet test --no-build --logger "console;verbosity=detailed" passed 1204/1204 (207 Core, 139 Data, 45 CLI, 813 App). Linux and native taskbar presentation were not tested.
+
+2026-12-22 16:51 Codex removed the static welcome tabs (UI-282). Windows build clean, 1204 tests passed.
+
+2026-12-22 23:23 QA-284 Codex compared the HTML and PDF checks and updated model selection, setup summaries, validation window and preset shape handling. Build passed. Regression in progress.
+
+2026-12-23 UI-285 Codex verified the 123-patient UI page, route sequence, early exits and PDF layout. Standalone package published. Rechecking integer display assertions.

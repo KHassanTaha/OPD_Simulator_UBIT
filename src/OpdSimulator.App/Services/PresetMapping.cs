@@ -34,12 +34,20 @@ public static class PresetMapping
             PExit = config.PExit.Value,
             PBypass = config.PBypass.Value,
             SignificanceLevel = config.SignificanceLevel.Value,
+            PriorityEnabled = config.PriorityEnabled,
+            PriorityWeights = config.PriorityWeights,
+            ImportPriorityWeights = config.ImportPriorityWeights,
             StageCount = config.StageRows.Count.ToString(),
             Stages = config.StageRows.Select(row => new PresetStage
             {
+                Discipline = row.Discipline.ToString(),
                 Name = row.StageName,
                 Servers = row.Servers.Value,
                 Mu = row.MuValue,
+                ManualRate = row.MuProvenance == MuProvenance.UserSet,
+                ServiceStdDev = row.ServiceStdDev,
+                ServiceShape = row.ServiceShape,
+                ServiceSpread = row.ServiceSpread,
                 ServiceFamily = row.ServiceFamily.ToString(),
                 ArrivalFamily = row.ArrivalFamily.ToString(),
             }).ToArray(),
@@ -65,6 +73,9 @@ public static class PresetMapping
     {
         ArgumentNullException.ThrowIfNull(saved);
         ArgumentNullException.ThrowIfNull(config);
+
+        if (saved.Stages is { Count: > 3 } || (int.TryParse(saved.StageCount, out int count) && count > 3))
+            throw new PresetException("This preset contains more than three stages. Its saved data has been preserved; edit or export it before loading.");
 
         // Source mode first: it changes which fields are live, and the rest of
         // the values are written into those fields afterwards.
@@ -101,7 +112,12 @@ public static class PresetMapping
         config.PBypass.Value = saved.PBypass;
         config.SignificanceLevel.Value = saved.SignificanceLevel;
 
+        config.PriorityEnabled = saved.PriorityEnabled;
+        config.PriorityWeights = saved.PriorityWeights ?? "0.2,0.3,0.5";
+        config.ImportPriorityWeights = saved.ImportPriorityWeights;
         ApplyStages(saved.Stages, config);
+        if (saved.Stages?.Any(stage => stage.ManualRate.HasValue) == true)
+            config.RetainPresetFamilies();
 
         // Run mode: setting the true flag clears the other two (the VM's
         // OnIs*Changed handlers enforce the radio exclusivity).
@@ -151,13 +167,15 @@ public static class PresetMapping
             return;
         }
 
-        int count = Math.Clamp(stages.Count, 1, 5);
+        int count = Math.Clamp(stages.Count, 1, 3);
         config.StageCount.Value = count.ToString();
 
         for (int i = 0; i < count && i < config.StageRows.Count; i++)
         {
             var row = config.StageRows[i];
             var saved = stages[i];
+            row.Discipline = Enum.TryParse<OpdSimulator.Core.Queues.QueueDiscipline>(saved.Discipline, out var discipline)
+                ? discipline : OpdSimulator.Core.Queues.QueueDiscipline.Fifo;
             if (!string.IsNullOrWhiteSpace(saved.Name))
             {
                 row.StageName = saved.Name!;
@@ -175,6 +193,12 @@ public static class PresetMapping
                 row.ArrivalFamily = arrival;
             }
             row.MuValue = saved.Mu ?? string.Empty;
+            if (saved.ManualRate is bool manual)
+                row.MuProvenance = manual ? MuProvenance.UserSet : MuProvenance.Default;
+            row.ServiceStdDev = saved.ServiceStdDev;
+            row.ServiceShape = saved.ServiceShape;
+            row.ServiceSpread = saved.ServiceSpread;
+            row.RefreshShortcut();
         }
     }
 }

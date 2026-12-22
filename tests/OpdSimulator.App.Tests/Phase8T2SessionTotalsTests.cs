@@ -208,6 +208,10 @@ public class Phase8T2SessionTotalsTests
         Assert.Contains("Day 2 (Mon)", texts);
         Assert.Contains("Screening", texts);
         Assert.Contains(Absent, texts);
-        Assert.Contains("2.25", texts);
+        var busy = results.SessionTotalRows.Single(r => r.Session == "Day 2 (Mon)" && r.Stage == "Screening");
+        Assert.Equal("2.25", busy.MeanWait);
+        var wait = panel.GetVisualDescendants().OfType<TextBlock>()
+            .Single(b => ReferenceEquals(b.DataContext, busy) && Grid.GetColumn(b) == 4);
+        Assert.Equal("2", wait.Text);
     }
 }

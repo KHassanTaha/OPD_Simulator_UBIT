@@ -5,6 +5,7 @@ using OpdSimulator.Core.Calendar;
 using OpdSimulator.Core.Distributions;
 using OpdSimulator.Core.Events;
 using OpdSimulator.Core.Patients;
+using OpdSimulator.Core.Queues;
 using OpdSimulator.Core.Servers;
 using OpdSimulator.Core.Stages;
 using OpdSimulator.Core.Trace;
@@ -45,6 +46,24 @@ using Serilog;
 /// </remarks>
 public sealed class Engine
 {
+    private readonly Dictionary<int, Event> _activeEnds = new();
+    private readonly List<Patient> _admitted = new();
+    private readonly List<ServiceInterval> _intervals = new();
+    private readonly Dictionary<int, int> _openSegments = new();
+
+    private void CloseSegment(int id, double clock)
+    {
+        int index = _openSegments[id];
+        _intervals[index] = _intervals[index] with { End = clock };
+        _openSegments.Remove(id);
+    }
+
+    private readonly List<PatientRecord> _blocked = new();
+    private readonly Dictionary<int, double> _exits = new();
+    private int[] _observedArrivals = Array.Empty<int>();
+    private double[] _completedService = Array.Empty<double>();
+    private double[] _completedSojourn = Array.Empty<double>();
+
     private readonly EngineConfig? _config;
     private readonly TraceRandomSource _random;
 
@@ -318,6 +337,15 @@ public sealed class Engine
             ? null
             : DistributionSamplerFactory.Create(topology.EffectiveArrivalDistribution, _random);
 
+        _activeEnds.Clear();
+        _admitted.Clear();
+        _intervals.Clear();
+        _openSegments.Clear();
+        _blocked.Clear();
+        _exits.Clear();
+        _observedArrivals = new int[stages.Length];
+        _completedService = new double[stages.Length];
+        _completedSojourn = new double[stages.Length];
         var fel = new FEL();
 
         var inService = new Dictionary<int, Patient>();          // patientId -> patient being served
@@ -374,6 +402,11 @@ public sealed class Engine
         while (fel.Count > 0)
         {
             Event evt = fel.Dequeue();
+            // An interrupted completion is stale, even if the patient is now
+            // receiving service again. Ignore it before advancing simulated time.
+            if (evt.Type != EventType.Arrival &&
+                (!_activeEnds.TryGetValue(evt.PatientId, out var active) || !ReferenceEquals(active, evt)))
+                continue;
             clock = evt.Time;
 
             // The session the interval that just elapsed belongs to, captured BEFORE
@@ -472,7 +505,7 @@ public sealed class Engine
             foreach (var patient in stages[i].Queue.Snapshot())
             {
                 _stageUnfinishedWaitSamples![i].Add(
-                    new WaitSample(clock, clock - patient.ArrivalTime));
+                    new WaitSample(clock, clock - (patient.InterruptedAt ?? patient.ArrivalTime)));
             }
         }
 
@@ -538,6 +571,10 @@ public sealed class Engine
             {
                 StageName = stage.Name,
                 ArrivalRate = stage.EffectiveArrivalRate,
+                ObservedArrivals = _observedArrivals[i],
+                ObservedArrivalRate = operatingTime > 0 ? _observedArrivals[i] / operatingTime : 0,
+                AverageServiceMinutes = servedHere > 0 ? _completedService[i] / servedHere : 0,
+                AverageStageTimeMinutes = servedHere > 0 ? _completedSojourn[i] / servedHere : 0,
                 ServerCount = stage.ServerCount,
                 ServiceRate = stage.ServiceRate,
                 Rho = stage.Rho,
@@ -613,16 +650,37 @@ public sealed class Engine
             .SelectMany(m => m.PerServerUtilisation)
             .ToArray();
 
+        foreach (var patient in _admitted)
+        {
+            if (_openSegments.ContainsKey(patient.Id))
+                CloseSegment(patient.Id, clock);
+            else if (!_exits.ContainsKey(patient.Id))
+                _intervals.Add(new(patient.Id, patient.StageIndex, null,
+                    patient.InterruptedAt ?? patient.ArrivalTime, clock, clock));
+        }
+
         return new SimulationResult
         {
+            Intervals = _intervals.ToArray(),
             TotalPatientsServed = completed,
-            AverageWaitMinutes = completed > 0 ? stageWaitMinutes.Sum() / completed : 0,
+            Topology = topology,
+            Seed = seed,
+            PriorityWeights = topology.PriorityWeights.ToArray(),
+            Patients = _admitted.Select(patient => new PatientRecord(patient.Id, patient.Priority,
+                patient.SystemArrivalTime, _exits.TryGetValue(patient.Id, out double exit) ? exit : null,
+                false, patient.TotalWait, patient.Interruptions)).Concat(_blocked).OrderBy(patient => patient.PatientId).ToArray(),
+            AverageWaitMinutes = completed > 0
+                ? (topology.PriorityWeights.Count > 0
+                    ? _admitted.Where(patient => _exits.ContainsKey(patient.Id)).Sum(patient => patient.TotalWait)
+                    : stageWaitMinutes.Sum()) / completed
+                : 0,
             AverageSystemTimeMinutes = completed > 0 ? totalSystemMinutes / completed : 0,
             AverageQueueLength = stageMetrics.Length > 0 ? stageMetrics.Average(m => m.AverageQueueLength) : 0,
             StageUtilisation = stageMetrics.Length > 0 ? stageMetrics.Average(m => m.StageUtilisation) : 0,
             PerServerUtilisation = perServerUtilisation,
             ThroughputPerMinute = operatingTime > 0 ? completed / operatingTime : 0,
             OperatingTimeMinutes = operatingTime,
+            RequestedHorizonMinutes = gate is null ? horizonMinutes : null,
             StageMetrics = stageMetrics,
             AdmittedPerSession = gate?.AdmittedPerSession ?? Array.Empty<int>(),
             ScreeningAdmittedPerSession = gate?.ScreeningAdmittedPerSession ?? Array.Empty<int>(),
@@ -685,6 +743,8 @@ public sealed class Engine
         int destinationIndex = bypassed ? topology.BypassDestinationIndex : 0;
         var stage = stages[destinationIndex];
 
+        int priority = DrawPriority(topology.PriorityWeights);
+
         // Only a Screening-bound arrival consumes a place under the daily cap.
         if (!inWindow || !(gate is null || gate.TryAdmit(clock, screeningBound: destinationIndex == 0)))
         {
@@ -692,17 +752,24 @@ public sealed class Engine
             // gate refused it. One total covers both reasons (outside the
             // window / over the Screening cap); D-202 keeps the split out.
             gate?.NoteNotAdmitted();
+            _blocked.Add(new PatientRecord(evt.PatientId, priority, clock, null, true, 0, 0));
             _log.Debug("    -> arrival not admitted (outside the window, or over the daily screening cap): patient={PatientId}", evt.PatientId);
         }
         else
         {
-            var patient = new Patient(evt.PatientId, clock, stageIndex: destinationIndex);
+            var patient = new Patient(evt.PatientId, clock, stageIndex: destinationIndex) { Priority = priority };
+            _admitted.Add(patient);
+            patient.StageArrivalOrder = ++_observedArrivals[destinationIndex];
 
             // Arrival row: the arriving patient is present in the stage whether
             // they are queued or served at once, so q = queue + 1.
-            EmitTrace(TraceEventType.Arrival, clock, patient.Id, stage.Name, serverId: null, stage.Queue.Count + 1, details: null);
+            EmitTrace(TraceEventType.Arrival, clock, patient.Id, stage.Name, serverId: null, stage.Queue.Count + 1, details: topology.PriorityWeights.Count > 0 ? $"priority {patient.Priority}" : null);
 
-            if (stage.HasIdleServer)
+            if (TryPreempt(patient, stage, clock, fel, inService, patientServer, stageWaitMinutes, gate))
+            {
+                // The arrival starts on the interrupted server.
+            }
+            else if (stage.HasIdleServer)
             {
                 int drawsBefore = _random.DrawCount;
                 var server = _serverSelection.SelectIdleServer(stage.Servers, _random);
@@ -751,33 +818,47 @@ public sealed class Engine
         double[] stageWaitMinutes,
         CalendarGate? gate)
     {
-        patient.MarkServiceStarted(clock);
+        bool resuming = patient.RemainingService.HasValue;
+        double entered = patient.InterruptedAt ?? patient.ArrivalTime;
+        double wait = clock - entered;
+        _openSegments.Add(patient.Id, _intervals.Count);
+        _intervals.Add(new(patient.Id, patient.StageIndex, server.Id, entered, clock, clock));
+        if (!resuming)
+            patient.MarkServiceStarted(clock);
+        patient.InterruptedAt = null;
+        patient.StageWait += wait;
+        patient.TotalWait += wait;
         server.StartService(clock);
         inService[patient.Id] = patient;
         patientServer[patient.Id] = server;
 
-        stageWaitMinutes[patient.StageIndex] += clock - patient.ArrivalTime; // wait = start - stage arrival
+        stageWaitMinutes[patient.StageIndex] += wait; // wait = start - stage arrival
 
         // The wait is stamped with the clock so it can be attributed to an operating
         // session later (FR-STAT-9, D-201). The value is unchanged, so the histogram
         // bins are identical to the ones the bare-double list produced.
-        _stageWaitSamples![patient.StageIndex].Add(new WaitSample(clock, clock - patient.ArrivalTime)); // P2 waiting-time histogram
+        if (stage.Discipline != QueueDiscipline.Preemptive)
+            _stageWaitSamples![patient.StageIndex].Add(new WaitSample(clock, wait)); // P2 waiting-time histogram
 
         // Start row: q is the stage queue after any dequeue (the caller already
         // dequeued the patient that starts here), i.e. how many are left behind.
-        EmitTrace(TraceEventType.StartService, clock, patient.Id, stage.Name, server.Id, stage.Queue.Count, details: null);
+        EmitTrace(TraceEventType.StartService, clock, patient.Id, stage.Name, server.Id, stage.Queue.Count, details: resuming ? "resume remaining service" : null);
 
         // Phase 8I: the stage's own sampler, not a shared exponential. Index by the
         // patient's stage rather than the local `stage` so this stays correct for the
         // routing path too.
-        double serviceTime = _serviceSamplers![patient.StageIndex].NextSample();
-        _generatedServiceSamples![patient.StageIndex].Add(serviceTime); // Phase 8A: retain the drawn service time per stage
-        EmitRngDraw(clock, FormattableString.Invariant(
+        double serviceTime = patient.RemainingService ?? _serviceSamplers![patient.StageIndex].NextSample();
+        patient.RemainingService = null;
+        if (!resuming)
+            _generatedServiceSamples![patient.StageIndex].Add(serviceTime); // Phase 8A: retain the drawn service time per stage
+        if (!resuming) EmitRngDraw(clock, FormattableString.Invariant(
             $"service time {serviceTime:0.000} min at {stage.Name} s{server.Id} (end at t={clock + serviceTime:0.000})"));
         _log.Debug("    -> service start server={ServerId}, service-time draw={Draw:0.####} min, end t={Time:0.###}",
             server.Id, serviceTime, clock + serviceTime);
 
-        fel.Enqueue(new Event(clock + serviceTime, EndEventTypeForStage(patient.StageIndex), patient.Id));
+        var completion = new Event(clock + serviceTime, EndEventTypeForStage(patient.StageIndex), patient.Id);
+        _activeEnds[patient.Id] = completion;
+        fel.Enqueue(completion);
     }
 
     private void HandleServiceEnd(
@@ -810,7 +891,14 @@ public sealed class Engine
         if (gate is not null)
             _patientsServedBySession![gate.CurrentSessionIndex][patient.StageIndex]++;
 
+        _activeEnds.Remove(patient.Id);
+        if (stage.Discipline == QueueDiscipline.Preemptive)
+            _stageWaitSamples![patient.StageIndex].Add(new WaitSample(clock, patient.StageWait));
+        double sojourn = clock - patient.ArrivalTime;
+        _completedSojourn[patient.StageIndex] += sojourn;
+        _completedService[patient.StageIndex] += Math.Max(0, sojourn - patient.StageWait);
         patient.MarkServiceCompleted(clock);
+        CloseSegment(patient.Id, clock);
         server.EndService(clock);
         inService.Remove(evt.PatientId);
         patientServer.Remove(evt.PatientId);
@@ -880,6 +968,7 @@ public sealed class Engine
         {
             totalSystemMinutes += clock - patient.SystemArrivalTime;
             completed++;
+            _exits[patient.Id] = clock;
             // Exit row: the patient has left the system, so no stage queue applies.
             EmitTrace(TraceEventType.Exit, clock, patient.Id, stageName: null, serverId: null, queueLength: null, details: null);
             _log.Debug("    -> patient done at stage='{Stage}', served={Served}", stage.Name, completed);
@@ -929,27 +1018,85 @@ public sealed class Engine
         double[] stageWaitMinutes,
         CalendarGate? gate)
     {
+        string source = stages[patient.StageIndex].Name;
         var nextStage = stages[nextStageIndex];
         patient.AdvanceToStage(nextStageIndex, clock);
+        patient.StageArrivalOrder = ++_observedArrivals[nextStageIndex];
         _log.Debug("    -> routed patient={PatientId} to stage='{Stage}'", patient.Id, nextStage.Name);
 
-        int queueAfter;
+        // A busy destination adds one waiting patient, including when an
+        // incumbent is displaced. Log the transfer before any service starts.
+        int queueAfter = nextStage.Queue.Count + (nextStage.HasIdleServer ? 0 : 1);
+        EmitTrace(TraceEventType.Route, clock, patient.Id, nextStage.Name, serverId: null,
+            queueAfter, details: $"{source} → {nextStage.Name}");
+
+        if (TryPreempt(patient, nextStage, clock, fel, inService, patientServer, stageWaitMinutes, gate))
+            return;
+
         if (nextStage.HasIdleServer)
         {
             int drawsBefore = _random.DrawCount;
             var server = _serverSelection.SelectIdleServer(nextStage.Servers, _random);
             EmitRngDrawIfDrawn(clock, drawsBefore, $"select idle server at {nextStage.Name} → server {server.Id}");
             StartService(patient, server, nextStage, clock, fel, inService, patientServer, stageWaitMinutes, gate);
-            queueAfter = nextStage.Queue.Count;
         }
         else
         {
             nextStage.Queue.Enqueue(patient);
-            queueAfter = nextStage.Queue.Count;
         }
+    }
 
-        // Route row: q is the destination queue length after the patient was placed.
-        EmitTrace(TraceEventType.Route, clock, patient.Id, nextStage.Name, serverId: null, queueAfter, details: null);
+    private int DrawPriority(IReadOnlyList<double> weights)
+    {
+        if (weights.Count == 0)
+            return 1;
+        double draw = _random.NextDouble() * weights.Sum();
+        for (int index = 0; index < weights.Count; index++)
+        {
+            draw -= weights[index];
+            if (draw < 0)
+                return index + 1;
+        }
+        return weights.Count;
+    }
+
+    private bool TryPreempt(Patient arriving, Stage stage, double clock, FEL fel,
+        Dictionary<int, Patient> inService, Dictionary<int, Server> patientServer,
+        double[] stageWaitMinutes, CalendarGate? gate)
+    {
+        if (stage.Discipline != QueueDiscipline.Preemptive || stage.HasIdleServer)
+            return false;
+
+        // Arrival events precede completions at equal timestamps. A server due
+        // to finish now will pick from the queue at this same clock; interrupting
+        // a different server would introduce an unnecessary interruption.
+        if (inService.Values.Any(patient => patient.StageIndex == arriving.StageIndex &&
+            _activeEnds[patient.Id].Time == clock))
+            return false;
+
+        var victim = inService.Values
+            .Where(patient => patient.StageIndex == arriving.StageIndex &&
+                patient.Priority > arriving.Priority && _activeEnds[patient.Id].Time > clock)
+            .OrderByDescending(patient => patient.Priority)
+            .ThenBy(patient => patientServer[patient.Id].Id)
+            .FirstOrDefault();
+        if (victim is null)
+            return false;
+
+        var server = patientServer[victim.Id];
+        victim.RemainingService = _activeEnds[victim.Id].Time - clock;
+        victim.InterruptedAt = clock;
+        victim.Interruptions++;
+        _activeEnds.Remove(victim.Id);
+        inService.Remove(victim.Id);
+        patientServer.Remove(victim.Id);
+        CloseSegment(victim.Id, clock);
+        server.InterruptService(clock);
+        stage.Queue.Enqueue(victim);
+        EmitTrace(TraceEventType.Interrupt, clock, victim.Id, stage.Name, server.Id, stage.Queue.Count,
+            $"remaining {victim.RemainingService:0.###} min; priority {arriving.Priority} arrival");
+        StartService(arriving, server, stage, clock, fel, inService, patientServer, stageWaitMinutes, gate);
+        return true;
     }
 
     private static EventType EndEventTypeForStage(int stageIndex)

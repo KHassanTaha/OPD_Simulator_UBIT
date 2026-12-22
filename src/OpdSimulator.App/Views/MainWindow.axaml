@@ -5,6 +5,7 @@
         x:Class="OpdSimulator.App.Views.MainWindow"
         x:DataType="viewModels:MainViewModel"
         Title="OPD Clinic Queue Simulator"
+        Icon="avares://OpdSimulator.App/Assets/opd-clinic.ico"
         Width="1200"
         Height="760"
         MinWidth="1100"
@@ -50,21 +51,7 @@
                               AutomationProperties.Name="Compact navigation" ToolTip.Tip="Collapse or expand navigation">
                     <PathIcon Width="18" Height="16" Data="M0,0H20V2H0Z M0,7H20V9H0Z M0,14H20V16H0Z"/>
                 </ToggleButton>
-                <Border Grid.Column="1"
-                        Width="40"
-                        Height="40"
-                        CornerRadius="11"
-                        Background="{DynamicResource BrushBrandGreen}"
-                        BoxShadow="{DynamicResource ShadowSoft}"
-                        VerticalAlignment="Center">
-                    <Path Data="M 11 4 H 15 V 11 H 22 V 15 H 15 V 22 H 11 V 15 H 4 V 11 H 11 Z"
-                          Fill="{DynamicResource BrushTextOnBrand}"
-                          Width="19"
-                          Height="19"
-                          Stretch="Uniform"
-                          HorizontalAlignment="Center"
-                          VerticalAlignment="Center"/>
-                </Border>
+                <Image Grid.Column="1" Width="42" Height="42" Source="avares://OpdSimulator.App/Assets/opd-clinic.png" VerticalAlignment="Center"/>
 
                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
                     <TextBlock Text="OPD Clinic Queue Simulator"

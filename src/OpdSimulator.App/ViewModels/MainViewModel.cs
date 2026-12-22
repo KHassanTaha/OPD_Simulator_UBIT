@@ -123,6 +123,7 @@ public partial class MainViewModel : ObservableObject
     internal MainViewModel(ConfigPanelViewModel config)
     {
         Config = config ?? throw new ArgumentNullException(nameof(config));
+        Results.Welcome.Configuration = Config;
         InputTab = new InputTabViewModel(InputAnalysis);
 
         // Phase 8W: the fitting unit changes what the Input-tab charts fit, so the

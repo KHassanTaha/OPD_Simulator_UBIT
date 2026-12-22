@@ -1,6 +1,6 @@
 # TODO.md
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 > **Completion rule:** A task that adds/removes a feature is not `[x] DONE`
 > until `DEV_LAUNCH.md` reflects the change (if build/launch affected) and
 > `USER_MANUAL.md` reflects the change (if UI/workflow affected) — see
@@ -154,6 +154,13 @@ Last updated: 2026-12-21
 - [x] **Phase order check** (agent note correction) — **SUPERSEDED 2026-09-26.** The row read "the next phase after 7D is 8A, then 8B, 8C, 8D; Phase 6 comes after 8D; the handoff note 'Post-merge: Phase 6' was incorrect." That was correct when written and is now spent: **8A through 8F are complete**, Phase 6 (Help + presets) is still deferred and still correctly sequenced after the 8x block, and the original "Post-merge: Phase 6" note was indeed wrong. **Current order:** 8x complete → **Phase 8 (docs) is the next `[ ]` row** → Phase 6 (Help + presets) and the UI polish backlog after it. Kept as `[x]` rather than deleted because the correction it records is still the reason Phase 6 sits where it does.
 
 ## Upcoming
+
+- [x] DONE 2026-12-22 16:43 Live welcome network, clinic icon and priority explanation.
+
+- [x] DONE 2026-12-22 16:16 Connected network audit and stage limit.
+- [x] DONE 2026-12-22 16:16 Downloadable CSV samples.
+- [x] DONE 2026-12-22 16:16 Priority disciplines and statistics.
+- [x] DONE 2026-12-22 16:16 Calculation workspace and PDF export.
 
 - [x] DONE 2026-12-21 23:14 Fix stale server-count warnings after retyping (FR-VAL-1, FR-UI-9).
 
@@ -566,3 +573,12 @@ delivered on `feat/wait-histogram-bins` (D-253/D-254); 9A and 9C follow in plan 
 - [x] DONE — **9C.7 — stage-list reconciliation** (started 2026-11-19 03:58, completed 2026-12-15): D-236 names adopted in place when counts match, per-row `DataCoverageWarning`, `StageListProvenance` on count/rename/sync. Owner ruling 2026-12-15 (B-014, D-264) kept names-only adoption and amended the brief; the count is never adopted on load. No code or test change after the ruling.
 - [x] DONE — **9C.8 — Input histogram caption (D-235)** (started 2026-11-19 03:58, completed 2026-11-19 04:04): D-235 `DataFitCaption`/`DataFitCaptions` records; `BuildHistogram` appends `· data's best fit: Family (AIC n)` only when the run family differs; winners keyed by the file's stage names and threaded Config → Main → InputAnalysis; 3 intent tests green; full App suite 685/685; 8Z `WaitHistogramService`/`ResultsPanel` untouched.
 - [x] DONE — **9C.9 — docs + gates** (started 2026-11-19 04:04, completed 2026-11-19 04:15): PRD v1.17.2/FR-UI-49, REQUIREMENTS row, USER_MANUAL §7.8 + FULL, D-235/D-233/D-236, CONTEXT `[UNVERIFIED]`, B-014, §18 verification table + handoff in PROGRESS, DEV_LAUNCH verified commands. Dead-state Release **and** Debug 0/0, full suite 1052/1052 each (Core 183 / Data 139 / Cli 45 / App 685); smoke launch `Application started.`, no new crash log; boundary `git diff --name-only 2371c2b...HEAD` and all grep gates clean (only explicit G/G/c `ApplyFittedSpec` at ConfigPanelViewModel.cs:2510).
+
+- [x] DONE 2026-12-22 16:47 Remove passive workflow strip (completed 16:51)
+
+- [x] DONE 2026-12-22 22:30 UI-283 Report charts and stage waits
+- [?] BLOCKED B-283 Confirm remaining contributor domains
+
+- [x] DONE 2026-12-22 23:37 QA-284 Recheck B01-B08 and C07
+
+- [x] DONE 2026-12-23 00:04 UI-285 Journey Gantt and route order

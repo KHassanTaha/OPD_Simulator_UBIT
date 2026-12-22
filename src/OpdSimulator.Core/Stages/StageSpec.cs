@@ -1,4 +1,5 @@
 using OpdSimulator.Core.Distributions;
+using OpdSimulator.Core.Queues;
 
 namespace OpdSimulator.Core.Stages;
 
@@ -81,6 +82,9 @@ public sealed record StageSpec
         }
 #endif
     }
+
+    /// <summary>Ordering of waiting patients. Defaults to FIFO.</summary>
+    public QueueDiscipline Discipline { get; init; } = QueueDiscipline.Fifo;
 
     /// <summary>Human-readable stage name.</summary>
     public string Name { get; }

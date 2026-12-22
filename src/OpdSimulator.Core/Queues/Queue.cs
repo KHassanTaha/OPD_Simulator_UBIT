@@ -3,7 +3,7 @@ namespace OpdSimulator.Core.Queues;
 using OpdSimulator.Core.Patients;
 
 /// <summary>
-/// A single FIFO (first-in, first-out) queue per stage, holding patients waiting for service.
+/// A single waiting queue per stage with FIFO or stable priority ordering.
 /// </summary>
 /// <remarks>
 /// This is the "single queue per stage" structure described in CONTEXT §1.2.
@@ -13,7 +13,14 @@ using OpdSimulator.Core.Patients;
 /// </remarks>
 public sealed class Queue
 {
-    private readonly System.Collections.Generic.Queue<Patient> _queue = new();
+    private readonly LinkedList<Patient> _queue = new();
+    private readonly QueueDiscipline _discipline;
+
+    /// <summary>Creates a queue with the configured ordering (FIFO by default).</summary>
+    /// <param name="discipline">The requested service ordering.</param>
+    public Queue(QueueDiscipline discipline = QueueDiscipline.Fifo) => _discipline = discipline;
+
+
 
     /// <summary>Number of patients currently waiting in this queue.</summary>
     public int Count => _queue.Count;
@@ -25,7 +32,22 @@ public sealed class Queue
     /// Adds a patient to the back of the queue.
     /// </summary>
     /// <param name="patient">The patient to wait.</param>
-    public void Enqueue(Patient patient) => _queue.Enqueue(patient);
+    public void Enqueue(Patient patient)
+    {
+        if (_discipline != QueueDiscipline.Fifo)
+        {
+            var node = _queue.First;
+            while (node is not null && (node.Value.Priority < patient.Priority ||
+                (node.Value.Priority == patient.Priority && node.Value.StageArrivalOrder <= patient.StageArrivalOrder)))
+                node = node.Next;
+            if (node is not null)
+            {
+                _queue.AddBefore(node, patient);
+                return;
+            }
+        }
+        _queue.AddLast(patient);
+    }
 
     /// <summary>
     /// Removes the patient at the front of the queue (has waited longest).
@@ -35,7 +57,9 @@ public sealed class Queue
     {
         if (_queue.Count == 0)
             throw new InvalidOperationException("Cannot dequeue from an empty queue.");
-        return _queue.Dequeue();
+        var patient = _queue.First!.Value;
+        _queue.RemoveFirst();
+        return patient;
     }
 
     /// <summary>
@@ -57,6 +81,6 @@ public sealed class Queue
     {
         if (_queue.Count == 0)
             throw new InvalidOperationException("Cannot peek an empty queue.");
-        return _queue.Peek();
+        return _queue.First!.Value;
     }
 }

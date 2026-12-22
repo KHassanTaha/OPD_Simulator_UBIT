@@ -328,7 +328,7 @@ public static class ChartControlBuilder
         var chart = CreateChart(
             series,
             xLabeler: timeAxis is null
-                ? value => value.ToString("0.##", CultureInfo.InvariantCulture)
+                ? value => value.ToString("0", CultureInfo.InvariantCulture)
                 : timeAxis.FormatTick,
             yAxisOverride: new Axis { MinLimit = 0, MaxLimit = yMax },
             xAxisOverride: xAxis);

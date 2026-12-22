@@ -15,7 +15,11 @@ using OpdSimulator.Core.Engine;
 /// <summary>One metrics-table label/value pair (FR-STAT-6).</summary>
 /// <param name="Label">Human metric name.</param>
 /// <param name="Value">Formatted metric value.</param>
-public sealed record MetricRow(string Label, string Value);
+public sealed record MetricRow(string Label, string Value)
+{
+    /// <summary>Minute-formatted value for the results panel.</summary>
+    public string DisplayValue => Label.EndsWith("(min)") ? MinuteDisplay.Round(Value) : Value;
+}
 
 
 
@@ -38,7 +42,11 @@ public sealed record StageMetricRow(
     string Queue,
     string Utilisation,
     string BacklogAtClose,
-    string DrainMinutes);
+    string DrainMinutes)
+{
+    /// <summary>Minute-formatted value for the results panel.</summary>
+    public string DisplayWait => MinuteDisplay.Round(Wait);
+}
 
 /// <summary>
 /// One stage's close-of-session row: what was left waiting when arrivals stopped,
@@ -57,7 +65,11 @@ public sealed record BacklogDrainRow(
     string StageName,
     string BacklogAtClose,
     string DrainMinutes,
-    string Basis);
+    string Basis)
+{
+    /// <summary>Minute-formatted value for the results panel.</summary>
+    public string DisplayDrainMinutes => MinuteDisplay.Round(DrainMinutes);
+}
 
 /// <summary>
 /// One session-and-stage cell of the per-session totals table (FR-UI-38,
@@ -81,7 +93,13 @@ public sealed record SessionTotalRow(
     string MeanWait,
     string MeanQueue,
     string BacklogAtClose,
-    string Drain);
+    string Drain)
+{
+    /// <summary>Minute-formatted value for the results panel.</summary>
+    public string DisplayMeanWait => MinuteDisplay.Round(MeanWait);
+    /// <summary>Minute-formatted value for the results panel.</summary>
+    public string DisplayDrain => MinuteDisplay.Round(Drain);
+}
 
 /// <summary>
 /// One row of the virtualised event trace table (FR-UI-39, D-202), projected
@@ -106,7 +124,13 @@ public sealed record TraceRow(
     string Stage,
     string Server,
     string Queue,
-    string Detail);
+    string Detail)
+{
+    /// <summary>Rounded simulation minute, kept separate from the precise trace export.</summary>
+    public string MinuteLabel { get; init; } = Time;
+    /// <summary>Wall clock at the displayed minute.</summary>
+    public string ClockLabel { get; init; } = Clock;
+}
 
 /// <summary>
 /// One stage's stability verdict (Phase 8Q.3, D-183).
@@ -307,7 +331,11 @@ public partial class ResultsPanelViewModel : ObservableObject
             ? string.Empty
             : BuildSessionSummary(outcome.Result.Sessions);
         OnPropertyChanged(nameof(HasSessionSummary));
-        EffectiveExitText = $"Effective exit probability (after Screening): {outcome.EffectiveExitProbability:0.###}";
+        EffectiveExitText = outcome.Result?.Topology is { } actual
+            ? actual.ExitStageIndex >= 0
+                ? $"Effective exit probability (after {actual.StageSpecs[actual.ExitStageIndex].Name}): {actual.ExitProbability:0.###}"
+                : "No probabilistic early exit"
+            : $"Effective exit probability (after Screening): {outcome.EffectiveExitProbability:0.###}";
         _effectiveBypassProbability = outcome.EffectiveBypassProbability;
         OnPropertyChanged(nameof(EffectiveBypassText));
         OnPropertyChanged(nameof(CalculationsText));
@@ -330,6 +358,7 @@ public partial class ResultsPanelViewModel : ObservableObject
             ? string.Join(Environment.NewLine, outcome.TraceLines)
             : string.Empty;
         TraceRows = BuildTraceRows(outcome.TraceEvents);
+        ReportTraceEvents = outcome.FullTraceEvents.Count > 0 ? outcome.FullTraceEvents : outcome.TraceEvents;
         NotAdmittedArrivals = outcome.Result?.NotAdmittedArrivals ?? 0;
 
         SetMetrics(outcome.Result);
@@ -362,6 +391,7 @@ public partial class ResultsPanelViewModel : ObservableObject
         RunError = null;
         TraceText = string.Empty;
         TraceRows = Array.Empty<TraceRow>();
+        ReportTraceEvents = Array.Empty<OpdSimulator.Core.Trace.TraceEvent>();
         NotAdmittedArrivals = 0;
         ChiSquareCaption = DefaultChiSquareCaption;
         SystemMetrics.Clear();
@@ -385,6 +415,12 @@ public partial class ResultsPanelViewModel : ObservableObject
         SelectedWaitStage = null;
         IsWaitLogScale = false;
         _lastResult = null;
+        OnPropertyChanged(nameof(HasCalculations));
+        OnPropertyChanged(nameof(ReportResult));
+        OnPropertyChanged(nameof(PriorityResults));
+        OnPropertyChanged(nameof(HasPriorityResults));
+        OnPropertyChanged(nameof(StageInflowResults));
+        OnPropertyChanged(nameof(EffectiveBypassText));
         OnPropertyChanged(nameof(WaitHistogramCaption));
         _lastBinding = null;
         ApplyPreferences();
@@ -486,8 +522,8 @@ public partial class ResultsPanelViewModel : ObservableObject
             ? 0
             : result.StageMetrics.Max(s => s.DrainMinutes);
         TotalDrainText = multiDay
-            ? $"{totalDrain:0.#} min to clear the last patient after a session closed (slowest stage, final session)"
-            : $"{totalDrain:0.#} min to clear the last patient after the session closed (slowest stage)";
+            ? $"{totalDrain:F0} min to clear the last patient after a session closed (slowest stage, final session)"
+            : $"{totalDrain:F0} min to clear the last patient after the session closed (slowest stage)";
     }
 
     /// <summary>
@@ -739,6 +775,11 @@ public partial class ResultsPanelViewModel : ObservableObject
             OnPropertyChanged(nameof(CalculationsText));
         OnPropertyChanged(nameof(CalculationsRows));
             OnPropertyChanged(nameof(HasCalculations));
+            OnPropertyChanged(nameof(ReportResult));
+            OnPropertyChanged(nameof(PriorityResults));
+            OnPropertyChanged(nameof(HasPriorityResults));
+            OnPropertyChanged(nameof(StageInflowResults));
+            OnPropertyChanged(nameof(EffectiveBypassText));
         }
 
         WaitStageNames = result is null ? null : WaitHistogramService.StageNames(result);
@@ -791,6 +832,8 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// <summary>True while the engine runs on the background thread.</summary>
     [ObservableProperty]
     private bool _isBusy;
+
+    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(HasCalculations));
 
     /// <summary>Live progress text shown under the busy indicator.</summary>
     [ObservableProperty]
@@ -984,7 +1027,7 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// supplies the type label and <see cref="OpdSimulator.Core.Trace.TraceClock"/>
     /// the wall clock, so both renderings read the same values.
     /// </summary>
-    private static IReadOnlyList<TraceRow> BuildTraceRows(
+    internal static IReadOnlyList<TraceRow> BuildTraceRows(
         IReadOnlyList<OpdSimulator.Core.Trace.TraceEvent> events)
     {
         var rows = new List<TraceRow>(events.Count);
@@ -1006,7 +1049,11 @@ public partial class ResultsPanelViewModel : ObservableObject
                 evt.QueueLength is { } queue
                     ? queue.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     : Unavailable,
-                evt.Details ?? string.Empty));
+                evt.Details ?? string.Empty)
+            {
+                MinuteLabel = $"{evt.Time:F0}",
+                ClockLabel = OpdSimulator.Core.Trace.TraceClock.Format(Math.Round(evt.Time))[..5]
+            });
         }
 
         return rows;
@@ -1110,7 +1157,26 @@ public partial class ResultsPanelViewModel : ObservableObject
         CalculationsTextBuilder.BuildRows(_lastResult, _lastParameters, _parameterSource, _lastBinding, _effectiveBypassProbability);
 
     /// <summary>True once a run has produced a result, so the button has something to show.</summary>
-    public bool HasCalculations => _lastResult is not null;
+    public bool HasCalculations => _lastResult is not null && !IsBusy;
+
+    /// <summary>The exact completed run used by calculations and export.</summary>
+    public OpdSimulator.Core.Engine.SimulationResult? ReportResult => _lastResult;
+
+    /// <summary>Full trace at the actual run's chosen trace level, including rows beyond the UI limit.</summary>
+    public IReadOnlyList<OpdSimulator.Core.Trace.TraceEvent> ReportTraceEvents { get; private set; } =
+        Array.Empty<OpdSimulator.Core.Trace.TraceEvent>();
+
+    /// <summary>Priority statistics computed from the actual completed run.</summary>
+    public IReadOnlyList<OpdSimulator.Core.Engine.PriorityMetrics> PriorityResults =>
+        _lastResult?.PriorityStatistics ?? Array.Empty<OpdSimulator.Core.Engine.PriorityMetrics>();
+
+    /// <summary>Whether the results contain priority statistics.</summary>
+    public bool HasPriorityResults => PriorityResults.Count > 0;
+
+    /// <summary>Actual stage inflow from the event network, versus routing-derived expected rate.</summary>
+    public IReadOnlyList<string> StageInflowResults => _lastResult?.StageMetrics
+        .Select(stage => $"{stage.StageName}: expected {stage.ArrivalRate:0.####}/min · observed {stage.ObservedArrivalRate:0.####}/min ({stage.ObservedArrivals} arrivals)")
+        .ToArray() ?? Array.Empty<string>();
 
     /// <summary>
     /// The direct-to-Doctor probability the finished run actually used (D-179).
@@ -1122,8 +1188,11 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// Showing the measured value here would tell the user their data was applied
     /// when it was not.
     /// </remarks>
-    public string EffectiveBypassText =>
-        $"Effective bypass probability (Reception → Doctor): {_effectiveBypassProbability:0.###}";
+    public string EffectiveBypassText => _lastResult?.Topology is { } actual
+        ? actual.BypassEnabled
+            ? $"Effective bypass probability (skip {actual.StageSpecs[actual.BypassStageIndex].Name}): {actual.BypassProbability:0.###}"
+            : "No probabilistic bypass"
+        : $"Effective bypass probability (Reception → Doctor): {_effectiveBypassProbability:0.###}";
 
     /// <summary>
     /// Raised when the user asks to see the calculations. The VIEW opens the

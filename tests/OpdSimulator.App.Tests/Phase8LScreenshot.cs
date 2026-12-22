@@ -77,15 +77,13 @@ public class Phase8LScreenshot
             Assert.Equal(DistributionFamily.Normal, panel.StageRows[1].ServiceFamily);
             Assert.Equal(DistributionFamily.Lognormal, panel.StageRows[2].ServiceFamily);
 
-            // A stage added now inherits the new default — the dropdown's only job.
-            panel.StageCount.Value = "4";
-            Assert.Equal(4, panel.StageRows.Count);
-            Assert.Equal(DistributionFamily.Uniform, panel.StageRows[3].ServiceFamily);
-
-            // Back to three, so the frame shows a config that matches the fixture's
-            // three stages. Dropping the extra row must not disturb the others.
+            // The maximum is now three. Remove the third stage, then add it
+            // again to verify a new row inherits the default family.
+            panel.StageCount.Value = "2";
             panel.StageCount.Value = "3";
             Assert.Equal(3, panel.StageRows.Count);
+            Assert.Equal(DistributionFamily.Uniform, panel.StageRows[2].ServiceFamily);
+            panel.StageRows[2].ServiceFamily = DistributionFamily.Lognormal;
             Assert.Equal(
                 new[] { DistributionFamily.Exponential, DistributionFamily.Normal, DistributionFamily.Lognormal },
                 panel.StageRows.Select(r => r.ServiceFamily));

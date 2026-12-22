@@ -418,8 +418,9 @@ public class Phase8RTests
         // The system is empty once its slowest stage is empty, so the total is the
         // maximum across stages. A sum would double-count patients moving between them.
         Assert.Contains("clear the last patient", vm.TotalDrainText, StringComparison.Ordinal);
-        Assert.Contains("11.2", vm.TotalDrainText, StringComparison.Ordinal);
-        Assert.DoesNotContain("17.6", vm.TotalDrainText, StringComparison.Ordinal);
+        Assert.Equal(11.2, vm.ReportResult!.StageMetrics.Max(s => s.DrainMinutes), 8);
+        Assert.StartsWith("11 min ", vm.TotalDrainText);
+        Assert.DoesNotContain("18 min", vm.TotalDrainText, StringComparison.Ordinal);
     }
 
     [Fact]

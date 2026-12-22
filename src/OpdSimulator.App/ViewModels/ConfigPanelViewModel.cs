@@ -10,6 +10,7 @@ using OpdSimulator.App.Services;
 using OpdSimulator.Core.Calendar;
 using OpdSimulator.Core.Distributions;
 using OpdSimulator.Core.Stages;
+using OpdSimulator.Core.Queues;
 using OpdSimulator.Data.Fitting;
 using OpdSimulator.Data.Parameters;
 using Serilog;
@@ -26,6 +27,40 @@ namespace OpdSimulator.App.ViewModels;
 /// </summary>
 public partial class ConfigPanelViewModel : ObservableObject
 {
+    /// <summary>Current configured nodes and effective routing preview.</summary>
+    [ObservableProperty]
+    private ClinicNetworkPreview _networkPreview = new(Array.Empty<ClinicNetworkNode>(), "Configure stages to preview routing.");
+
+    /// <summary>Enables priority assignment and configured queue disciplines.</summary>
+    [ObservableProperty]
+    private bool _priorityEnabled;
+
+    /// <summary>Comma-separated relative probabilities, highest class first.</summary>
+    [ObservableProperty]
+    private string _priorityWeights = "0.2,0.3,0.5";
+
+    /// <summary>Use priority frequencies from the loaded data.</summary>
+    [ObservableProperty]
+    private bool _importPriorityWeights;
+
+    partial void OnPriorityEnabledChanged(bool value)
+    {
+        foreach (var row in StageRows)
+            row.ShowPriorityDiscipline = value;
+        RecomputeBlockingState();
+    }
+    partial void OnPriorityWeightsChanged(string value) => RecomputeBlockingState();
+    partial void OnImportPriorityWeightsChanged(bool value) => RecomputeBlockingState();
+
+    private double[]? ParsePriorityWeights()
+    {
+        var values = PriorityWeights.Split(',').Select(part =>
+            double.TryParse(part.Trim(), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out double n) ? n : double.NaN).ToArray();
+        return values.Length is >= 1 and <= 10 && values.All(n => double.IsFinite(n) && n >= 0)
+            && values.Sum() > 0 && double.IsFinite(values.Sum()) ? values : null;
+    }
+
     /// <summary>Default stage names used to seed fresh rows (spec §4).</summary>
     private static readonly string[] DefaultStageNames = { "Reception", "Screening", "Doctor" };
 
@@ -141,6 +176,10 @@ public partial class ConfigPanelViewModel : ObservableObject
             OnSimulationInputChanged();
         };
         StageCount.ValueChanged += (_, _) => OnStageCountEdited();
+        StageRows.CollectionChanged += (_, _) => OnPropertyChanged(nameof(StagesSectionSummary));
+        SignificanceLevel.ValueChanged += (_, _) => OnPropertyChanged(nameof(ModelSectionSummary));
+        Days.ValueChanged += (_, _) => OnPropertyChanged(nameof(HorizonSectionSummary));
+        Seed.ValueChanged += (_, _) => OnPropertyChanged(nameof(AdvancedSectionSummary));
         // The arrival spread participates in the Start gate, so an edit must
         // re-evaluate it immediately — the same reason λ and the comma-list μ do.
         ArrivalSpread.ValueChanged += (_, _) => OnSimulationInputChanged();
@@ -361,6 +400,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <param name="value">The newly selected arrival family label.</param>
     partial void OnInterArrivalDistributionChanged(string? value)
     {
+        OnPropertyChanged(nameof(ModelSectionSummary));
         // A fit writes this field under _isApplyingAutoFit; an unguarded write is
         // the user choosing a family over the data (Phase 9C, D-232).
         if (!_isApplyingAutoFit)
@@ -408,7 +448,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         if (!double.TryParse(ArrivalSpread.Value, out var spread) || spread <= 0)
         {
             ArrivalSpread.SetError(
-                $"{ArrivalFamily} arrivals need a {ArrivalSpreadLabel.ToLowerInvariant()} greater than 0. " +
+                $"{ArrivalFamily} arrivals need a {ArrivalSpreadLabel.ToLowerInvariant()} greater than 0. For constant arrivals select Deterministic. " +
                 $"You entered \"{ArrivalSpread.Value}\".");
             return;
         }
@@ -771,6 +811,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     partial void OnDurationSelectionChanged(string value)
     {
+        OnPropertyChanged(nameof(HorizonSectionSummary));
         var preset = ParseDurationPreset(value);
         if (preset != Duration)
         {
@@ -867,6 +908,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     partial void OnIsMultiDayChanged(bool value)
     {
+        OnPropertyChanged(nameof(HorizonSectionSummary));
         if (value)
         {
             IsSingleDay = false;
@@ -886,6 +928,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     partial void OnIsSingleDayChanged(bool value)
     {
+        OnPropertyChanged(nameof(HorizonSectionSummary));
         if (value)
         {
             IsMultiDay = false;
@@ -896,6 +939,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     partial void OnIsDiagnosticTraceChanged(bool value)
     {
+        OnPropertyChanged(nameof(HorizonSectionSummary));
         if (value)
         {
             IsSingleDay = false;
@@ -981,6 +1025,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     partial void OnAdvancedIsOptionalEnabledChanged(bool value)
     {
+        OnPropertyChanged(nameof(AdvancedSectionSummary));
         if (!value)
         {
             Seed.ClearError();
@@ -1284,6 +1329,15 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <summary>Provenance of the Model section's arrival family (Phase 9C, D-232).</summary>
     private FieldProvenance _arrivalFamilyProvenance = FieldProvenance.Default;
 
+    // Saved shapes are explicit choices even if assigning the same family did
+    // not trigger a change notification before the asynchronous file fit.
+    internal void RetainPresetFamilies()
+    {
+        _arrivalFamilyProvenance = FieldProvenance.UserSet;
+        foreach (var row in StageRows)
+            row.FamilyProvenance = FieldProvenance.UserSet;
+    }
+
     /// <summary>
     /// The one sentence under the arrival-family dropdown saying what a load
     /// decided, or why it could not decide (Phase 9C, §4.3).
@@ -1456,17 +1510,17 @@ public partial class ConfigPanelViewModel : ObservableObject
         RecomputeBlockingState();
     }
 
-    /// <summary>Blur validation for the number-of-stages field (integer 1–5).</summary>
+    /// <summary>Blur validation for the number-of-stages field (integer 1–3).</summary>
     public void ValidateStageCount()
     {
         var value = StageCount.Value;
-        if (TryStageCount(out var n) && n is >= 1 and <= 5)
+        if (TryStageCount(out var n) && n is >= 1 and <= 3)
         {
             StageCount.ClearError();
         }
         else
         {
-            StageCount.SetError($"Number of stages must be between 1 and 5. You entered \"{value}\".");
+            StageCount.SetError($"Number of stages must be between 1 and 3. You entered \"{value}\".");
         }
 
         RecomputeBlockingState();
@@ -1751,7 +1805,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// </summary>
     public void SyncStagesToData()
     {
-        if (Binding?.StageNames is not { Count: > 0 } names)
+        if (Binding?.StageNames is not { Count: > 0 and <= 3 } names)
         {
             return;
         }
@@ -1878,6 +1932,9 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// </summary>
     public void ResetToDefaults()
     {
+        PriorityEnabled = false;
+        PriorityWeights = "0.2,0.3,0.5";
+        ImportPriorityWeights = false;
         HasInteracted = false;
         // Clear All is a full return to the launch state, so the preset
         // selection and its status line go back to "(none)" as well. A
@@ -2019,13 +2076,14 @@ public partial class ConfigPanelViewModel : ObservableObject
             _stageListProvenance = StageListProvenance.UserSet;
         }
 
-        if (TryStageCount(out var n) && n is >= 1 and <= 5)
+        if (TryStageCount(out var n) && n is >= 1 and <= 3)
         {
             EnsureStageCount(n);
         }
 
         RaiseStageCountDependents();
         RecomputeStagesMismatch();
+        RecomputeRho();
         OnSimulationInputChanged();
     }
 
@@ -2049,12 +2107,14 @@ public partial class ConfigPanelViewModel : ObservableObject
             // current when it was created.
             var row = new StageRow
             {
+                ShowPriorityDiscipline = PriorityEnabled,
                 StageName = name,
                 ArrivalFamily = DefaultStageArrivalFamily,
                 ServiceFamily = DefaultStageServiceFamily,
             };
             row.Servers.ValueChanged += (_, _) =>
             {
+                OnPropertyChanged(nameof(StagesSectionSummary));
                 RecomputeRho();
                 OnSimulationInputChanged();
             };
@@ -2163,6 +2223,38 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// mode the fitted values (with the comma-list / per-stage fallback). A stage
     /// missing an input shows as "—".
     /// </summary>
+    private void RefreshNetworkPreview(NetworkTopology? topology)
+    {
+        if (!TryStageCount(out var count) || count is < 1 or > 3 || count != StageRows.Count)
+        {
+            NetworkPreview = new(Array.Empty<ClinicNetworkNode>(), "Enter a valid stage count (1–3).");
+            return;
+        }
+
+        var nodes = new List<ClinicNetworkNode> { new("Arrival", "External stream", true) };
+        foreach (var row in StageRows)
+        {
+            string name = string.IsNullOrWhiteSpace(row.StageName) ? "Unnamed stage" : row.StageName;
+            string servers = int.TryParse(row.Servers.Value, out var n) && n > 0
+                ? $"{n} server{(n == 1 ? "" : "s")}" : "Servers pending";
+            nodes.Add(new(name, servers, true));
+        }
+        nodes.Add(new("Exit", "Leaves clinic", false));
+
+        string routing = topology is null
+            ? "Routing and load pending — complete the required model inputs."
+            : string.Join("  •  ", new[]
+            {
+                topology.ExitStageIndex >= 0
+                    ? $"Early exit after {topology.StageSpecs[topology.ExitStageIndex].Name}: {topology.ExitProbability:P1}"
+                    : "No probabilistic early exit",
+                topology.BypassEnabled
+                    ? $"Skip {topology.StageSpecs[topology.BypassStageIndex].Name} → {topology.StageSpecs[topology.BypassDestinationIndex].Name}: {topology.BypassProbability:P1}"
+                    : "No bypass"
+            });
+        NetworkPreview = new(nodes, routing);
+    }
+
     private void RecomputeRho()
     {
         // Phase 9P (D-243): one topology, two consumers. The preview asks the same
@@ -2170,7 +2262,9 @@ public partial class ConfigPanelViewModel : ObservableObject
         // disagree with the number in the results table. Before 9P this method
         // recomputed λ / (c·μ) per stage from the front-door λ, which ignored p_exit
         // and p_bypass and showed Screening and Doctor as busier than they are.
-        if (!TryBuildPreviewTopology(out var topology))
+        bool hasTopology = TryBuildPreviewTopology(out var topology);
+        RefreshNetworkPreview(topology);
+        if (!hasTopology)
         {
             RhoSummary = "—";
             UpdateCapacityWarning("");
@@ -2246,7 +2340,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         for (int i = 0; i < StageRows.Count; i++)
         {
             var row = StageRows[i];
-            if (!int.TryParse(row.Servers.Value, out var servers) || servers < 1)
+            if (string.IsNullOrWhiteSpace(row.StageName) || !int.TryParse(row.Servers.Value, out var servers) || servers < 1)
             {
                 return false;
             }
@@ -2511,6 +2605,7 @@ public partial class ConfigPanelViewModel : ObservableObject
                 // Equal values are skipped by the generated setters, so loading the
                 // same file twice emits no second round of change notifications.
                 row.ApplyFittedShape(best.Spec);
+                row.RefreshShortcut(fitted: true);
                 row.FamilyProvenance = FieldProvenance.AutoFitted;
                 row.BestFitFamily = best.Family;
                 row.BestFitAic = best.Aic;
@@ -2721,6 +2816,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         // receives it directly instead of receiving its reciprocal in a
         // duration-shaped field.
         row.ApplyFittedSpec(fit.Best.Spec, ParameterMode);
+        row.Servers.Value = ModelNotationParser.Parse(row.SelectedModel).ServerCount.ToString();
         row.AutoFitBadge =
             $"Best fit: {fit.Best.Family} (AIC {fit.Best.Aic:F0}, " +
             $"p={fit.Best.ChiSquare?.PValue:F3})";
@@ -3093,7 +3189,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         {
             missing.Add(
                 $"the arrival spread ({ArrivalSpreadLabel.ToLowerInvariant()}) is missing, " +
-                "zero, or too large for the mean inter-arrival time");
+                "zero, or too large for the mean inter-arrival time. For constant arrivals select Deterministic.");
         }
         else if (sectionsWithErrors.Count == 0)
         {
@@ -3109,6 +3205,14 @@ public partial class ConfigPanelViewModel : ObservableObject
                 CollectFitModeGaps(missing);
             }
         }
+
+        if (PriorityEnabled && (ImportPriorityWeights
+            ? Binding?.IsUsable != true || Binding.DataSet?.Columns.Any(c => c.Equals("priority", StringComparison.OrdinalIgnoreCase)) != true
+            : ParsePriorityWeights() is null))
+            missing.Add("valid priority probabilities (1–10 comma-separated nonnegative weights), or a CSV priority column");
+
+        if (!TryStageCount(out var validStageCount) || validStageCount is < 1 or > 3)
+            missing.Add("the number of stages must be between 1 and 3");
 
         if (IsAutoFitting)
         {
@@ -3292,7 +3396,13 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <returns>The parameters, or null when a required field cannot be parsed (defence in depth — Start is already gated).</returns>
     public SimulationParameters? TryBuildRunParameters()
     {
-        if (!TryStageCount(out var stageCount) || stageCount is < 1 or > 5)
+        if (PriorityEnabled && !ImportPriorityWeights && ParsePriorityWeights() is null)
+            return null;
+        if (PriorityEnabled && ImportPriorityWeights &&
+            (Binding?.IsUsable != true || !Binding.DataSet!.Columns.Any(column => column.Equals("priority", StringComparison.OrdinalIgnoreCase))))
+            return null;
+
+        if (!TryStageCount(out var stageCount) || stageCount is < 1 or > 3)
         {
             return null;
         }
@@ -3535,6 +3645,9 @@ public partial class ConfigPanelViewModel : ObservableObject
             pExitOverride,
             EffectiveTraceLevel)
         {
+            PriorityWeights = PriorityEnabled ? ParsePriorityWeights() ?? Array.Empty<double>() : Array.Empty<double>(),
+            ImportPriorityWeights = PriorityEnabled && ImportPriorityWeights,
+            StageDisciplines = StageRows.Select(row => PriorityEnabled ? row.Discipline : QueueDiscipline.Fifo).ToArray(),
             PBypassOverride = pBypassOverride,
             ArrivalDistribution = arrivalSpec,
             ServiceFamilies = serviceFamilies,
@@ -3657,7 +3770,7 @@ public partial class ConfigPanelViewModel : ObservableObject
                 if (!TryPositive(row.ServiceStdDev, out var stdDev))
                 {
                     Refuse(
-                        $"{family} needs a standard deviation greater than 0. " +
+                        $"{family} needs a standard deviation greater than 0. For constant times choose Advanced → Deterministic. " +
                         $"You entered \"{row.ServiceStdDev ?? "blank"}\".");
                     return null;
                 }
@@ -3685,7 +3798,7 @@ public partial class ConfigPanelViewModel : ObservableObject
                 if (!TryPositive(row.ServiceSpread, out var halfWidth))
                 {
                     Refuse(
-                        "Uniform needs a half-width w greater than 0. " +
+                        "Uniform needs a half-width w greater than 0. For constant times choose Advanced → Deterministic. " +
                         $"You entered \"{row.ServiceSpread ?? "blank"}\".");
                     return null;
                 }

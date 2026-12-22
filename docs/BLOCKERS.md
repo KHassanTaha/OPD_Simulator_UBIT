@@ -145,3 +145,7 @@ On `main` (at HEAD pulled 2026-10-04), these tests pass: full App.Tests 530/530 
 Determine whether adding the "Per-session totals" section (FR-UI-38) in `ResultsPanel.axaml`/ViewModel changes the visual tree structure such that `HeaderGrid` finds multiple matches or the expected table markers no longer match the tables the test expects. If the test helper needs to be scoped to a specific section (as attempted), adjust the test helper minimally or adjust the markup so the existing test can still identify its target tables. If the test change is necessary, explain why and ensure no change to the assertions, only the selector. Do NOT mark 8T.2 done until fixed or explicitly waived with rationale.
 
 **Status:** Closed — The fragility was in the test selector, not in the new table.
+
+B-283 2026-12-22 Owner to confirm Anas, Hamza, Shayan and Yahya contributions. Their report entries remain explicitly unconfirmed.
+
+B-284 Exact QA replay requires QA-Recheck-Files.zip from the tester. Repository fixture and keyboard sequence passed.

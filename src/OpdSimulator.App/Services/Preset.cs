@@ -108,6 +108,13 @@ public sealed class PresetConfig
     public string? SignificanceLevel { get; set; }
 
     /// <summary>Raw stage-count text (kept for display; the list is authoritative).</summary>
+    /// <summary>Whether patient priorities are enabled.</summary>
+    public bool PriorityEnabled { get; set; }
+    /// <summary>Relative priority weights.</summary>
+    public string? PriorityWeights { get; set; }
+    /// <summary>Whether to use imported frequencies.</summary>
+    public bool ImportPriorityWeights { get; set; }
+
     [JsonPropertyName("stageCount")]
     public string? StageCount { get; set; }
 
@@ -163,6 +170,25 @@ public sealed class PresetConfig
 /// <summary>One stage row inside a preset (name, servers, μ, families).</summary>
 public sealed class PresetStage
 {
+    /// <summary>Whether a file-backed service rate was manually overridden.</summary>
+    [JsonPropertyName("manualRate")]
+    public bool? ManualRate { get; set; }
+
+    /// <summary>Service standard deviation in the chosen time unit.</summary>
+    [JsonPropertyName("serviceStdDev")]
+    public string? ServiceStdDev { get; set; }
+
+    /// <summary>Dimensionless gamma shape.</summary>
+    [JsonPropertyName("serviceShape")]
+    public string? ServiceShape { get; set; }
+
+    /// <summary>Uniform half-width in the chosen time unit.</summary>
+    [JsonPropertyName("serviceSpread")]
+    public string? ServiceSpread { get; set; }
+
+    /// <summary>Queue discipline name; absent in legacy presets.</summary>
+    public string? Discipline { get; set; }
+
     /// <summary>Stage name in flow order.</summary>
     [JsonPropertyName("name")]
     public string? Name { get; set; }

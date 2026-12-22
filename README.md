@@ -2,7 +2,7 @@
 
 A discrete-event simulation of patient flow through an Outpatient Department
 (Reception → Screening → Doctor), with data-driven distribution fitting,
-chi-square goodness-of-fit, and an Avalonia desktop UI.
+chi-square goodness-of-fit, and an Avalonia desktop UI. Configure one to three connected stages, FIFO or priority-based scheduling, inspect actual run calculations, and export an A4 PDF report.
 
 ## Quick Start
 
@@ -22,7 +22,7 @@ No git? On GitHub use **Code → Download ZIP** or the
 unpack the archive, and run the same `dotnet restore` and `dotnet run` commands
 from the folder.
 
-- Sample data to load in the app: `samples/sample_3stage_variable.csv` (or
+- Sample data to load in the app: `samples/sample_priority_clinic.csv` (or
   `samples/sample_patients.csv`).
 - Run the test suite: `dotnet test OpdSimulator.sln`
 

@@ -354,6 +354,18 @@
                              family always wins for that stage, and changing a default
                              leaves existing rows untouched. Propagation is the explicit
                              Apply button below, never a side effect of typing here. -->
+                        <Border Classes="PanelCard">
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Patient priorities" FontWeight="SemiBold"/>
+                                <CheckBox Content="Enable priority handling" IsChecked="{Binding PriorityEnabled}"/>
+                                <StackPanel Spacing="6" IsVisible="{Binding PriorityEnabled}">
+                                    <TextBlock Text="Every generated patient receives one priority (1 is highest) and carries it throughout the clinic. Choose how each stage serves waiting patients below." TextWrapping="Wrap" Classes="Caption"/>
+                                    <CheckBox Content="Use uploaded CSV priority frequencies" IsChecked="{Binding ImportPriorityWeights}"/>
+                                    <TextBlock Text="Relative priority probabilities (comma-separated)" TextWrapping="Wrap" Classes="Caption"/>
+                                    <TextBox Text="{Binding PriorityWeights}" IsEnabled="{Binding !ImportPriorityWeights}" Watermark="0.2,0.3,0.5"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
                         <TextBlock Text="Defaults for new stages"
                                    FontSize="{DynamicResource FontSizeCaption}"
                                    Foreground="{DynamicResource BrushTextSecondary}"/>
@@ -375,7 +387,7 @@
                         </StackPanel>
                         <controls:ValidatedField x:Name="StageCountField"
                                                  Label="Number of stages"
-                                                 Watermark="1–5"
+                                                 Watermark="1–3"
                                                  Tooltip="How many sequential stages to simulate (Reception → Screening → Doctor by default)"
                                                  Value="{Binding StageCount.Value, Mode=TwoWay}"
                                                  HasError="{Binding StageCount.HasError}"
@@ -476,6 +488,7 @@
                              above. -->
                         <StackPanel IsVisible="{Binding IsDiagnosticTrace}"
                                     Spacing="{DynamicResource SpaceM}">
+                            <TextBlock TextWrapping="Wrap" Text="Diagnostic runs use a continuous arrival window. Clinic hours and daily caps do not apply."/>
                             <controls:DropdownField x:Name="DurationDropdown"
                                                          Label="Duration"
                                                          Placeholder="Choose a duration…"

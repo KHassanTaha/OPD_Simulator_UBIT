@@ -12,8 +12,9 @@ public sealed class CollectionTraceSink : ITraceSink
 {
     private readonly int _capacity;
     private readonly TraceLevel _level;
-    private readonly List<string> _lines = new(1024);
-    private readonly List<TraceEvent> _events = new(1024);
+    private readonly Queue<string> _lines = new(1024);
+    private readonly Queue<TraceEvent> _events = new(1024);
+    private readonly List<TraceEvent>? _fullEvents;
 
     /// <summary>Default maximum number of rendered lines.</summary>
     public const int Capacity = 50_000;
@@ -22,7 +23,8 @@ public sealed class CollectionTraceSink : ITraceSink
     /// <param name="level">Trace detail to render; <see cref="TraceLevel.Minimal"/> keeps no lines.</param>
     /// <param name="capacity">Maximum retained line count.</param>
     /// <exception cref="ArgumentOutOfRangeException">If the capacity is less than 1.</exception>
-    public CollectionTraceSink(TraceLevel level = TraceLevel.Standard, int capacity = Capacity)
+    /// <param name="retainFullTrace">Keep all recorded events for an explicit report appendix.</param>
+    public CollectionTraceSink(TraceLevel level = TraceLevel.Standard, int capacity = Capacity, bool retainFullTrace = false)
     {
         if (capacity < 1)
         {
@@ -30,11 +32,12 @@ public sealed class CollectionTraceSink : ITraceSink
         }
 
         _level = level;
+        _fullEvents = retainFullTrace ? new List<TraceEvent>() : null;
         _capacity = capacity;
     }
 
     /// <summary>Gets the rendered lines in simulation order, oldest first.</summary>
-    public IReadOnlyList<string> Lines => _lines;
+    public IReadOnlyList<string> Lines => _lines.ToArray();
 
     /// <summary>
     /// Gets the structured events behind <see cref="Lines"/>, in the same order
@@ -42,7 +45,10 @@ public sealed class CollectionTraceSink : ITraceSink
     /// the requested trace level — or aged out by the capacity cap — appears in
     /// neither.
     /// </summary>
-    public IReadOnlyList<TraceEvent> Events => _events;
+    public IReadOnlyList<TraceEvent> Events => _events.ToArray();
+
+    /// <summary>All recorded events, if full appendix retention was requested.</summary>
+    public IReadOnlyList<TraceEvent> FullEvents => _fullEvents is not null ? _fullEvents : _events.ToArray();
 
     /// <inheritdoc/>
     public void Write(TraceEvent evt)
@@ -58,14 +64,15 @@ public sealed class CollectionTraceSink : ITraceSink
             return;
         }
 
+        _fullEvents?.Add(evt);
         if (_lines.Count >= _capacity)
         {
-            _lines.RemoveAt(0);
-            _events.RemoveAt(0);
+            _lines.Dequeue();
+            _events.Dequeue();
         }
 
-        _lines.Add(line);
-        _events.Add(evt);
+        _lines.Enqueue(line);
+        _events.Enqueue(evt);
     }
 
     /// <inheritdoc/>

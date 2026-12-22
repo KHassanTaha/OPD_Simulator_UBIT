@@ -162,9 +162,8 @@ public static class AnalyticalValidationService
     /// <see cref="StageMetrics.ServerCount"/>), not from this service reading
     /// the result — this keeps the analytical formula independent of however
     /// the engine happens to report its own rates. The steady-state guard reads
-    /// <see cref="SimulationResult.OperatingTimeMinutes"/>: for a horizon run
-    /// this is the elapsed simulated time, and for a calendar run it is the
-    /// summed open-day block time, which stays far below the threshold.
+    /// <see cref="SimulationResult.RequestedHorizonMinutes"/> for a fixed window.
+    /// Older results fall back to their recorded operating time.
     /// </remarks>
     public static IReadOnlyList<ComparisonRow> Compare(
         SimulationResult result,
@@ -233,10 +232,12 @@ public static class AnalyticalValidationService
 
         // Every model here is a steady-state result: a short/transient run (e.g. one
         // 165-minute clinic day) is not comparable, regardless of model or families.
-        if (result.OperatingTimeMinutes < MinimumSteadyStateMinutes)
+        // The final event can fall before the arrival cutoff, or after it during drain.
+        double window = result.RequestedHorizonMinutes ?? result.OperatingTimeMinutes;
+        if (window < MinimumSteadyStateMinutes)
         {
             refusal =
-                $"The run lasted {result.OperatingTimeMinutes:0} simulated minutes, but " +
+                $"The run lasted {window:0.###} simulated minutes, but " +
                 $"{DisplayName(model)} values are steady-state results and need at least " +
                 $"{MinimumSteadyStateMinutes:0} minutes (~70 operating days). Run a " +
                 "steady-state validation from the Results panel.";
@@ -249,6 +250,29 @@ public static class AnalyticalValidationService
                 $"The comparison needs λ, μ and c for all {result.StageMetrics.Count} " +
                 $"stage(s), but only {stageInputs.Count} were supplied.";
             return false;
+        }
+
+        if (result.Topology is { } topology)
+        {
+            if (topology.PriorityWeights.Count > 0 &&
+                topology.StageSpecs.Any(stage => stage.Discipline != OpdSimulator.Core.Queues.QueueDiscipline.Fifo))
+            {
+                refusal = "The FIFO analytical models do not describe priority scheduling.";
+                return false;
+            }
+            if (result.Sessions.Count > 0 || topology.ScreeningArrivalCap is not null)
+            {
+                refusal = "Calendar admission and drain are transient; use a steady-state diagnostic run.";
+                return false;
+            }
+            if (topology.StageSpecs.Count > 1 &&
+                (topology.EffectiveArrivalDistribution.Family != DistributionFamily.Exponential ||
+                 topology.StageSpecs.Take(topology.StageSpecs.Count - 1).Any(stage =>
+                     stage.EffectiveServiceDistribution.Family != DistributionFamily.Exponential)))
+            {
+                refusal = "Downstream inter-arrival variability is not the external arrival distribution. A network comparison requires Poisson inflow at every stage.";
+                return false;
+            }
         }
 
         // Ca² comes from the configured arrival distribution, never from an

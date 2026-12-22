@@ -136,9 +136,7 @@ public class BypassRoutingTests
     /// <remarks>
     /// The collision test is <c>S − 1 == ExitStageIndex</c>, not
     /// <c>S == ExitStageIndex</c>, and getting that wrong is what the 8R rulings
-    /// fixed (D-189). A four-stage list is needed to reach a real collision:
-    /// with three stages, S = 2 has no destination after it, so the ambiguity
-    /// cannot be constructed at all.
+    /// fixed (D-189). Use a three-stage list with exit on stage 0 and bypass of stage 1; both routing draws would fire at the same completion.
     /// </remarks>
     [Fact]
     public void Engine_BypassEnteredFromTheExitStage_Throws()
@@ -146,14 +144,13 @@ public class BypassRoutingTests
         var ex = Assert.Throws<ArgumentException>(() => new NetworkTopology(3.0,
             [
                 new StageSpec("Reception", 1, 10.0),
-                new StageSpec("Triage", 1, 8.0),
                 new StageSpec("Screening", 2, 4.0),
                 new StageSpec("Doctor", 3, 1.6),
             ],
-            exitStageIndex: 1, exitProbability: 0.4,
-            bypassProbability: 0.2, bypassStageIndex: 2, bypassDestinationIndex: 3));
+            exitStageIndex: 0, exitProbability: 0.4,
+            bypassProbability: 0.2, bypassStageIndex: 1, bypassDestinationIndex: 2));
 
-        Assert.Contains("is entered on the completion of stage 1", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("is entered on the completion of stage 0", ex.Message, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -198,7 +195,6 @@ public class BypassRoutingTests
     [Theory]
     [InlineData(0, -1, true)]   // the front door: no completion can carry the draw
     [InlineData(1, 0, false)]   // skips stage 1 on stage 0's completion
-    [InlineData(2, 1, false)]
     public void Engine_BypassDrawTiming_FollowsTheSkippedStage(int bypassStage, int expectedTrigger, bool atArrival)
     {
         var topology = new NetworkTopology(3.0,
@@ -206,10 +202,9 @@ public class BypassRoutingTests
                 new StageSpec("A", 1, 10.0),
                 new StageSpec("B", 1, 8.0),
                 new StageSpec("C", 1, 6.0),
-                new StageSpec("D", 1, 4.0),
             ],
             exitStageIndex: -1, exitProbability: 0.0,
-            bypassProbability: 0.2, bypassStageIndex: bypassStage, bypassDestinationIndex: 3);
+            bypassProbability: 0.2, bypassStageIndex: bypassStage, bypassDestinationIndex: 2);
 
         Assert.Equal(expectedTrigger, topology.BypassTriggerStageIndex);
         Assert.Equal(atArrival, topology.BypassAtArrival);
