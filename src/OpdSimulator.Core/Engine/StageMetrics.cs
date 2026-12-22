@@ -13,6 +13,18 @@ using OpdSimulator.Core.Patients;
 /// </remarks>
 public sealed record StageMetrics
 {
+    /// <summary>Actual patient arrivals routed into this stage.</summary>
+    public int ObservedArrivals { get; init; }
+
+    /// <summary>Observed inflow per operating minute.</summary>
+    public double ObservedArrivalRate { get; init; }
+
+    /// <summary>Mean service duration of completed visits (minutes).</summary>
+    public double AverageServiceMinutes { get; init; }
+
+    /// <summary>Mean time in this stage for completed visits (minutes).</summary>
+    public double AverageStageTimeMinutes { get; init; }
+
     /// <summary>Human-readable stage name.</summary>
     public string StageName { get; init; } = string.Empty;
 

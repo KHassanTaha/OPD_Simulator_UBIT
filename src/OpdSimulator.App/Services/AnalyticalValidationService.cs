@@ -251,6 +251,29 @@ public static class AnalyticalValidationService
             return false;
         }
 
+        if (result.Topology is { } topology)
+        {
+            if (topology.PriorityWeights.Count > 0 &&
+                topology.StageSpecs.Any(stage => stage.Discipline != OpdSimulator.Core.Queues.QueueDiscipline.Fifo))
+            {
+                refusal = "The FIFO analytical models do not describe priority scheduling.";
+                return false;
+            }
+            if (result.Sessions.Count > 0 || topology.ScreeningArrivalCap is not null)
+            {
+                refusal = "Calendar admission and drain are transient; use a steady-state diagnostic run.";
+                return false;
+            }
+            if (topology.StageSpecs.Count > 1 &&
+                (topology.EffectiveArrivalDistribution.Family != DistributionFamily.Exponential ||
+                 topology.StageSpecs.Take(topology.StageSpecs.Count - 1).Any(stage =>
+                     stage.EffectiveServiceDistribution.Family != DistributionFamily.Exponential)))
+            {
+                refusal = "Downstream inter-arrival variability is not the external arrival distribution. A network comparison requires Poisson inflow at every stage.";
+                return false;
+            }
+        }
+
         // Ca² comes from the configured arrival distribution, never from an
         // assumption. A null spec is the classic exponential process ONLY when the
         // family says so; any other family without a spec has an unknown Ca², and

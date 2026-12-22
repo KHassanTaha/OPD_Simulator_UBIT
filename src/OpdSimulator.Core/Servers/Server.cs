@@ -64,6 +64,15 @@ public sealed class Server
         PatientsServed++;
     }
 
+    /// <summary>Ends a busy segment without counting a completed patient.</summary>
+    public void InterruptService(double now)
+    {
+        if (!IsBusy || now < ServiceSince)
+            throw new InvalidOperationException("Cannot interrupt a server outside its busy interval.");
+        BusyTimeMinutes += now - ServiceSince;
+        IsBusy = false;
+    }
+
     /// <summary>
     /// Fraction of the given operating window the server was busy.
     /// Used by the statistics module to derive utilisation. Asserts 0 ≤ util ≤ 1 (FR-VAL-2).

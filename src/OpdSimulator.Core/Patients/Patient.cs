@@ -28,6 +28,27 @@ public sealed class Patient
         StageIndex = stageIndex;
     }
 
+    /// <summary>Priority 1 is highest. The value follows the patient through the network.</summary>
+    public int Priority { get; init; } = 1;
+
+    /// <summary>Original arrival order at this stage, retained across preemption.</summary>
+    public int StageArrivalOrder { get; set; }
+
+    /// <summary>Service remaining after interruption, or null before the first service.</summary>
+    public double? RemainingService { get; set; }
+
+    /// <summary>When an interrupted patient rejoined the queue.</summary>
+    public double? InterruptedAt { get; set; }
+
+    /// <summary>Total observed waiting time across the network.</summary>
+    public double TotalWait { get; set; }
+
+    /// <summary>Accumulated waiting during this stage visit.</summary>
+    public double StageWait { get; set; }
+
+    /// <summary>Number of service interruptions across the network.</summary>
+    public int Interruptions { get; set; }
+
     /// <summary>Unique identifier, assigned by the engine in arrival order.</summary>
     public int Id { get; }
 
@@ -97,6 +118,9 @@ public sealed class Patient
             throw new ArgumentException($"Stage arrival {arrivalTime} precedes the patient's system arrival {SystemArrivalTime}.", nameof(arrivalTime));
 
         StageIndex = stageIndex;
+        StageWait = 0;
+        RemainingService = null;
+        InterruptedAt = null;
         ArrivalTime = arrivalTime;
         ServiceStartTime = null;
         ServiceEndTime = null;

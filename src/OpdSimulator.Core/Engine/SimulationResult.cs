@@ -45,6 +45,34 @@ public readonly record struct WaitSample(double Time, double Minutes);
 /// </remarks>
 public sealed class SimulationResult
 {
+    /// <summary>Unique identifier assigned once to the completed run.</summary>
+    public Guid RunId { get; init; } = Guid.NewGuid();
+
+    /// <summary>Actual network configuration used for this run.</summary>
+    public OpdSimulator.Core.Stages.NetworkTopology? Topology { get; init; }
+
+    /// <summary>Random seed used for this run.</summary>
+    public int Seed { get; init; }
+
+    /// <summary>Recorded external arrivals and their outcomes.</summary>
+    public IReadOnlyList<PatientRecord> Patients { get; init; } = Array.Empty<PatientRecord>();
+
+    /// <summary>Priority weights actually used by the run.</summary>
+    public IReadOnlyList<double> PriorityWeights { get; init; } = Array.Empty<double>();
+
+    /// <summary>Per-class outcome statistics for enabled priority runs.</summary>
+    public IReadOnlyList<PriorityMetrics> PriorityStatistics => PriorityWeights.Count == 0
+        ? Array.Empty<PriorityMetrics>()
+        : Enumerable.Range(1, PriorityWeights.Count).Select(level =>
+        {
+            var group = Patients.Where(p => p.Priority == level).ToArray();
+            var completed = group.Where(p => p.Exit.HasValue).ToArray();
+            return new PriorityMetrics(level, group.Length, completed.Length, group.Count(p => p.Blocked),
+                completed.Select(p => p.Wait).DefaultIfEmpty().Average(),
+                completed.Select(p => p.Exit!.Value - p.Arrival).DefaultIfEmpty().Average(),
+                group.Sum(p => p.Interruptions), completed.Select(p => p.Wait).DefaultIfEmpty().Max());
+        }).ToArray();
+
     /// <summary>Total number of patients fully served by the end of the run.</summary>
     public int TotalPatientsServed { get; init; }
 

@@ -108,6 +108,13 @@ public sealed class PresetConfig
     public string? SignificanceLevel { get; set; }
 
     /// <summary>Raw stage-count text (kept for display; the list is authoritative).</summary>
+    /// <summary>Whether patient priorities are enabled.</summary>
+    public bool PriorityEnabled { get; set; }
+    /// <summary>Relative priority weights.</summary>
+    public string? PriorityWeights { get; set; }
+    /// <summary>Whether to use imported frequencies.</summary>
+    public bool ImportPriorityWeights { get; set; }
+
     [JsonPropertyName("stageCount")]
     public string? StageCount { get; set; }
 
@@ -163,6 +170,9 @@ public sealed class PresetConfig
 /// <summary>One stage row inside a preset (name, servers, μ, families).</summary>
 public sealed class PresetStage
 {
+    /// <summary>Queue discipline name; absent in legacy presets.</summary>
+    public string? Discipline { get; set; }
+
     /// <summary>Stage name in flow order.</summary>
     [JsonPropertyName("name")]
     public string? Name { get; set; }

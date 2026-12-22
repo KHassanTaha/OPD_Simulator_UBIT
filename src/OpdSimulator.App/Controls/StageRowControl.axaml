@@ -25,6 +25,9 @@
             <TextBox CornerRadius="8" Padding="12,8" FontWeight="SemiBold" FontSize="15" Text="{Binding StageName, Mode=TwoWay}"
                      Watermark="e.g., Reception"
                      ToolTip.Tip="Display name for this stage"/>
+            <TextBlock Text="Queue discipline" Classes="FieldLabel" IsVisible="{Binding ShowPriorityDiscipline}"/>
+            <ComboBox IsVisible="{Binding ShowPriorityDiscipline}" ItemsSource="{Binding QueueDisciplines}" SelectedItem="{Binding Discipline, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                      ToolTip.Tip="Priority disciplines apply when patient priorities are enabled."/>
             <controls:ValidatedField Label="Servers"
                                      Watermark="e.g., 2"
                                      Tooltip="Number of parallel servers at this stage (≥ 1)"

@@ -6176,3 +6176,19 @@ Not done, deliberately: no change to the D-137 steady-state gate, so the widget 
 2026-12-21 23:06 Codex traced the stale server message to the unchanged capacity warning and started the edit-sequence regression.
 
 2026-12-21 Codex reproduced the stale refusal in ScreeningServerEditsRecheckStartWithoutBlur at 2 servers. Removed the unchanged-warning shortcut and updated the manual.
+
+2026-12-22 Created feature/priority-handling from pushed 1381480. Audited Engine, FEL, Stage, Patient, Server, Queue, topology, coordinator, presets and imports; connected transfers have zero delay and one external generator. Four/five stages unsupported by EventType.
+
+2026-12-22: Priority deterministic tests passed, including preempt-resume with two total service draws and 4-minute drain. The first full run flagged four legacy bypass tests with four-stage topologies; changed fixtures to equivalent legal 3-stage collision and timing cases (stage 2 cannot be bypassed to a later stage).
+
+2026-12-22 First full gate also exposed selectors in calculations tests that matched ComboBox template containers rather than the calculation grid/footer. Targeted the production named controls; original bounds assertions retained. The embedded manual mismatch was caused by edits after starting the build; next build embeds current file.
+
+2026-12-22 The sample test caught the original clinic CSV’s short Screening-exit rows. Appending a priority directly put it in an omitted doctor timestamp slot. The new sample pads omitted unvisited columns to the header width before appending priority.
+
+2026-12-22 Added run-bound observed inflows, class results, calculation navigation and shared PDF data. PDF has A4 vector text, stage/priority tables, routing diagram, queue charts and explicit full appendix. A post-interruption patient retains original stage FIFO order.
+
+2026-12-22 Final audit: direct parameter building also refuses malformed priority weights and missing/invalid imported priorities; the CSV reimport test exercises empirical class sampling via the coordinator. Reset coverage verifies no stale priority report or trace remains.
+
+2026-12-22 Reviewed headless priority results and the 10-page three-stage report (22 generated and completed patients, seed 42). PyMuPDF extraction confirmed 19,194 selectable characters, A4 page dimensions, configured stages, early exit/bypass, priority analysis, Wq substitutions, and full recorded appendix; no out-of-page text blocks. Evidence: logs/screenshots/priority-report-network-page1.png. Native file-picker interaction and Linux were not tested in this environment.
+
+2026-12-22 16:16 Codex completed FR-NET-VERIFY, FR-STAGE-LIMIT, FR-CSV-SAMPLE, FR-PRIORITY, FR-CALC-WORKSPACE and FR-PDF-REPORT. Windows Debug dotnet build passed with zero warnings; dotnet test --no-build --logger "console;verbosity=detailed" passed 1203/1203 (Core 207, Data 139, CLI 45, App 812). Legacy exponential golden regression passed. Native picker interaction and Linux runtime not verified. Visual evidence includes logs/screenshots/priority-results-verified.png and logs/priority-simulation-report-example.pdf.

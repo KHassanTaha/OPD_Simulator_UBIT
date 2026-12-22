@@ -511,7 +511,7 @@ public class Phase8NDialogSizingTests
 
 
     private static Grid RowsGrid(CalculationsDialog dialog) =>
-        dialog.GetVisualDescendants().OfType<Grid>().Single(g => g.Children.OfType<TextBlock>().Any());
+        (Grid)dialog.FindControl<ContentControl>("RowsContainer")!.Content!;
 
     private static IEnumerable<TextBlock> ValueBlocks(CalculationsDialog dialog) =>
         RowsGrid(dialog).Children.OfType<TextBlock>()
@@ -680,8 +680,7 @@ public class Phase8NDialogSizingTests
             }
 
             // The footer's top edge, in window coordinates.
-            var footer = dialog.GetVisualDescendants().OfType<Border>()
-                .Single(b => b.BorderThickness.Top > 0);
+            var footer = dialog.FindControl<Border>("DialogFooter")!;
             var footerTop = footer.TranslatePoint(new Point(0, 0), dialog)!.Value.Y;
             Assert.True(footerTop > 0 && footerTop < shrunk, $"footer top {footerTop} implausible for a {shrunk}px window");
 
@@ -886,8 +885,7 @@ public class Phase8NDialogSizingTests
             // pass with the buffer deleted — measured 26 px of clearance without it —
             // so this asserts the threshold, matching
             // CalculationsDialog_LastLineNotClippedAtScrollBottom.
-            var footer = dialog.GetVisualDescendants().OfType<Border>()
-                .Single(b => b.BorderThickness.Top > 0);
+            var footer = dialog.FindControl<Border>("DialogFooter")!;
             var footerTop = footer.TranslatePoint(new Point(0, 0), dialog)!.Value.Y;
             var lowest = scroller.GetVisualDescendants()
                 .OfType<TextBlock>()

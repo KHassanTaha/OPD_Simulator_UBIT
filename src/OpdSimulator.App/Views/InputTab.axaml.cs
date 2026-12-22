@@ -1,4 +1,7 @@
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
+using Avalonia.Interactivity;
+using Serilog;
 
 namespace OpdSimulator.App.Views;
 
@@ -10,4 +13,31 @@ namespace OpdSimulator.App.Views;
 public partial class InputTab : UserControl
 {
     public InputTab() => InitializeComponent();
+
+    private async void DownloadSampleCsv(object? sender, RoutedEventArgs args)
+    {
+        if (TopLevel.GetTopLevel(this) is not { } host)
+            return;
+        try
+        {
+            var file = await host.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                SuggestedFileName = "sample_priority_clinic.csv",
+                DefaultExtension = "csv",
+                FileTypeChoices = new[] { new FilePickerFileType("CSV") { Patterns = new[] { "*.csv" } } }
+            });
+            if (file is null)
+                return;
+            await using var source = typeof(InputTab).Assembly.GetManifestResourceStream("OpdSimulator.App.SampleClinic.csv")!;
+            await using var destination = await file.OpenWriteAsync();
+            if (destination.CanSeek) destination.SetLength(0);
+            await source.CopyToAsync(destination);
+        }
+        catch (Exception error)
+        {
+            Log.Error(error, "Could not save the sample CSV");
+            if (sender is Button button)
+                button.Content = "Sample CSV could not be saved — retry";
+        }
+    }
 }

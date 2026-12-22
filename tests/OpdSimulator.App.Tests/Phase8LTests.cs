@@ -77,6 +77,7 @@ public class Phase8LTests
         // per-stage choices without being told — the exact opposite of what the
         // label promises, and a data-loss bug rather than a cosmetic one.
         var config = new ConfigPanelViewModel();
+        config.StageCount.Value = "2";
         config.StageRows[0].ServiceFamily = DistributionFamily.Normal;
         config.StageRows[1].ServiceFamily = DistributionFamily.Lognormal;
 

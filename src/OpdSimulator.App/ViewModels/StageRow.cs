@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using OpdSimulator.App.Models;
 using OpdSimulator.App.Services;
 using OpdSimulator.Core.Distributions;
+using OpdSimulator.Core.Queues;
 using OpdSimulator.Data.Fitting;
 using OpdSimulator.Data.Parameters;
 using Serilog;
@@ -23,6 +24,17 @@ using Serilog;
 /// </summary>
 public partial class StageRow : ObservableObject
 {
+    /// <summary>Available queue disciplines.</summary>
+    public IReadOnlyList<QueueDiscipline> QueueDisciplines { get; } = Enum.GetValues<QueueDiscipline>();
+
+    /// <summary>Requested service ordering when priority is enabled.</summary>
+    [ObservableProperty]
+    private QueueDiscipline _discipline = QueueDiscipline.Fifo;
+
+    /// <summary>Whether to display priority controls.</summary>
+    [ObservableProperty]
+    private bool _showPriorityDiscipline;
+
     /// <summary>Traffic intensity for the live capacity bar, or null for incomplete inputs.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AtCapacity))]

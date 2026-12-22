@@ -1,7 +1,7 @@
 # Product Requirements Document – OPD Clinic Queue Simulator
 
-**Version:** v1.18.0
-**Date:** 2026-12-17
+**Version:** v1.19.0
+**Date:** 2026-12-22
 **Author:** Taha Hassan
 **Course:** Simulation & Modelling
 **Master document:** Yes. `REQUIREMENTS.md` is derived from this file.
@@ -753,3 +753,23 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 
 
 [FIXED] 2026-12-21 FR-UI-9 / FR-VAL-1. Clearing and retyping a valid server count could retain the missing-server refusal. Refresh eligibility on each edit while preserving all per-stage stability checks.
+
+[NEW] 2026-12-22 FR-NET-VERIFY — Connected network audit and observed stage inflow. Previous behavior: absent or partial. New behavior follows owner request.
+
+[NEW] 2026-12-22 FR-STAGE-LIMIT — One to three stages with non-destructive rejection. Previous behavior: absent or partial. New behavior follows owner request.
+
+[NEW] 2026-12-22 FR-CSV-SAMPLE — Downloadable parser-compatible CSV samples. Previous behavior: absent or partial. New behavior follows owner request.
+
+[NEW] 2026-12-22 FR-PRIORITY — FIFO, non-preemptive and preemptive priority with per-class statistics. Previous behavior: absent or partial. New behavior follows owner request.
+
+[NEW] 2026-12-22 FR-CALC-WORKSPACE — Run-bound calculation workspace. Previous behavior: absent or partial. New behavior follows owner request.
+
+[NEW] 2026-12-22 FR-PDF-REPORT — Run-bound selectable PDF report and optional appendix. Previous behavior: absent or partial. New behavior follows owner request.
+
+### Priority branch acceptance details (2026-12-22)
+- FR-NET-VERIFY: external generator only, instantaneous routes preserving patient identity, actual stage admissions over operating time distinct from offered and cap-adjusted expected rates. Steady-state comparison refuses priority queues and downstream non-Poisson inflow where not mathematically justified.
+- FR-STAGE-LIMIT: one, two or three stages only, including preset and CSV validation; no silent truncation of saved data.
+- FR-CSV-SAMPLE: embedded priority clinic CSV reimports through the existing parser. Optional priority column 1–10; class frequencies used for generated patients.
+- FR-PRIORITY: disabled default preserves FIFO RNG behavior; priority weights normalized at sampling; stage discipline selectable; interrupted work resumes without re-sampling; equal priority uses original stage arrival order. Waiting queues remain unlimited and the existing calendar/admission cap accounts for blocked demand.
+- FR-CALC-WORKSPACE: separate calculation window with section navigation and run-bound observed and analytical inputs; no rerun.
+- FR-PDF-REPORT: A4 selectable vector report with shared calculations, actual topology, patient-level records, charts, optional complete recorded event appendix. UI trace remains capped; appendix retention respects the run's trace level.

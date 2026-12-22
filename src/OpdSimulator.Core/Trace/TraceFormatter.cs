@@ -37,6 +37,7 @@ public static class TraceFormatter
             { TraceEventType.Route, "ROUTE" },
             { TraceEventType.Exit, "EXIT" },
             { TraceEventType.Rng, "RNG" },
+            { TraceEventType.Interrupt, "INTERRUPT" },
         };
 
     /// <summary>

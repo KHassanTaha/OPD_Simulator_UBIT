@@ -64,6 +64,8 @@ public static class DataValidator
         if (stageSet.Pairs.Count == 0)
             issues.Add(new ValidationIssue(0, null,
                 "No <stage>_start/<stage>_end column pair found; at least one service stage is required."));
+        if (stageSet.Pairs.Count > 3)
+            issues.Add(new ValidationIssue(0, null, "A maximum of three service stages is supported."));
         foreach (var s in stageSet.UnmatchedStarts)
             issues.Add(new ValidationIssue(0, s, "Column ends with '_start' but no matching '<prefix>_end' column exists."));
         foreach (var e in stageSet.UnmatchedEnds)
@@ -83,6 +85,10 @@ public static class DataValidator
                 issues.Add(new ValidationIssue(rowNumber, null, "Empty row."));
                 continue;
             }
+
+            if (columns.Contains("priority") &&
+                (!row.TryGetValue("priority", out var priority) || !int.TryParse(priority, out int level) || level is < 1 or > 10))
+                issues.Add(new ValidationIssue(rowNumber, "priority", "Enter an integer priority from 1 (highest) to 10 (lowest)."));
 
             // -- session_date (optional column, D-175) --
             // A file WITHOUT the column is a single session and behaves exactly as

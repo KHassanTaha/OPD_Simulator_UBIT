@@ -37,6 +37,7 @@ public sealed class Stage
             throw new ArgumentOutOfRangeException(nameof(effectiveArrivalRate), effectiveArrivalRate, "Arrival rate λ must be strictly positive.");
 
         EffectiveArrivalRate = effectiveArrivalRate;
+        Queue = new Queue(spec.Discipline);
         Servers = Enumerable.Range(0, spec.ServerCount)
             .Select(i => new Server(i))
             .ToArray();
@@ -58,7 +59,10 @@ public sealed class Stage
     public double Rho => EffectiveArrivalRate / (ServerCount * ServiceRate);
 
     /// <summary>FIFO queue of patients waiting at this stage.</summary>
-    public Queue Queue { get; } = new();
+    public Queue Queue { get; }
+
+    /// <summary>Configured queue discipline.</summary>
+    public QueueDiscipline Discipline => _spec.Discipline;
 
     /// <summary>The stage's parallel servers, indexed 0..c−1.</summary>
     public Server[] Servers { get; }

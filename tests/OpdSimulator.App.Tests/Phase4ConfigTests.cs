@@ -61,9 +61,9 @@ public class Phase4ConfigTests
             vm.StageRows.Select(r => r.StageName));
 
         vm.StageCount.Value = "5";
-        Assert.Equal(5, vm.StageRows.Count);
-        Assert.Equal("Stage 4", vm.StageRows[3].StageName);
-        Assert.Equal("Stage 5", vm.StageRows[4].StageName);
+        Assert.Equal(3, vm.StageRows.Count);
+        Assert.Null(vm.TryBuildRunParameters());
+        Assert.False(vm.StartIsEnabled);
 
         vm.StageCount.Value = "1";
         Assert.Single(vm.StageRows);

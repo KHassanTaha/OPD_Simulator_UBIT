@@ -6,7 +6,7 @@ spec → code → test → decision.
 **Source of truth:** `PRD.md` (master). If this file disagrees with PRD.md,
 PRD.md wins.
 
-**Last synced with PRD.md:** 2026-12-17 (v1.17.6)
+**Last synced with PRD.md:** 2026-12-22 (v1.19.0)
 **Status vocabulary:** `[ ]` TODO · `[~]` IN PROGRESS · `[x]` DONE ·
 `[?]` BLOCKED · `[-]` CANCELLED
 
@@ -335,3 +335,15 @@ against the current code** (AGENTS §18).
 | FR-UI-WS | Clinic workspace and live FR-VAL-1 | [x] | src/OpdSimulator.App/Views/{MainWindow,InputTab,GuidePanel}.axaml, Controls/{StageRowControl,ValidatedField}.axaml, ViewModels/{StageRow,ConfigPanelViewModel}.cs, Services/ChartControlBuilder.cs | CompactRailWidensResults, CapacityFeedbackTracksEdits, ConfigHelpIcon_OpensHelpAtTheMappedSection, Phase7DScreenshots | D-271 |
 
 | FR-UI-ABOUT | About and icon refresh | [x] | src/OpdSimulator.App/Views/{MainWindow,AboutPanel,WelcomeCard,ResultsPanel}.axaml, CourseInfo.cs, ViewModels/WelcomeCardViewModel.cs | Phase3ShellTests.AboutShowsCreditsAndReturnsFromHelp, Phase7DTests.Shell_Tabs_AreSimulationInputTheoryHelpAbout | D-275 |
+
+| FR-NET-VERIFY | Connected network audit and observed stage inflow | [x] | src/OpdSimulator.Core/Engine/Engine.cs, Stages/NetworkTopology.cs, App/Services/AnalyticalValidationService.cs | PriorityNetworkTests.ConnectedStagesHaveOneExternalArrivalStream; BypassRoutingTests; StageFamilyDispatchTests | D-277, D-279 |
+
+| FR-STAGE-LIMIT | One to three stages with non-destructive rejection | [x] | Core/Stages/NetworkTopology.cs, App/ViewModels/ConfigPanelViewModel.cs, App/Services/PresetMapping.cs, Data/Validation/DataValidator.cs, Cli/Commands | PriorityNetworkTests.RejectFourStages; Phase4ConfigTests.StageCount_Change_ResizesRows; PriorityReportTests.OversizedPresetPreservesCurrentConfiguration | D-277 |
+
+| FR-CSV-SAMPLE | Downloadable parser-compatible CSV samples | [x] | samples/sample_priority_clinic.csv, App/Views/InputTab.axaml(.cs), App/OpdSimulator.App.csproj, Data/Validation/DataValidator.cs | PriorityReportTests.DownloadSampleReimportsWithExistingParser; InvalidCsvPriorityReportsItsColumnAndRow | D-278 |
+
+| FR-PRIORITY | FIFO, non-preemptive and preemptive priority with per-class statistics | [x] | Core/Engine/{Engine,SimulationResult,PatientRecord}.cs, Core/Queues/{Queue,QueueDiscipline}.cs, Core/Patients/Patient.cs, Core/Servers/Server.cs, Core/Stages/StageSpec.cs, App/Services/SimulationCoordinator.cs, App/ViewModels/{ConfigPanelViewModel,StageRow,ResultsPanelViewModel}.cs, App/Views/ConfigPanel.axaml, App/Controls/StageRowControl.axaml, App/Services/PresetMapping.cs | PriorityNetworkTests; PriorityReportTests.PriorityConfigurationReachesCoordinatorAndResults; StageFamilyDispatchTests | D-279 |
+
+| FR-CALC-WORKSPACE | Run-bound calculation workspace | [x] | App/Controls/CalculationsDialog.axaml(.cs), App/Services/CalculationsTextBuilder.cs, App/ViewModels/ResultsPanelViewModel.cs | Phase8NDialogSizingTests; PriorityReportTests.ExportUsesActualPriorityRunAndCalculationRows | D-280 |
+
+| FR-PDF-REPORT | Run-bound selectable PDF report and optional appendix | [x] | App/Services/SimulationPdfReport.cs, App/Services/CollectionTraceSink.cs, App/Services/SimulationCoordinator.cs, App/Views/ResultsPanel.axaml(.cs) | PriorityReportTests.ExportUsesActualPriorityRunAndCalculationRows; FullAppendixRetentionDoesNotTruncateAtTheUiLimit | D-280 |

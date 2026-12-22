@@ -38,7 +38,7 @@ internal static class SimulateNetworkCommand
         "  --c             one server count per stage (required)\n" +
         "  --mu            one service rate μᵢ per stage, patients/minute/server (required)\n" +
         "  --stages        stage names, default the clinic flow (Reception, Screening, Doctor)\n" +
-        "  --p-exit        probability of exiting after Screening (needs ≥ 3 stages; default 0)\n" +
+        "  --p-exit        probability of exiting after the penultimate stage (needs ≥ 2 stages; default 0)\n" +
         "  --days N        run N operating sessions (open Mon–Thu + Sat, window 08:15–11:00;\n" +
         "                  Friday and Sunday are skipped, so 4 from Saturday is Sat/Mon/Tue/Wed)\n" +
         "  --start-day     weekday the first session falls on, used with --days (default Monday)\n" +
@@ -91,9 +91,14 @@ internal static class SimulateNetworkCommand
             stderr.WriteLine($"Invalid --p-exit value '{pExitText}' (must be in [0, 1)).");
             return 2;
         }
-        if (pExit > 0 && serverCounts.Length < 3)
+        if (serverCounts.Length > 3)
         {
-            stderr.WriteLine("--p-exit needs at least three stages (an exit stage plus a downstream stage); a last-stage 'exit' is not an exit.");
+            stderr.WriteLine("A network must contain one to three stages.");
+            return 2;
+        }
+        if (pExit > 0 && serverCounts.Length < 2)
+        {
+            stderr.WriteLine("--p-exit needs at least two stages (an exit stage plus a downstream stage); a last-stage 'exit' is not an exit.");
             return 2;
         }
 

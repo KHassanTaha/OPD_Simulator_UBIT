@@ -46,11 +46,15 @@
              outer Border with the footer. -->
         <Border Grid.Row="0"
                 Padding="{DynamicResource ThicknessSpaceL}">
+            <StackPanel Spacing="10">
             <TextBlock x:Name="DialogTitle"
                        Text="{Binding $parent[Window].Title}"
                        FontSize="{DynamicResource FontSizeTitle}"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource BrushTextPrimary}"/>
+                <TextBlock Text="Calculation workspace · completed run" Classes="Caption"/>
+                <ComboBox x:Name="SectionPicker" PlaceholderText="Jump to section" HorizontalAlignment="Stretch" SelectionChanged="OnSectionSelected"/>
+            </StackPanel>
         </Border>
 
         <!-- Row 1: the body. The rows are built in code-behind and placed here.
@@ -88,7 +92,7 @@
         <!-- Row 2: the footer. A SIBLING of the ScrollViewer, never its child, so
              scrolling the body can never take the actions out of reach. Column 0 of
              the inner Grid is a spacer that pushes the actions right (§16.2). -->
-        <Border Grid.Row="2"
+        <Border x:Name="DialogFooter" Grid.Row="2"
                 BorderThickness="0,1,0,0"
                 BorderBrush="{DynamicResource BrushBorderDefault}"
                 Padding="{DynamicResource ThicknessSpaceM}">

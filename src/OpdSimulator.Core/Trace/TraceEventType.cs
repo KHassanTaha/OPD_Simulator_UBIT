@@ -29,4 +29,7 @@ public enum TraceEventType
 
     /// <summary>A random-number draw (seed, uniform deviate, sampled value).</summary>
     Rng = 5,
+
+    /// <summary>A lower-priority service was interrupted.</summary>
+    Interrupt = 6,
 }

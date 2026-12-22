@@ -1,6 +1,6 @@
 # TODO.md
 
-Last updated: 2026-12-21
+Last updated: 2026-12-22
 > **Completion rule:** A task that adds/removes a feature is not `[x] DONE`
 > until `DEV_LAUNCH.md` reflects the change (if build/launch affected) and
 > `USER_MANUAL.md` reflects the change (if UI/workflow affected) — see
@@ -152,6 +152,11 @@ Last updated: 2026-12-21
 - [x] **Phase order check** (agent note correction) — **SUPERSEDED 2026-09-26.** The row read "the next phase after 7D is 8A, then 8B, 8C, 8D; Phase 6 comes after 8D; the handoff note 'Post-merge: Phase 6' was incorrect." That was correct when written and is now spent: **8A through 8F are complete**, Phase 6 (Help + presets) is still deferred and still correctly sequenced after the 8x block, and the original "Post-merge: Phase 6" note was indeed wrong. **Current order:** 8x complete → **Phase 8 (docs) is the next `[ ]` row** → Phase 6 (Help + presets) and the UI polish backlog after it. Kept as `[x]` rather than deleted because the correction it records is still the reason Phase 6 sits where it does.
 
 ## Upcoming
+
+- [x] DONE 2026-12-22 16:16 Connected network audit and stage limit.
+- [x] DONE 2026-12-22 16:16 Downloadable CSV samples.
+- [x] DONE 2026-12-22 16:16 Priority disciplines and statistics.
+- [x] DONE 2026-12-22 16:16 Calculation workspace and PDF export.
 
 - [x] DONE 2026-12-21 23:14 Fix stale server-count warnings after retyping (FR-VAL-1, FR-UI-9).
 

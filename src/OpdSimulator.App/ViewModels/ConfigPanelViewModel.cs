@@ -10,6 +10,7 @@ using OpdSimulator.App.Services;
 using OpdSimulator.Core.Calendar;
 using OpdSimulator.Core.Distributions;
 using OpdSimulator.Core.Stages;
+using OpdSimulator.Core.Queues;
 using OpdSimulator.Data.Fitting;
 using OpdSimulator.Data.Parameters;
 using Serilog;
@@ -26,6 +27,36 @@ namespace OpdSimulator.App.ViewModels;
 /// </summary>
 public partial class ConfigPanelViewModel : ObservableObject
 {
+    /// <summary>Enables priority assignment and configured queue disciplines.</summary>
+    [ObservableProperty]
+    private bool _priorityEnabled;
+
+    /// <summary>Comma-separated relative probabilities, highest class first.</summary>
+    [ObservableProperty]
+    private string _priorityWeights = "0.2,0.3,0.5";
+
+    /// <summary>Use priority frequencies from the loaded data.</summary>
+    [ObservableProperty]
+    private bool _importPriorityWeights;
+
+    partial void OnPriorityEnabledChanged(bool value)
+    {
+        foreach (var row in StageRows)
+            row.ShowPriorityDiscipline = value;
+        RecomputeBlockingState();
+    }
+    partial void OnPriorityWeightsChanged(string value) => RecomputeBlockingState();
+    partial void OnImportPriorityWeightsChanged(bool value) => RecomputeBlockingState();
+
+    private double[]? ParsePriorityWeights()
+    {
+        var values = PriorityWeights.Split(',').Select(part =>
+            double.TryParse(part.Trim(), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out double n) ? n : double.NaN).ToArray();
+        return values.Length is >= 1 and <= 10 && values.All(n => double.IsFinite(n) && n >= 0)
+            && values.Sum() > 0 && double.IsFinite(values.Sum()) ? values : null;
+    }
+
     /// <summary>Default stage names used to seed fresh rows (spec §4).</summary>
     private static readonly string[] DefaultStageNames = { "Reception", "Screening", "Doctor" };
 
@@ -1432,17 +1463,17 @@ public partial class ConfigPanelViewModel : ObservableObject
         RecomputeBlockingState();
     }
 
-    /// <summary>Blur validation for the number-of-stages field (integer 1–5).</summary>
+    /// <summary>Blur validation for the number-of-stages field (integer 1–3).</summary>
     public void ValidateStageCount()
     {
         var value = StageCount.Value;
-        if (TryStageCount(out var n) && n is >= 1 and <= 5)
+        if (TryStageCount(out var n) && n is >= 1 and <= 3)
         {
             StageCount.ClearError();
         }
         else
         {
-            StageCount.SetError($"Number of stages must be between 1 and 5. You entered \"{value}\".");
+            StageCount.SetError($"Number of stages must be between 1 and 3. You entered \"{value}\".");
         }
 
         RecomputeBlockingState();
@@ -1720,7 +1751,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// </summary>
     public void SyncStagesToData()
     {
-        if (Binding?.StageNames is not { Count: > 0 } names)
+        if (Binding?.StageNames is not { Count: > 0 and <= 3 } names)
         {
             return;
         }
@@ -1847,6 +1878,9 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// </summary>
     public void ResetToDefaults()
     {
+        PriorityEnabled = false;
+        PriorityWeights = "0.2,0.3,0.5";
+        ImportPriorityWeights = false;
         DataStatus = "No file loaded";
         LoadedFileName = null;
         LoadedFilePath = null;
@@ -1967,7 +2001,7 @@ public partial class ConfigPanelViewModel : ObservableObject
             _stageListProvenance = StageListProvenance.UserSet;
         }
 
-        if (TryStageCount(out var n) && n is >= 1 and <= 5)
+        if (TryStageCount(out var n) && n is >= 1 and <= 3)
         {
             EnsureStageCount(n);
         }
@@ -1996,6 +2030,7 @@ public partial class ConfigPanelViewModel : ObservableObject
             // current when it was created.
             var row = new StageRow
             {
+                ShowPriorityDiscipline = PriorityEnabled,
                 StageName = name,
                 ArrivalFamily = DefaultStageArrivalFamily,
                 ServiceFamily = DefaultStageServiceFamily,
@@ -3028,6 +3063,14 @@ public partial class ConfigPanelViewModel : ObservableObject
             }
         }
 
+        if (PriorityEnabled && (ImportPriorityWeights
+            ? Binding?.IsUsable != true || Binding.DataSet?.Columns.Any(c => c.Equals("priority", StringComparison.OrdinalIgnoreCase)) != true
+            : ParsePriorityWeights() is null))
+            missing.Add("valid priority probabilities (1–10 comma-separated nonnegative weights), or a CSV priority column");
+
+        if (!TryStageCount(out var validStageCount) || validStageCount is < 1 or > 3)
+            missing.Add("the number of stages must be between 1 and 3");
+
         if (IsAutoFitting)
         {
             missing.Add("fitting the uploaded data (this finishes on its own)");
@@ -3210,7 +3253,13 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <returns>The parameters, or null when a required field cannot be parsed (defence in depth — Start is already gated).</returns>
     public SimulationParameters? TryBuildRunParameters()
     {
-        if (!TryStageCount(out var stageCount) || stageCount is < 1 or > 5)
+        if (PriorityEnabled && !ImportPriorityWeights && ParsePriorityWeights() is null)
+            return null;
+        if (PriorityEnabled && ImportPriorityWeights &&
+            (Binding?.IsUsable != true || !Binding.DataSet!.Columns.Any(column => column.Equals("priority", StringComparison.OrdinalIgnoreCase))))
+            return null;
+
+        if (!TryStageCount(out var stageCount) || stageCount is < 1 or > 3)
         {
             return null;
         }
@@ -3453,6 +3502,9 @@ public partial class ConfigPanelViewModel : ObservableObject
             pExitOverride,
             EffectiveTraceLevel)
         {
+            PriorityWeights = PriorityEnabled ? ParsePriorityWeights() ?? Array.Empty<double>() : Array.Empty<double>(),
+            ImportPriorityWeights = PriorityEnabled && ImportPriorityWeights,
+            StageDisciplines = StageRows.Select(row => PriorityEnabled ? row.Discipline : QueueDiscipline.Fifo).ToArray(),
             PBypassOverride = pBypassOverride,
             ArrivalDistribution = arrivalSpec,
             ServiceFamilies = serviceFamilies,

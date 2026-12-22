@@ -130,7 +130,7 @@ public class CliTraceTests
         yield return new object[] { new[] { "--mu", "4", "--servers", "1", "--patients", "5" } };                       // missing --lambda
         yield return new object[] { new[] { "--lambda", "3", "--servers", "1", "--patients", "5" } };                    // missing --mu
         yield return new object[] { new[] { "--lambda", "3", "--mu", "4,2", "--servers", "1", "--patients", "5" } };     // server/mu length mismatch
-        yield return new object[] { new[] { "--lambda", "3", "--mu", "4", "--servers", "1", "--patients", "5", "--p-exit", "0.3" } }; // p-exit with < 3 stages
+        yield return new object[] { new[] { "--lambda", "3", "--mu", "4", "--servers", "1", "--patients", "5", "--p-exit", "0.3" } }; // p-exit with no downstream stage
         yield return new object[] { new[] { "--lambda", "3", "--mu", "4", "--servers", "1", "--patients", "0" } };       // non-positive patients
         yield return new object[] { new[] { "--lambda", "3", "--mu", "4", "--servers", "1", "--patients", "5", "--level", "verbose" } }; // bad level
         yield return new object[] { new[] { "--lambda", "3", "--mu", "4", "--servers", "1", "--patients", "5", "--real-start", "25:00" } }; // bad clock

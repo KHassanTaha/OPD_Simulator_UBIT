@@ -707,3 +707,5 @@ stop mode — not the fix for the histogram the owner saw.
 
 
 [VERIFIED] 2026-12-21 Owner screenshots show Screening G/G/1 at ρ = 1.485 and a stale missing-server message with G/G/2. Changing focus did not clear it.
+
+[VERIFIED] 2026-12-22 Owner requests 1–3 stages, priority scheduling, sample CSV, calculations and a PDF. Existing queue capacity is unlimited; the existing admission gate is the blocking mechanism. Travel delay and reassignment are not currently configured.

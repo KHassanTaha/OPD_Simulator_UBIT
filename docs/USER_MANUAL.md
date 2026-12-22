@@ -1679,3 +1679,13 @@ The two are not interchangeable. A quiet final session can sit well below the av
 which is exactly what the range is there to show. A one-session run has no range to
 show, so it prints the single figure and nothing else.
 | 2026-11-19 | Phase 9C: a load now fits arrival and per-stage service families from the uploaded file (§7.8). Auto-filled values disclose their winner and AIC; an explicit edit warns and is honoured; **Use the data fit** restores the winner. Effective p_exit/p_bypass are always disclosed. The Input histogram caption names the data winner after the run family on override. Stage names follow the file in place, but the stage count still needs an explicit **Sync stages to data** (D-236/B-014). |
+
+## Priority scheduling and report exports (feature/priority-handling)
+
+Choose one to three stages. A saved preset containing additional stages is refused before the current form is modified; its original JSON remains available for editing or export.
+
+In Input, Download Sample CSV writes a parser-compatible patient file with optional priorities. Required headers are arrival_time, departure_stage, and paired stage_start/stage_end columns. Use clock times HH:mm or HH:mm:ss; session_date is optional ISO YYYY-MM-DD; priority is optional integer 1–10 (1 highest). If priority is present, every row requires a valid priority. A CSV supplies empirical priority frequencies for generated patients, not a replay of the historical arrivals.
+
+In Model → Stages, enable patient priorities and enter 1–10 comma-separated relative probabilities (they are normalized), or use the CSV frequencies. Each stage chooses FIFO, non-preemptive or preemptive. Equal priority follows original stage arrival order; an interrupted patient retains its place relative to later equal-priority arrivals and resumes saved remaining work. Waiting queues are unlimited. The admission calendar and cap continue to gate external arrivals. The results display observed inflows separately from routing-derived expected λ. Priority averages use completed patients; arrival and blocked counts include rejected demand.
+
+View Calculations opens the actual completed run and has a section selector. Export PDF Report opens a destination picker after the full-appendix choice. The report includes the completed run's calculations, vector charts, configuration, all patient and recorded trace records if requested (including those beyond the screen’s 50,000-row limit, at the trace detail level selected for the run), and a unique run identifier. No simulation is launched to calculate or export the report.

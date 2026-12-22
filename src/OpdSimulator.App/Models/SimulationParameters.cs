@@ -2,6 +2,7 @@ namespace OpdSimulator.App.Models;
 
 using OpdSimulator.App.Services;
 using OpdSimulator.Core.Distributions;
+using OpdSimulator.Core.Queues;
 using OpdSimulator.Data.Parameters;
 
 /// <summary>
@@ -53,6 +54,15 @@ public sealed record SimulationParameters(
     /// an explicit override wins, then the value fitted from the file, then off.
     /// </remarks>
     public double? PBypassOverride { get; init; }
+
+    /// <summary>Priority class weights; empty means disabled.</summary>
+    public IReadOnlyList<double> PriorityWeights { get; init; } = Array.Empty<double>();
+
+    /// <summary>When selected, replace manual weights with empirical CSV frequencies.</summary>
+    public bool ImportPriorityWeights { get; init; }
+
+    /// <summary>Configured discipline for each stage.</summary>
+    public IReadOnlyList<QueueDiscipline> StageDisciplines { get; init; } = Array.Empty<QueueDiscipline>();
 
     /// <summary>
     /// One service family per stage, in <see cref="StageNames"/> order (Phase 8J).

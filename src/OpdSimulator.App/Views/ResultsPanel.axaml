@@ -184,19 +184,49 @@
                  into a two-column row so the "View Calculations" action can sit
                  on the same line as the heading it belongs to, right-aligned. -->
             <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
-                <TextBlock Text="Performance Measures" VerticalAlignment="Center"
+                <TextBlock Text="Performance Measures" TextWrapping="Wrap" VerticalAlignment="Center"
                            FontSize="{DynamicResource FontSizeTitle}"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource BrushTextPrimary}"/>
-                <Button Grid.Column="1"
-                        Content="View Calculations"
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                <Button Content="Export PDF Report" Classes="SecondaryButton" Click="ExportPdf" IsVisible="{Binding HasCalculations}"/>
+                <Button Content="View Calculations"
                         Classes="SecondaryButton"
                         Command="{Binding ShowCalculationsCommand}"
                         IsVisible="{Binding HasCalculations}"
                         VerticalAlignment="Center"
                         ToolTip.Tip="Show the formulas and inputs behind every number on this tab (Phase 8M)."/>
+                </StackPanel>
             </Grid>
 
+            <Border Classes="PanelCard" IsVisible="{Binding HasPriorityResults}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Priority analysis" FontWeight="Bold" FontSize="17"/>
+                    <TextBlock Text="Priority 1 is highest. Times describe completed patients; interruptions include all admitted patients." Classes="Caption" TextWrapping="Wrap"/>
+                    <ItemsControl ItemsSource="{Binding PriorityResults}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Classes="KpiCard" Margin="0,3">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock FontWeight="SemiBold" Text="{Binding Priority, StringFormat='Priority {0}'}"/>
+                                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding Arrivals, StringFormat='Arrivals {0}'}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Completed, StringFormat='Completed {0}'}"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Blocked, StringFormat='Blocked {0}'}"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding Interruptions, StringFormat='Interruptions {0}'}"/>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding AverageWait, StringFormat='Wait {0:F3} min'}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding AverageSystemTime, StringFormat='System {0:F3} min'}"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding MaximumWait, StringFormat='Max wait {0:F3} min'}"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
             <!-- Metrics widget (FR-STAT-6/7). -->
             <Border IsVisible="{Binding ShowMetrics}"
                     Classes="PanelCard">
@@ -270,6 +300,13 @@
                                     <TextBlock Grid.Column="8" Text="{Binding Queue}" TextAlignment="Right"/>
                                     <TextBlock Grid.Column="9" Text="{Binding Utilisation}" TextAlignment="Right"/>
                                 </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding StageInflowResults}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Classes="Caption" TextWrapping="Wrap"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

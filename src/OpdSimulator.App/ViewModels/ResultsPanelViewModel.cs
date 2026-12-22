@@ -293,7 +293,11 @@ public partial class ResultsPanelViewModel : ObservableObject
             ? string.Empty
             : BuildSessionSummary(outcome.Result.Sessions);
         OnPropertyChanged(nameof(HasSessionSummary));
-        EffectiveExitText = $"Effective exit probability (after Screening): {outcome.EffectiveExitProbability:0.###}";
+        EffectiveExitText = outcome.Result?.Topology is { } actual
+            ? actual.ExitStageIndex >= 0
+                ? $"Effective exit probability (after {actual.StageSpecs[actual.ExitStageIndex].Name}): {actual.ExitProbability:0.###}"
+                : "No probabilistic early exit"
+            : $"Effective exit probability (after Screening): {outcome.EffectiveExitProbability:0.###}";
         _effectiveBypassProbability = outcome.EffectiveBypassProbability;
         OnPropertyChanged(nameof(EffectiveBypassText));
         OnPropertyChanged(nameof(CalculationsText));
@@ -316,6 +320,7 @@ public partial class ResultsPanelViewModel : ObservableObject
             ? string.Join(Environment.NewLine, outcome.TraceLines)
             : string.Empty;
         TraceRows = BuildTraceRows(outcome.TraceEvents);
+        ReportTraceEvents = outcome.FullTraceEvents.Count > 0 ? outcome.FullTraceEvents : outcome.TraceEvents;
         NotAdmittedArrivals = outcome.Result?.NotAdmittedArrivals ?? 0;
 
         SetMetrics(outcome.Result);
@@ -348,6 +353,7 @@ public partial class ResultsPanelViewModel : ObservableObject
         RunError = null;
         TraceText = string.Empty;
         TraceRows = Array.Empty<TraceRow>();
+        ReportTraceEvents = Array.Empty<OpdSimulator.Core.Trace.TraceEvent>();
         NotAdmittedArrivals = 0;
         ChiSquareCaption = DefaultChiSquareCaption;
         SystemMetrics.Clear();
@@ -371,6 +377,12 @@ public partial class ResultsPanelViewModel : ObservableObject
         SelectedWaitStage = null;
         IsWaitLogScale = false;
         _lastResult = null;
+        OnPropertyChanged(nameof(HasCalculations));
+        OnPropertyChanged(nameof(ReportResult));
+        OnPropertyChanged(nameof(PriorityResults));
+        OnPropertyChanged(nameof(HasPriorityResults));
+        OnPropertyChanged(nameof(StageInflowResults));
+        OnPropertyChanged(nameof(EffectiveBypassText));
         OnPropertyChanged(nameof(WaitHistogramCaption));
         _lastBinding = null;
         ApplyPreferences();
@@ -725,6 +737,11 @@ public partial class ResultsPanelViewModel : ObservableObject
             OnPropertyChanged(nameof(CalculationsText));
         OnPropertyChanged(nameof(CalculationsRows));
             OnPropertyChanged(nameof(HasCalculations));
+            OnPropertyChanged(nameof(ReportResult));
+            OnPropertyChanged(nameof(PriorityResults));
+            OnPropertyChanged(nameof(HasPriorityResults));
+            OnPropertyChanged(nameof(StageInflowResults));
+            OnPropertyChanged(nameof(EffectiveBypassText));
         }
 
         WaitStageNames = result is null ? null : WaitHistogramService.StageNames(result);
@@ -777,6 +794,8 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// <summary>True while the engine runs on the background thread.</summary>
     [ObservableProperty]
     private bool _isBusy;
+
+    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(HasCalculations));
 
     /// <summary>Live progress text shown under the busy indicator.</summary>
     [ObservableProperty]
@@ -970,7 +989,7 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// supplies the type label and <see cref="OpdSimulator.Core.Trace.TraceClock"/>
     /// the wall clock, so both renderings read the same values.
     /// </summary>
-    private static IReadOnlyList<TraceRow> BuildTraceRows(
+    internal static IReadOnlyList<TraceRow> BuildTraceRows(
         IReadOnlyList<OpdSimulator.Core.Trace.TraceEvent> events)
     {
         var rows = new List<TraceRow>(events.Count);
@@ -1096,7 +1115,26 @@ public partial class ResultsPanelViewModel : ObservableObject
         CalculationsTextBuilder.BuildRows(_lastResult, _lastParameters, _parameterSource, _lastBinding, _effectiveBypassProbability);
 
     /// <summary>True once a run has produced a result, so the button has something to show.</summary>
-    public bool HasCalculations => _lastResult is not null;
+    public bool HasCalculations => _lastResult is not null && !IsBusy;
+
+    /// <summary>The exact completed run used by calculations and export.</summary>
+    public OpdSimulator.Core.Engine.SimulationResult? ReportResult => _lastResult;
+
+    /// <summary>Full trace at the actual run's chosen trace level, including rows beyond the UI limit.</summary>
+    public IReadOnlyList<OpdSimulator.Core.Trace.TraceEvent> ReportTraceEvents { get; private set; } =
+        Array.Empty<OpdSimulator.Core.Trace.TraceEvent>();
+
+    /// <summary>Priority statistics computed from the actual completed run.</summary>
+    public IReadOnlyList<OpdSimulator.Core.Engine.PriorityMetrics> PriorityResults =>
+        _lastResult?.PriorityStatistics ?? Array.Empty<OpdSimulator.Core.Engine.PriorityMetrics>();
+
+    /// <summary>Whether the results contain priority statistics.</summary>
+    public bool HasPriorityResults => PriorityResults.Count > 0;
+
+    /// <summary>Actual stage inflow from the event network, versus routing-derived expected rate.</summary>
+    public IReadOnlyList<string> StageInflowResults => _lastResult?.StageMetrics
+        .Select(stage => $"{stage.StageName}: expected {stage.ArrivalRate:0.####}/min · observed {stage.ObservedArrivalRate:0.####}/min ({stage.ObservedArrivals} arrivals)")
+        .ToArray() ?? Array.Empty<string>();
 
     /// <summary>
     /// The direct-to-Doctor probability the finished run actually used (D-179).
@@ -1108,8 +1146,11 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// Showing the measured value here would tell the user their data was applied
     /// when it was not.
     /// </remarks>
-    public string EffectiveBypassText =>
-        $"Effective bypass probability (Reception → Doctor): {_effectiveBypassProbability:0.###}";
+    public string EffectiveBypassText => _lastResult?.Topology is { } actual
+        ? actual.BypassEnabled
+            ? $"Effective bypass probability (skip {actual.StageSpecs[actual.BypassStageIndex].Name}): {actual.BypassProbability:0.###}"
+            : "No probabilistic bypass"
+        : $"Effective bypass probability (Reception → Doctor): {_effectiveBypassProbability:0.###}";
 
     /// <summary>
     /// Raised when the user asks to see the calculations. The VIEW opens the

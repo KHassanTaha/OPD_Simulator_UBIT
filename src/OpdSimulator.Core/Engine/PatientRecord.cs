@@ -1,0 +1,22 @@
+namespace OpdSimulator.Core.Engine;
+
+/// <summary>Patient outcome recorded by the actual simulation.</summary>
+/// <param name="PatientId">External arrival identifier.</param>
+/// <param name="Priority">Priority class (1 highest).</param>
+/// <param name="Arrival">External arrival timestamp in minutes.</param>
+/// <param name="Exit">Completion timestamp, or null if unfinished or blocked.</param>
+/// <param name="Blocked">Whether the admission gate refused the patient.</param>
+/// <param name="Wait">Accumulated waiting minutes.</param>
+/// <param name="Interruptions">Number of preemptions.</param>
+public sealed record PatientRecord(int PatientId, int Priority, double Arrival, double? Exit, bool Blocked, double Wait, int Interruptions);
+
+/// <summary>Aggregated results for one priority class; time averages are for completed patients.</summary>
+/// <param name="Priority">Priority class (1 highest).</param>
+/// <param name="Arrivals">Generated external arrivals.</param>
+/// <param name="Completed">Patients leaving the network after service.</param>
+/// <param name="Blocked">External arrivals refused by the admission gate.</param>
+/// <param name="AverageWait">Mean accumulated queue wait among completed patients.</param>
+/// <param name="AverageSystemTime">Mean external arrival-to-exit duration among completed patients.</param>
+/// <param name="Interruptions">Total interruptions of admitted patients.</param>
+/// <param name="MaximumWait">Maximum accumulated wait among completed patients.</param>
+public sealed record PriorityMetrics(int Priority, int Arrivals, int Completed, int Blocked, double AverageWait, double AverageSystemTime, int Interruptions, double MaximumWait);

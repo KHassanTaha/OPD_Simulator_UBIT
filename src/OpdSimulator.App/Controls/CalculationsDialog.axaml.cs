@@ -66,7 +66,15 @@ public partial class CalculationsDialog : Window
         {
             _rows = value ?? Array.Empty<CalculationRow>();
             RowsContainer.Content = BuildBody(_rows);
+            SectionPicker.ItemsSource = _rows.Where(row => row.Kind == CalculationRowKind.Section)
+                .Select(row => row.Label).ToArray();
         }
+    }
+
+    private void OnSectionSelected(object? sender, SelectionChangedEventArgs args)
+    {
+        if (SectionPicker.SelectedItem is string name && RowsContainer.Content is Grid grid)
+            grid.Children.OfType<TextBlock>().FirstOrDefault(block => block.Text == name)?.BringIntoView();
     }
 
     private IReadOnlyList<CalculationRow> _rows = Array.Empty<CalculationRow>();
@@ -121,7 +129,9 @@ public partial class CalculationsDialog : Window
                 var heading = new TextBlock
                 {
                     Text = row.Label,
-                    FontWeight = FontWeight.SemiBold,
+                    FontWeight = FontWeight.Bold,
+                    FontSize = 17,
+                    Foreground = new SolidColorBrush(Color.Parse("#145C39")),
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, SpaceIndent, 0, 4),
                 };
@@ -141,7 +151,7 @@ public partial class CalculationsDialog : Window
                 Text = row.Label,
                 TextWrapping = TextWrapping.NoWrap,
                 VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(row.IndentLevel * SpaceIndent, 0, 8, 2),
+                Margin = new Thickness(row.IndentLevel * SpaceIndent, 4, 12, 4),
             };
 
             // TextWrapping.Wrap, never NoWrap and never a MaxWidth: a long value moves
