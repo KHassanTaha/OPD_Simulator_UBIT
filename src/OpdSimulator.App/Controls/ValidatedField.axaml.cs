@@ -160,9 +160,25 @@ public partial class ValidatedField : UserControl
 
         FieldBorder.BorderThickness = hasError ? new Thickness(2) : new Thickness(1);
         ErrorRow.IsVisible = hasError;
-        ErrorText.Text = ErrorMessage ?? string.Empty;
-        AutomationProperties.SetName(this, hasError ? $"{Label}: error — {ErrorMessage}" : $"{Label}: ok");
+        ErrorText.Text = hasError ? ErrorMessage ?? string.Empty : string.Empty;
+        AutomationProperties.SetName(ErrorText, hasError ? ErrorMessage ?? string.Empty : string.Empty);
+        AutomationProperties.SetLiveSetting(ErrorText, AutomationLiveSetting.Assertive);
+        string errorName = $"{Label}: invalid — {ErrorMessage}";
+        AutomationProperties.SetName(this, hasError ? errorName : $"{Label}: ok");
+        if (InputBox is not null)
+        {
+            // FR-UI-17 names the state invalid on the focused input itself, so a
+            // screen-reader user who lands back on it hears the cause and remedy.
+            AutomationProperties.SetName(InputBox, hasError ? errorName : Label ?? string.Empty);
+        }
     }
+
+    /// <summary>
+    /// Moves keyboard focus to the inner text box (used when submit validation
+    /// moves focus to the first offending field in tab order, FR-UI-17).
+    /// </summary>
+    /// <returns>True when the focus request was accepted.</returns>
+    public bool FocusInput() => InputBox?.Focus() ?? false;
 
     private void OnInputLostFocus(object? sender, RoutedEventArgs e)
         => RaiseEvent(new RoutedEventArgs(FieldLostFocusEvent));

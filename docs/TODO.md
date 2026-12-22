@@ -157,6 +157,8 @@ Last updated: 2026-12-20
 
 ## Upcoming
 
+- [ ] **Post-GUI-merge fix plan — G1–G5** (plan written 2026-12-22, `docs/POST_GUI_MERGE_FIX_PLAN.md`): apply after the GUI update branch is merged to `main` — G1 chi-square binning/expected counts (PDF proposal, adjusted), G2 golden sample-hash test triage, G3 preset capitalization verification (already fixed by D-269), G4 negative Normal service times (owner policy decision needed), G5 documentation accuracy audit. Nothing applied yet; start from the merged `main` baseline and follow the plan's execution order.
+
 - [x] **Project report — preliminary academic draft (owner request 2026-12-15)** — 2026-12-15: `report/PROJECT_REPORT.md` rewritten to the owner constraints (Markdown, IEEE, no page/word limit but 19 pages, no contribution split, no branch/review workflow). 13,830 words; 7 Mermaid figures; 24 captioned tables; 21 IEEE references; chapters 1–8; appendices A–D. Added Table 7.2, a four-session clinic run executed 2026-12-15 with the Release CLI at seed 42 (120 served; waits 1.491/1.312/0.000 min; utilisation 44.1/41.2/8.9 %; ρ 0.40/0.40/0.10). Owner inputs remain in Appendix D (semester, submission date, roll numbers, fresh test gate, manual verification, benchmarks, typesetting, AI declaration). No `src/`, `tests/`, `scripts/` or `.csproj` file touched. Mermaid syntax not machine-validated (no `mmdc` on this host).
 
 ## M5 — GUI (see PRD §5.1, AGENTS §16–17)

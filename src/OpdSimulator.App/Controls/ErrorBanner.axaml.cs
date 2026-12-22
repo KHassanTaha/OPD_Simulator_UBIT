@@ -78,6 +78,8 @@ public partial class ErrorBanner : UserControl
         Root.IsVisible = show;
         IsVisible = show;
         SummaryText.Text = Message ?? string.Empty;
+        AutomationProperties.SetName(SummaryText, show ? Message ?? string.Empty : string.Empty);
+        AutomationProperties.SetLiveSetting(SummaryText, AutomationLiveSetting.Assertive);
         ApplySeverity();
         AutomationProperties.SetName(Root, show ? $"{Severity}: {Message}" : "No banner");
     }

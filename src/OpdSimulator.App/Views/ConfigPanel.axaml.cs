@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
@@ -60,6 +61,10 @@ public partial class ConfigPanel : UserControl
         // focuses its first control on activation still starts without a banner.
         AddHandler(PointerPressedEvent, OnPanelInteraction, RoutingStrategies.Tunnel);
         AddHandler(KeyDownEvent, OnPanelInteraction, RoutingStrategies.Tunnel);
+        // FR-UI-17: Enter in a validated field is an implicit submit. If the
+        // Start gate is closed, validate every visible field and move focus to
+        // the first offender rather than letting the key do nothing.
+        AddHandler(KeyDownEvent, OnPanelKeyDown);
         DataContextChanged += OnDataContextChanged;
     }
 
@@ -215,6 +220,18 @@ public partial class ConfigPanel : UserControl
             return;
         }
 
+        ValidateField(field);
+    }
+
+    /// <summary>Routes one ValidatedField's blur/submit validation to its view-model validator.</summary>
+    /// <param name="field">The field whose validation key selects the validator.</param>
+    private void ValidateField(ValidatedField field)
+    {
+        if (_vm is null)
+        {
+            return;
+        }
+
         switch (ConfigPanelValidation.GetValidationKey(field))
         {
             case "manual-lambda":
@@ -266,5 +283,96 @@ public partial class ConfigPanel : UserControl
                 (field.DataContext as StageRow)?.ValidateSpread();
                 break;
         }
+    }
+
+    /// <summary>Handles Enter in a validated field as an implicit start attempt.</summary>
+    /// <param name="sender">The panel.</param>
+    /// <param name="e">Key event data.</param>
+    private void OnPanelKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_vm is null || e.Key != Key.Enter || e.Source is not TextBox source)
+        {
+            return;
+        }
+
+        if (!source.GetVisualAncestors().OfType<ValidatedField>().Any())
+        {
+            return;
+        }
+
+        e.Handled = true;
+        if (!_vm.AttemptStart())
+        {
+            FocusFirstInvalidField();
+        }
+    }
+
+    /// <summary>
+    /// Submit-time validation (FR-UI-17): validates every visible in-use field so
+    /// all offending fields are highlighted, then expands a collapsed section if
+    /// needed and moves focus to the first offending field in visual/tab order.
+    /// </summary>
+    /// <returns>True when an offending field received focus.</returns>
+    internal bool FocusFirstInvalidField()
+    {
+        if (_vm is null)
+        {
+            return false;
+        }
+
+        var fields = this.GetVisualDescendants().OfType<ValidatedField>().ToList();
+
+        // Pass 1: validate all visible, in-use fields so every offender is red
+        // before focus lands, not just the first one reached.
+        foreach (var field in fields)
+        {
+            if (!field.IsEffectivelyEnabled || !field.IsEffectivelyVisible)
+            {
+                continue;
+            }
+
+            ValidateField(field);
+        }
+
+        // Pass 2: focus the first invalid control in tab order. A field that
+        // already carries an error inside a collapsed section still counts and
+        // gets its section expanded so it can take focus.
+        foreach (var field in fields)
+        {
+            if (!field.IsEffectivelyEnabled || !field.HasError)
+            {
+                continue;
+            }
+
+            bool visible = field.IsEffectivelyVisible;
+            bool inCollapsedSection = field.GetVisualAncestors()
+                .OfType<CollapsibleSection>()
+                .Any(section => !section.IsExpanded);
+
+            if (!visible && !inCollapsedSection)
+            {
+                continue;
+            }
+
+            if (!visible)
+            {
+                foreach (var section in field.GetVisualAncestors().OfType<CollapsibleSection>())
+                {
+                    if (!section.IsExpanded)
+                    {
+                        section.IsExpanded = true;
+                    }
+                }
+
+                UpdateLayout();
+            }
+
+            if (field.FocusInput())
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -23,6 +23,7 @@
                        Margin="0,2,8,0"/>
             <TextBlock Grid.Column="1"
                        x:Name="SummaryText"
+                       AutomationProperties.LiveSetting="Assertive"
                        TextWrapping="Wrap"
                        Foreground="{DynamicResource BrushErrorDark}"
                        FontSize="{DynamicResource FontSizeBody}"

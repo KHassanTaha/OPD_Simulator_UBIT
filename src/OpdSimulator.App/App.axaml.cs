@@ -136,6 +136,12 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            // NFR-7: respect the OS reduced-motion preference before any window
+            // builds, overriding the four duration tokens with 0 ms when requested.
+            bool reducedMotion = ReducedMotion.IsRequestedByOs();
+            ReducedMotion.Apply(this, reducedMotion);
+            Log.Information("OS reduced-motion preference applied: {ReducedMotion}.", reducedMotion);
+
             // Seed the ready-made presets once per preset directory before the
             // window builds its dropdown, so a first launch offers useful
             // configurations without touching a user's existing files.

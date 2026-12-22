@@ -174,6 +174,26 @@ public partial class ConfigPanelViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanStartCalculation))]
     private void StartCalculation() => RunRequested?.Invoke(this, EventArgs.Empty);
 
+    /// <summary>
+    /// Attempts a keyboard-initiated start (Enter in a validated field).
+    /// </summary>
+    /// <remarks>
+    /// Start is a completeness gate (D-128): a closed gate refuses here without
+    /// running anything, and the view then executes submit-time validation and
+    /// moves focus to the first offending field (FR-UI-17).
+    /// </remarks>
+    /// <returns>True when the run request was raised; false when Start is blocked.</returns>
+    public bool AttemptStart()
+    {
+        if (!CanStartCalculation())
+        {
+            return false;
+        }
+
+        StartCalculation();
+        return true;
+    }
+
     /// <summary>Uploads the patient data file (the view resolves the picker path).</summary>
     [RelayCommand]
     private void UploadData() => UploadRequested?.Invoke(this, EventArgs.Empty);
