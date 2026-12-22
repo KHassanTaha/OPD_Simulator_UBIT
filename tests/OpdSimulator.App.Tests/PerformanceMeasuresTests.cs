@@ -47,7 +47,7 @@ public class PerformanceMeasuresTests
         var vm = new ResultsPanelViewModel();
         vm.CompleteRun(new RunOutcome(
             Result(stages), System.Array.Empty<Models.FitReport>(), System.Array.Empty<string>(),
-            SimulationCoordinator.DefaultExitProbability, 0.0, null));
+            SimulationCoordinator.DefaultExitProbability, null));
         return vm;
     }
 

@@ -357,7 +357,7 @@ public class ResultsPanelBufferTraceTests
                 .Select(c => c.Content?.ToString() ?? string.Empty)
                 .ToArray();
 
-            Assert.Equal(7, labels.Length);
+            Assert.Equal(8, labels.Length);
             Assert.DoesNotContain(
                 labels,
                 l => l.Contains("trace", StringComparison.OrdinalIgnoreCase));
@@ -517,7 +517,7 @@ public class ResultsPanelBufferTraceTests
 
             // And the trace is not among the toggleable widgets, whatever the file says.
             Assert.DoesNotContain("trace", panel.VisibleWidgets);
-            Assert.Equal(7, panel.VisibleWidgets.Count);
+            Assert.Equal(8, panel.VisibleWidgets.Count);
 
             // Toggling anything rewrites the list without the stale key, so an old
             // file heals instead of carrying dead data forever.

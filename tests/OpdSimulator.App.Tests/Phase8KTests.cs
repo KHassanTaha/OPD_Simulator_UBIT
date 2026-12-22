@@ -92,7 +92,6 @@ public class Phase8KTests
         panel.ParametersIsOptionalEnabled = true;
         panel.ManualLambda.Value = "0.2";
         panel.PExit.Value = "0.2";
-        panel.PBypass.Value = "0.5";
         foreach (var row in panel.StageRows)
         {
             row.Servers.Value = "2";

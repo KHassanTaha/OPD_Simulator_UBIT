@@ -11,6 +11,9 @@ namespace OpdSimulator.Core.Engine;
 /// <param name="Length">Number of patients waiting in that stage's queue.</param>
 public readonly record struct QueueSample(double Time, int Length);
 
+/// <summary>Busy server count at one event time (StageMetrics.BusyServersSeries).</summary>
+public readonly record struct BusySample(double Time, int BusyServers);
+
 /// <summary>
 /// One observed queue wait at a stage, with the simulation time it was observed at
 /// (D-201).
@@ -133,10 +136,7 @@ public sealed class SimulationResult
 
     /// <summary>
     /// Screening-bound admissions per operating session — the subset the daily cap
-    /// actually constrains. A session can hold more entries here than
-    /// <see cref="AdmittedPerSession"/> minus nothing: bypass arrivals land in
-    /// <see cref="AdmittedPerSession"/> but not here, because they skip the screening
-    /// session the cap models (D-190).
+    /// actually constrains (D-190).
     /// </summary>
     /// <remarks>Empty for a plain horizon run.</remarks>
     public IReadOnlyList<int> ScreeningAdmittedPerSession { get; init; } = Array.Empty<int>();

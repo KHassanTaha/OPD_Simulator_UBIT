@@ -74,7 +74,6 @@ public class Phase8T2SessionTotalsTests
         Array.Empty<FitReport>(),
         Array.Empty<string>(),
         0.3,
-        0.1,
         null);
 
     [Fact]
@@ -167,7 +166,6 @@ public class Phase8T2SessionTotalsTests
             Array.Empty<FitReport>(),
             Array.Empty<string>(),
             0.3,
-            0.1,
             null));
 
         Assert.False(results.HasSessionTotals);

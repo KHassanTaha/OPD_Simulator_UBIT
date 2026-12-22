@@ -184,7 +184,7 @@ public class Phase8MChartTests
         var results = new ResultsPanelViewModel();
         results.CompleteRun(
             new RunOutcome(ElevenBarResult(), Array.Empty<OpdSimulator.App.Models.FitReport>(),
-                Array.Empty<string>(), 0.4, 0.0, null));
+                Array.Empty<string>(), 0.4, null));
 
         // Every per-server number must still be reachable from the chart data.
         var data = UtilisationChartService.Build(ElevenBarResult());
@@ -506,7 +506,7 @@ public class Phase8MQueueAndCalculationsTests
         results.StartRun();
         results.CompleteRun(
             new RunOutcome(QueueResult(), Array.Empty<OpdSimulator.App.Models.FitReport>(),
-                Array.Empty<string>(), 0.4, 0.0, null));
+                Array.Empty<string>(), 0.4, null));
 
         Assert.True(results.HasCalculations);
         Assert.Contains("RUN CONFIGURATION", results.CalculationsText, StringComparison.Ordinal);
@@ -518,7 +518,7 @@ public class Phase8MQueueAndCalculationsTests
         var results = new ResultsPanelViewModel();
         results.CompleteRun(
             new RunOutcome(ElevenBarResultForLegend(), Array.Empty<OpdSimulator.App.Models.FitReport>(),
-                Array.Empty<string>(), 0.4, 0.0, null));
+                Array.Empty<string>(), 0.4, null));
 
         // One entry per stage, in stage order, each painted with the colour that
         // stage's charts used.

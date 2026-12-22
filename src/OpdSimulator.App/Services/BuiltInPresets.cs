@@ -30,7 +30,7 @@ public static class BuiltInPresets
     private static Preset StandardClinicDay() => new()
     {
         Name = "Standard Clinic Day",
-        Config = ThreeStageConfig(lambda: "0.2", pExit: "0.4", pBypass: "0.1"),
+        Config = ThreeStageConfig(lambda: "0.2", pExit: "0.4"),
     };
 
     private static Preset SingleStageClinic()
@@ -42,7 +42,6 @@ public static class BuiltInPresets
             Stage("Clinic", servers: "1", mu: "0.5"),
         };
         config.PExit = null;
-        config.PBypass = null;
         config.RunMode = "ClinicDay";
 
         return new Preset { Name = "Single-Stage Clinic", Config = config };
@@ -50,7 +49,7 @@ public static class BuiltInPresets
 
     private static Preset BusyClinicDay()
     {
-        var config = ThreeStageConfig(lambda: "0.45", pExit: "0.3", pBypass: "0.1");
+        var config = ThreeStageConfig(lambda: "0.45", pExit: "0.3");
         config.RunMode = "ClinicDay";
 
         return new Preset { Name = "Busy Clinic Day", Config = config };
@@ -58,7 +57,7 @@ public static class BuiltInPresets
 
     private static Preset FiveDayClinicWeek()
     {
-        var config = ThreeStageConfig(lambda: "0.2", pExit: "0.4", pBypass: "0.1");
+        var config = ThreeStageConfig(lambda: "0.2", pExit: "0.4");
         config.RunMode = "MultiDay";
         config.Days = "5";
         config.StartDay = "Monday";
@@ -69,7 +68,7 @@ public static class BuiltInPresets
 
     private static Preset DiagnosticTrace()
     {
-        var config = ThreeStageConfig(lambda: "0.2", pExit: "0.4", pBypass: "0.1");
+        var config = ThreeStageConfig(lambda: "0.2", pExit: "0.4");
         config.RunMode = "DiagnosticTrace";
         config.Duration = "OneHour";
         config.TraceLevel = "Debug";
@@ -80,8 +79,7 @@ public static class BuiltInPresets
 
     private static PresetConfig ThreeStageConfig(
         string lambda,
-        string? pExit = "0.4",
-        string? pBypass = "0.1") => new()
+        string? pExit = "0.4") => new()
     {
         SourceMode = "EnterManually",
         ParameterMode = "RateWise",
@@ -92,7 +90,6 @@ public static class BuiltInPresets
         ManualLambda = lambda,
         ManualMuPerStage = "",
         PExit = pExit,
-        PBypass = pBypass,
         SignificanceLevel = "0.05",
         StageCount = "3",
         Stages = new[]

@@ -130,7 +130,7 @@ public sealed class PriorityNetworkTests
             new StageSpec("Reception", 2, 1) { Discipline = QueueDiscipline.Preemptive },
             new StageSpec("Screening", 2, 1) { Discipline = QueueDiscipline.NonPreemptive },
             new StageSpec("Doctor", 2, 1) { Discipline = QueueDiscipline.Preemptive }
-        }, exitStageIndex: 1, exitProbability: .4, bypassProbability: .2, bypassStageIndex: 1, bypassDestinationIndex: 2)
+        }, exitStageIndex: 1, exitProbability: .4)
         { PriorityWeights = new[] { .3, .7 } };
         var engine = new SimulatorEngine(new SeededRandomSource(), Log.Logger);
         var first = engine.Run(topology, new OpdSimulator.Core.Calendar.ClinicCalendar(), generatorDays: 1, seed: 17, dailyCap: 10);
@@ -140,8 +140,8 @@ public sealed class PriorityNetworkTests
         Assert.Equal(first.NotAdmittedArrivals, first.PriorityStatistics.Sum(level => level.Blocked));
         Assert.True(first.NotAdmittedArrivals > 0);
         Assert.Equal(.4, topology.OfferedArrivalRate(0), 8);
-        Assert.Equal(.32, topology.OfferedArrivalRate(1), 8);
-        Assert.Equal(.272, topology.OfferedArrivalRate(2), 8);
+        Assert.Equal(.4, topology.OfferedArrivalRate(1), 8);
+        Assert.Equal(.24, topology.OfferedArrivalRate(2), 8);
     }
 
     [Fact]

@@ -125,51 +125,6 @@ public class Phase8T2SessionMetricsTests
     }
 
     [Fact]
-    public void StageNobodyReaches_ReportsServedZeroAndAbsentMeans()
-    {
-        // The absent-vs-zero rule (FR-STAT-9). p_bypass = 0.99 sends effectively every
-        // patient past Screening, so that stage sees no arrivals in ANY session: its
-        // served count is a real 0 while its per-session means have no value. A
-        // printed 0.0 would claim those (non-existent) patients waited no time,
-        // which is a statement about patients who never existed.
-        var topology = new NetworkTopology(
-            arrivalRate: 1.0,
-            new[]
-            {
-                new StageSpec("Reception", 1, 1.5),
-                new StageSpec("Screening", 1, 1.5),
-                new StageSpec("Doctor", 1, 1.5),
-            },
-            exitStageIndex: 1,
-            exitProbability: 0.4,
-            bypassProbability: 0.99,
-            bypassStageIndex: 1,
-            bypassDestinationIndex: 2);
-        var result = new Engine(new SeededRandomSource(), Log)
-            .Run(topology, new ClinicCalendar(), generatorDays: 3, seed: 42);
-
-        // Golden per-session vector for this seed: the first session admitted nobody
-        // past Reception, the next two admitted a handful between them. Recorded so a
-        // later change to the bypass draw is visible as a change here rather than as
-        // a silently different absent/present pattern.
-        var screening = result.StageMetrics.Single(m => m.StageName == "Screening");
-        Assert.Equal(new[] { 0, 1, 2 }, screening.PatientsServedBySession);
-        Assert.Equal(3, screening.PatientsServed);
-
-        // Session 1 admitted nobody, so it has no wait mean and no queue-length mean.
-        // A printed 0.0 would claim those (non-existent) patients waited no time,
-        // which is a statement about patients who never existed.
-        Assert.Null(screening.MeanWaitMinutesBySession[0]);
-        Assert.Null(screening.MeanQueueLengthBySession[0]);
-
-        // The sessions that DID serve report real means, so "absent" is not the same
-        // as "every mean is absent" — the null is carrying information.
-        Assert.NotNull(screening.MeanWaitMinutesBySession[1]);
-        Assert.NotNull(screening.MeanWaitMinutesBySession[2]);
-        Assert.NotNull(screening.MeanQueueLengthBySession[1]);
-    }
-
-    [Fact]
     public void SessionAfterACapLimitedSession_StillReportsItsOwnFigures()
     {
         // The daily cap resets each session (D-009), so a capped run must NOT be

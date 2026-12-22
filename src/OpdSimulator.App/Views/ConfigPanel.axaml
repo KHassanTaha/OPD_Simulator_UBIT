@@ -283,7 +283,7 @@
                                        FontSize="{DynamicResource FontSizeBody}"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource BrushTextPrimary}"
-                                       ToolTip.Tip="ρᵢ = λᵢ / (cᵢ·μᵢ). λᵢ is this stage's inflow after p_exit and p_bypass routing — not the front-door λ. A stable queue needs ρ below 1."/>
+                                       ToolTip.Tip="ρᵢ = λᵢ / (cᵢ·μᵢ). λᵢ is this stage's inflow after p_exit routing — not the front-door λ. A stable queue needs ρ below 1."/>
                             <TextBlock Text="{Binding RhoSummary}"
                                        Classes="Caption"
                                        TextWrapping="Wrap"/>
@@ -313,32 +313,6 @@
                                        Foreground="{DynamicResource BrushError}"
                                        ToolTip.Tip="The entered probability deviates from the uploaded data's fit."
                                        IsVisible="{Binding PExitOverrideWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                        </StackPanel>
-                        <StackPanel IsVisible="{Binding PBypassVisible}"
-                                    Spacing="{DynamicResource SpaceXs}">
-                            <controls:ValidatedField x:Name="PBypassField"
-                                                     Label="p_bypass override"
-                                                     Watermark="e.g., 0.15"
-                                                     Tooltip="Share of patients sent straight from Reception to a doctor, skipping Screening. Blank = use the fitted value. Boundary [0,1) exclusive of 1."
-                                                     Value="{Binding PBypass.Value, Mode=TwoWay}"
-                                                     HasError="{Binding PBypass.HasError}"
-                                                     ErrorMessage="{Binding PBypass.ErrorMessage}"
-                                                     HelpAnchor="p-bypass"
-                                                     views:ConfigPanelValidation.ValidationKey="p-bypass"/>
-                            <!-- Phase 9C (D-233): the effective routing value is always
-                                 visible; the deviation sentence names the data's fit. -->
-                            <TextBlock Text="{Binding PBypassFitText}"
-                                       Classes="Caption"
-                                       TextWrapping="Wrap"
-                                       Foreground="{DynamicResource BrushTextSecondary}"
-                                       ToolTip.Tip="The probability the run will actually use, and which input supplied it."
-                                       IsVisible="{Binding PBypassFitText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
-                            <TextBlock Text="{Binding PBypassOverrideWarning}"
-                                       Classes="Caption"
-                                       TextWrapping="Wrap"
-                                       Foreground="{DynamicResource BrushError}"
-                                       ToolTip.Tip="The entered probability deviates from the uploaded data's fit."
-                                       IsVisible="{Binding PBypassOverrideWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                         </StackPanel>
                     </StackPanel>
                 </controls:CollapsibleSection>

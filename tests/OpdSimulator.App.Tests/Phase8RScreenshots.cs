@@ -16,7 +16,7 @@ namespace OpdSimulator.App.Tests;
 /// <summary>
 /// Phase 8R visual gate evidence (D-190, D-191): the cap field as a user sees it,
 /// the backlog/drain table beside the metrics it complements, and the two-stage
-/// clinic network routed with a front-door bypass.
+/// clinic network.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -122,65 +122,6 @@ public class Phase8RScreenshots
     }
 
     /// <summary>
-    /// The two-stage clinic shape with a front-door bypass, rendered from the real
-    /// capture. Returns early when the capture is absent (D-178).
-    /// </summary>
-    /// <remarks>
-    /// What this frame adds over the unit tests is the routed network as the user
-    /// meets it after loading the clinic file. The routing itself is asserted
-    /// unconditionally by <c>Coordinator_TwoStageNetworkRoutesTheBypassInsteadOfRefusingIt</c>,
-    /// which reaches the same two-stage topology on data CI has.
-    /// </remarks>
-    [AvaloniaFact]
-    public void Render_TwoStageBypassFromTheClinicCapture_SavePhase8r2StageBypassPng()
-    {
-        var path = Sample(ClinicCapture);
-        if (!File.Exists(path))
-        {
-            return;
-        }
-
-        var window = new MainWindow();
-        window.Show();
-        try
-        {
-            var main = RequireMain(window);
-            main.Config.ApplyLoadedFile(path);
-            window.UpdateLayout();
-
-            // Loading does NOT silently restructure the model (D-105): the factory
-            // default is three stages and the file describes two, so the panel must
-            // say so and leave the choice to the user.
-            Assert.Equal(3, main.Config.StageRows.Count);
-            Assert.True(main.Config.IsStageMismatchWarningVisible,
-                "a 2-stage file against a 3-stage default must raise the mismatch warning");
-            Assert.Contains("2 stage", main.Config.StageMismatchMessage, StringComparison.Ordinal);
-            Assert.Contains("Screening, Doctor", main.Config.StageMismatchMessage, StringComparison.Ordinal);
-
-            // The user confirms, and the network becomes the clinic's own two stages.
-            main.Config.SyncStagesToData();
-
-            var stageNames = main.Config.StageRows.Select(r => r.StageName).ToArray();
-            Assert.Equal(["Screening", "Doctor"], stageNames);
-            Assert.False(main.Config.IsStageMismatchWarningVisible, "the warning is spent once the rows agree with the data");
-            Assert.True(main.Config.PBypassVisible, "a two-stage network can skip its front door");
-
-            SelectInputTab(window);
-            window.UpdateLayout();
-            var text = RenderedText(window);
-            Assert.Contains("Screening", text);
-            Assert.Contains("Doctor", text);
-
-            Save(window, "phase-8r-2stage-bypass.png");
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-
-    /// <summary>
     /// λ₀ = 1.0/min into a two-stage clinic, a quarter sent straight to the Doctor,
     /// the daily cap at 85 over a 165-minute session. Both stages keep up, so the
     /// figures on screen reflect the admission gate rather than a queue that never
@@ -208,7 +149,6 @@ public class Phase8RScreenshots
             new Core.Distributions.DistributionSpec(Core.Distributions.DistributionFamily.Exponential, Mean: 1.0),
             new Core.Distributions.DistributionSpec(Core.Distributions.DistributionFamily.Exponential, Mean: 1.0),
         ],
-        PBypassOverride = 0.25,
     };
 
 

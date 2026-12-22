@@ -44,14 +44,12 @@ public class Phase5cFixesTests
             foreach (var row in config.StageRows)
                 row.MuValue = "1";
             config.PExit.Value = "0.4";
-            config.PBypass.Value = "0.2";
             window.UpdateLayout();
 
             Assert.Equal(new[] { "Arrival", "Triage", "Screening", "Exit" },
                 config.NetworkPreview.Nodes.Select(node => node.Name));
             Assert.Contains("2 servers", config.NetworkPreview.Nodes[1].Detail);
             Assert.Contains("Early exit after Triage", config.NetworkPreview.Routing);
-            Assert.Contains("Skip Triage", config.NetworkPreview.Routing);
             var welcome = window.GetVisualDescendants().OfType<WelcomeCard>().Single();
             Assert.Contains(welcome.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Triage");
             Assert.DoesNotContain(welcome.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Doctor");
@@ -115,7 +113,7 @@ public class Phase5cFixesTests
 
             vm.Results.StartRun();
             vm.Results.CompleteRun(new RunOutcome(null, Array.Empty<Models.FitReport>(),
-                new[] { "t=0 ARRIVAL patient=1 queueLen=1" }, SimulationCoordinator.DefaultExitProbability, 0.0, null));
+                new[] { "t=0 ARRIVAL patient=1 queueLen=1" }, SimulationCoordinator.DefaultExitProbability, null));
             window.UpdateLayout();
 
             // FR-UI-37 (D-200): the results body is ONE scroll region, named in

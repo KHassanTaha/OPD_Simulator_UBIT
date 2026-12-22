@@ -204,16 +204,10 @@ public class DataValidatorTests
     }
 }
 /// <summary>
-/// D-179: the exact blank-cell rules that let a direct-to-Doctor patient be
-/// loaded instead of rejected as dirty.
+/// Blank-cell rules for departure rows: unvisited downstream stages may be blank,
+/// but a Doctor departure with no Screening record is rejected as incomplete.
 /// </summary>
-/// <remarks>
-/// Each case is one row of the owner's validity table. The interesting ones are
-/// the last two: they prove the validator is not simply forgiving blanks, but
-/// using the presence of the doctor record as evidence that the patient really
-/// went somewhere.
-/// </remarks>
-public class BypassValidityTests
+public class DepartureRowValidityTests
 {
     private static DataSet Row(
         string departure,
@@ -221,7 +215,7 @@ public class BypassValidityTests
         bool screening = true,
         bool doctor = true)
         => new(
-            "mem://bypass-validity",
+            "mem://departure-validity",
             DateTime.UtcNow,
             new[] { "arrival_time", "departure_stage", "reception_start", "reception_end",
                     "screening_start", "screening_end", "doctor_start", "doctor_end" },
@@ -243,8 +237,6 @@ public class BypassValidityTests
     [Theory]
     // Screening exiters have no doctor visit. Reception is always recorded.
     [InlineData("Screening", true, true, false)]
-    // Direct-to-doctor: no screening record, doctor pair present.
-    [InlineData("Doctor", true, false, true)]
     // Screened, then seen by a doctor.
     [InlineData("Doctor", true, true, true)]
     // Seen by a doctor, doctor_end not stamped in the capture.
@@ -272,6 +264,7 @@ public class BypassValidityTests
     [InlineData("Reception", false, true, true, "departure_stage")]
     [InlineData("Doctor", false, true, true, "reception_start")]
     [InlineData("Doctor", false, false, false, "reception_start")]
+    [InlineData("Doctor", true, false, true, "screening_start")]
     [InlineData("Doctor", true, false, false, "screening_start")]
     public void TheOwnersValidityTable_RejectedRows_AreRefused(
         string departure, bool reception, bool screening, bool doctor, string expectedColumn)
@@ -284,14 +277,11 @@ public class BypassValidityTests
     [Fact]
     public void DoctorDepartureWithNoScreeningAndNoDoctor_IsDirty()
     {
-        // The pair that must still be rejected: a patient recorded as reaching a
-        // doctor who has neither a screening nor a doctor timestamp. This is not a
-        // bypass — it is a row that recorded nothing, and forgiving it would let a
-        // genuinely incomplete capture through as real routing.
+        // A patient recorded as departing after Doctor without a screening record
+        // is an incomplete capture and is rejected even when the doctor pair exists.
         var issues = DataValidator.ValidateReturningIssues(Row("Doctor", reception: true, screening: false, doctor: false));
 
-        // The blank screening cells are what fails, precisely because there is no
-        // doctor record to vouch for the bypass.
+        // The blank screening cells are what fails.
         Assert.Contains(issues, i => i.ColumnName == "screening_start");
         Assert.Contains(issues, i => i.ColumnName == "screening_end");
     }

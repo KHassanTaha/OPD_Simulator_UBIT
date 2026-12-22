@@ -25,7 +25,7 @@
 
 ## Abstract
 
-This report documents the design, implementation, and verification of the **OPD Clinic Queue Simulator**, a cross-platform discrete-event simulation (DES) application for a three-stage outpatient department. The pathway is Reception (one server) → Screening (two servers) → Doctor Consultation (three servers), with a probabilistic exit after Screening and an optional direct-to-doctor bypass. The simulator loads historical appointment data in CSV or XLSX form, validates and preprocesses it, fits inter-arrival and per-stage service distributions, performs chi-square goodness-of-fit tests, and runs a seeded DES network under a configurable clinic calendar.
+This report documents the design, implementation, and verification of the **OPD Clinic Queue Simulator**, a cross-platform discrete-event simulation (DES) application for a three-stage outpatient department. The pathway is Reception (one server) → Screening (two servers) → Doctor Consultation (three servers), with a probabilistic exit after Screening. The simulator loads historical appointment data in CSV or XLSX form, validates and preprocesses it, fits inter-arrival and per-stage service distributions, performs chi-square goodness-of-fit tests, and runs a seeded DES network under a configurable clinic calendar.
 
 The system is written in C# on .NET 8 with an Avalonia desktop front end and a headless command-line interface over a shared, UI-independent engine. Two configuration paths — fitting from a file and entering parameters manually — converge on one `SimulationParameters` object, one topology, and one engine. The engine uses a future-event list, FIFO queues, parallel servers, time-weighted queue statistics, per-server utilisation, and multi-day operating sessions, and it refuses a run when any stage has traffic intensity ρ ≥ 1.
 
@@ -65,7 +65,7 @@ Verification combines analytical comparison, 1,058 recorded test cases, determin
 
 | Figure | Title |
 |--------|-------|
-| 2.1 | Three-stage clinic queueing network with exit and bypass |
+| 2.1 | Three-stage clinic queueing network with exit after Screening |
 | 3.1 | Two-path configuration and convergence on the engine |
 | 4.1 | Domain model of the simulator |
 | 4.2 | Discrete-event engine loop |
@@ -121,7 +121,7 @@ Verification combines analytical comparison, 1,058 recorded test cases, determin
 | Wq, Lq | Mean queue wait; mean number waiting |
 | W, L | Mean system time; mean number in system |
 | Ca², Cs² | Squared coefficient of variation of inter-arrival / service times |
-| p_exit, p_bypass | Exit probability after the exit stage; bypass probability |
+| p_exit | Probability a patient exits after Screening |
 
 ---
 
@@ -133,7 +133,7 @@ Outpatient departments are queueing systems. Patients arrive without coordinatio
 
 Analytical formulas answer some of this, but under restrictive assumptions and usually for one stage [1], [2]. A clinic is a network: reception feeds screening, screening feeds a doctor, and some patients leave early or skip a step. A discrete-event simulation represents that network directly and reports performance without a closed form [1].
 
-This project builds such a simulator for a university Simulation & Modelling course. The clinic operates Monday–Thursday and Saturday, 08:15–11:00, for 165 operating minutes per session. The pathway is Reception (one server) → Screening (two) → Doctor (three). After Screening a patient exits with probability `p_exit`; a separate `p_bypass` models a patient who goes from Reception straight to the Doctor. A multi-day horizon counts operating sessions and skips closed days.
+This project builds such a simulator for a university Simulation & Modelling course. The clinic operates Monday–Thursday and Saturday, 08:15–11:00, for 165 operating minutes per session. The pathway is Reception (one server) → Screening (two) → Doctor (three). After Screening a patient exits with probability `p_exit`; otherwise the patient continues to the Doctor. A multi-day horizon counts operating sessions and skips closed days.
 
 The technical goal is a correct, data-driven, statistically validated engine. The pedagogical goal is explainability: every choice must survive a viva, so the implementation favours explicit formulas, small functions, stable decision records, and an interface that discloses the numbers it uses.
 
@@ -159,7 +159,7 @@ The problem is therefore a pipeline, not a loop: data → validation → preproc
 | O1 | Correct discrete-event engine | FEL, FIFO queues, server pools, routing, seeded RNG, deterministic replay |
 | O2 | Network generalisation | One-, two-, and three-stage models from one engine; per-stage ρ; refusal of unstable stages |
 | O3 | Clinic calendar | Mon–Thu and Sat, 08:15–11:00, 165 minutes; closed days skipped; service drains past 11:00 |
-| O4 | Data-driven parameters | CSV/XLSX loading, validation, inter-arrival and service extraction, `p_exit`, `p_bypass`, six families |
+| O4 | Data-driven parameters | CSV/XLSX loading, validation, inter-arrival and service extraction, `p_exit`, six families |
 | O5 | Statistical validation | Chi-square with verdict; AIC among accepted families; comparison with M/M/c, M/G/c, G/G/c |
 | O6 | Usable, honest interface | Two paths, visible provenance, inline validation, metrics, charts, trace, explained Start gate |
 | O7 | Defensible project | Traceability, decision log, tests, launch guide, validation report, viva-ready explanations |
@@ -172,7 +172,7 @@ The problem is therefore a pipeline, not a loop: data → validation → preproc
 |----------|-------------------------------|
 | Reception → Screening → Doctor serial network | Multiple clinics or parallel specialties |
 | One FIFO queue per stage, `c` parallel servers | Priority queues, appointments, scheduled slots |
-| Probabilistic exit; direct-to-doctor bypass | Reneging, balking, abandonment |
+| Probabilistic exit after Screening | Reneging, balking, abandonment, direct-to-doctor routing |
 | Exponential, deterministic, normal, lognormal, gamma, uniform service | Erlang and Weibull families |
 | Single-day and multi-day operating sessions | Token generator (planned, not built) |
 | CSV and XLSX input, first worksheet | Multi-sheet workbooks, live databases |
@@ -288,31 +288,28 @@ A better AIC with a failed test is still rejected: AIC answers "which acceptable
 
 ## 2.6 The clinic as a network
 
-**Figure 2.1 — Three-stage clinic queueing network with exit and bypass**
+**Figure 2.1 — Three-stage clinic queueing network with exit after Screening**
 
 ```mermaid
 flowchart LR
     A["External arrivals<br/>rate λ₀"] --> R["Reception<br/>c = 1<br/>FIFO"]
-    R -->|"1 − p_bypass"| S["Screening<br/>c = 2<br/>FIFO"]
-    R -.->|"p_bypass"| D["Doctor consultation<br/>c = 3<br/>FIFO"]
-    S -->|"1 − p_exit"| D
+    R --> S["Screening<br/>c = 2<br/>FIFO"]
+    S -->|"1 − p_exit"| D["Doctor consultation<br/>c = 3<br/>FIFO"]
     S -->|"p_exit"| X["Exit after screening"]
     D --> Y["Departure"]
 ```
 
-All arrivals enter Reception. After Reception a patient bypasses Screening with probability `p_bypass`; otherwise the patient joins Screening, then exits with probability `p_exit` or continues to the Doctor, which is terminal. The effective arrival rate at each stage is the sum of every route that reaches it, not a single product:
+All arrivals enter Reception, then Screening. After Screening a patient exits with probability `p_exit` or continues to the Doctor, which is terminal:
 
 $$
 \lambda_R = \lambda_0,
 \qquad
-\lambda_S = \lambda_0(1 - p_{\text{bypass}}),
+\lambda_S = \lambda_0,
+\qquad
+\lambda_D = \lambda_0(1 - p_{\text{exit}}).
 $$
 
-$$
-\lambda_D = \lambda_0 p_{\text{bypass}} + \lambda_0(1 - p_{\text{bypass}})(1 - p_{\text{exit}}).
-$$
-
-The code propagates probability mass, the only form that stays correct when a bypass is enabled. With `p_bypass = 0` it reduces to the familiar single-exit product.
+Every admitted file must record Screening before a Doctor visit; a row with a Doctor departure and no Screening record is rejected as incomplete data.
 
 
 # 3. Requirements and methodology
@@ -337,7 +334,7 @@ The PRD defines 93 uniquely numbered functional requirements: UI (46), data (14)
 | FR-SIM-2 | DES with a future-event list | Implemented and tested |
 | FR-SIM-5 | Arrival window 08:15–11:00, 165 minutes | Implemented and tested |
 | FR-SIM-8 | Closed days skipped and not counted | Implemented; one acceptance row `[~]` |
-| FR-SIM-11 | Direct-to-doctor bypass with validation | Implemented and tested |
+| FR-SIM-11 | Reject rows with a Doctor visit but no Screening record | Implemented and tested |
 | FR-DATA-1 | Load CSV and XLSX, first worksheet | Implemented and tested |
 | FR-DATA-6 | Validate rows and report every issue | Implemented and tested |
 | FR-STAT-1 | Chi-square goodness of fit | Implemented and tested |
@@ -379,11 +376,11 @@ A green build does not prove a performance target, and a screenshot does not pro
 flowchart TD
     A["Path A<br/>upload CSV or XLSX"] --> B["Parse to DataSet"]
     B --> C["Validate every row"]
-    C --> D["Preprocess inter-arrivals,<br/>service times, p_exit, p_bypass"]
+    C --> D["Preprocess inter-arrivals,<br/>service times, p_exit"]
     D --> E["Fit candidate families<br/>and run chi-square"]
     E --> F["DataBindingResult"]
     F --> G["Configuration fields<br/>with provenance"]
-    H["Path B<br/>type λ, μ, c, p_exit, p_bypass"] --> G
+    H["Path B<br/>type λ, μ, c, p_exit"] --> G
     G --> I["SimulationParameters"]
     I --> J["SimulationCoordinator"]
     J --> K["NetworkTopology"]
@@ -401,7 +398,6 @@ flowchart TD
 | Server counts ci | Data-implied default, user-editable | Typed per stage |
 | Stage list | Column pairs detected in the file | Typed rows |
 | `p_exit` | Fitted over screened patients, or override | Typed value |
-| `p_bypass` | Fitted from doctor-without-screening rows | Typed value |
 | Service family | Auto-fit winner by AIC among accepted families | Selected family and spread |
 | Arrival family | Selected or fitted family | Selected family |
 | Seed, horizon, cap, trace | User values | User values |
@@ -412,7 +408,7 @@ Start is a completeness gate, not a try-then-banner gate. In Path A it requires 
 
 ## 3.5 Development approach
 
-Development was incremental: **M1** delivered the single-stage engine, **M2** the data layer (loaders, validation, preprocessing, fitting, chi-square, CLI output), **M3** the N-stage network with routing and the clinic calendar, **M4** the event trace, and **M5** the Avalonia GUI. **M6**, the token generator, was planned but not built; **M7** covered analytical comparison, sample-data runs, and cross-platform checks. Later work added bypass routing, multi-day sessions, per-server utilisation, a virtualised trace, general arrival families, and the disclosure layer.
+Development was incremental: **M1** delivered the single-stage engine, **M2** the data layer (loaders, validation, preprocessing, fitting, chi-square, CLI output), **M3** the N-stage network with routing and the clinic calendar, **M4** the event trace, and **M5** the Avalonia GUI. **M6**, the token generator, was planned but not built; **M7** covered analytical comparison, sample-data runs, and cross-platform checks. Later work added multi-day sessions, per-server utilisation, a stage busy-status chart, a virtualised trace, general arrival families, and the disclosure layer.
 
 ## 3.6 Verification philosophy
 
@@ -442,15 +438,12 @@ classDiagram
         +double ArrivalRate
         +IReadOnlyList~double?~ ManualServiceRates
         +double ExitProbability
-        +double BypassProbability
         +int Seed
         +RunMode RunMode
     }
     class NetworkTopology {
         +IReadOnlyList~StageSpec~ Stages
         +int ExitStageIndex
-        +int BypassStageIndex
-        +int BypassDestinationIndex
         +Validate()
         +RhoFor(i)
         +EffectiveArrivalRate(i)
@@ -518,9 +511,9 @@ Invariants are enforced by the types: a stage has at least one server and a posi
 
 The network is a serial chain with optional routing. The canonical order is Reception → Screening → Doctor, but the engine is stage-count generic because routing is expressed as indices rather than names, so a two-stage file runs without a separate code path.
 
-Routing is resolved in the topology, not the engine. The topology computes the exit stage, the bypass source and destination, and the effective arrival rate at each stage by propagating probability mass. The engine receives integers and probabilities and never sees a stage name, which keeps the loop simple and correct for different network sizes.
+Routing is resolved in the topology, not the engine. The topology computes the exit stage and the effective arrival rate at each stage, and the engine receives stage indices and rates and never sees a stage name, which keeps the loop simple and correct for different network sizes.
 
-Stability is checked before any draw: `ρi = λi / (ci μi)`. If any ρi ≥ 1 the run is refused with `UnstableSystemException`, listing every offending stage with its λi, ci, μi, and ρi. The Start gate prevents users from reaching this refusal; the CLI and unit tests still can, which is why the runtime check remains. The optional daily cap limits screening-bound admissions per session; a bypassed patient does not consume a cap place, and the cap is converted to a rate using the calendar's session length rather than a literal.
+Stability is checked before any draw: `ρi = λi / (ci μi)`. If any ρi ≥ 1 the run is refused with `UnstableSystemException`, listing every offending stage with its λi, ci, μi, and ρi. The Start gate prevents users from reaching this refusal; the CLI and unit tests still can, which is why the runtime check remains. The optional daily cap limits admissions per session, and the cap is converted to a rate using the calendar's session length rather than a literal.
 
 ## 4.3 Clinic calendar
 
@@ -572,9 +565,9 @@ Five properties matter. The clock is set to the next event's timestamp, never in
 
 | Event type | Scheduled when | Handler responsibility |
 |------------|----------------|------------------------|
-| `Arrival` | The arrival process draws the next gap | Apply gate and cap; route to Reception or bypass; schedule next arrival |
-| `ReceptionEnd` | Reception service completes | Free the server; route to Screening or Doctor; start the next patient |
-| `ScreeningEnd` | Screening service completes | Free the server; apply exit and bypass; route to Doctor or exit |
+| `Arrival` | The arrival process draws the next gap | Apply gate and cap; route to Reception; schedule next arrival |
+| `ReceptionEnd` | Reception service completes | Free the server; route to Screening; start the next patient |
+| `ScreeningEnd` | Screening service completes | Free the server; apply the exit decision; route to Doctor or exit |
 | `DoctorEnd` | Consultation completes | Free the server; complete the patient; start the next |
 
 Ordering is `(time, type, sequence)`. The type order is fixed and the sequence monotonic, so equal-timestamp events cannot swap between runs — part of the reproducibility contract.
@@ -609,7 +602,7 @@ flowchart TD
     L --> DS["DataSet of original cell text"]
     DS --> V["DataValidator<br/>returns every issue"]
     V -->|issues| VR["Preview highlights<br/>and inline errors"]
-    V -->|clean| P["Preprocess: inter-arrivals,<br/>service times, p_exit, p_bypass"]
+    V -->|clean| P["Preprocess: inter-arrivals,<br/>service times, p_exit"]
     P --> G["GeneralDistributionFitter<br/>candidate families"]
     G --> C["Chi-square per candidate"]
     C --> A["AIC among accepted families"]
@@ -798,7 +791,7 @@ RunCore:
         switch event.Type:
             Arrival:
                 admit or refuse by window and cap
-                route to Reception or bypass
+                route to Reception
                 schedule next Arrival
             ReceptionEnd / ScreeningEnd / DoctorEnd:
                 free the server; route or complete
@@ -807,7 +800,7 @@ RunCore:
     collect StageMetrics and build SimulationResult
 ```
 
-Four details matter. **Server selection:** a service ending with a non-empty queue picks a random idle server; the earlier lowest-index policy gave server 1 more work than server 3 even with symmetric servers, and a regression test pins the fix. **Routing:** exit is applied before bypass and the trace row records the destination that occurred; with bypass disabled both indices normalise to −1 and no draw is consumed, keeping older runs bit-identical. **Calendar gate:** an arrival is admitted only inside an open window and only if the screening-bound cap has room, so the random stream is independent of opening hours. **Statistics:** queue length is a time-weighted area, utilisation is busy time over operating time asserted within [0, 1], and wait sums start − stage arrival over served patients.
+Four details matter. **Server selection:** a service ending with a non-empty queue picks a random idle server; the earlier lowest-index policy gave server 1 more work than server 3 even with symmetric servers, and a regression test pins the fix. **Routing:** the exit decision is drawn only after Screening and the trace row records the destination that occurred, keeping the random stream deterministic. **Calendar gate:** an arrival is admitted only inside an open window and only if the screening-bound cap has room, so the random stream is independent of opening hours. **Statistics:** queue length is a time-weighted area, utilisation is busy time over operating time asserted within [0, 1], and wait sums start − stage arrival over served patients.
 
 ## 5.4 Data layer
 
@@ -815,7 +808,7 @@ Four details matter. **Server selection:** a service ending with a non-empty que
 
 **Validation.** `DataValidator` offers a non-throwing `ValidateReturningIssues` that returns every issue, and a throwing `Validate` for callers that have decided to abort. The GUI uses the first to highlight preview rows, the CLI the same to print every issue. Checks cover required columns, timestamp parseability, end-after-start ordering, stage-pair completeness, departure-stage legality, and the blank-cell rules. It never stops at the first issue, because a user fixing a file needs the whole list.
 
-**Preprocessing.** `InterArrivalCalculator` differences consecutive arrivals, `ServiceTimeCalculator` computes end − start per stage, and `PExitCalculator` estimates `p_exit` over screened patients and `p_bypass` over all arrivals. `TimeParser` accepts the fixture forms, including Excel day fractions, and returns minutes since midnight. A row whose end precedes its start is a validation error, not a negative service time.
+**Preprocessing.** `InterArrivalCalculator` differences consecutive arrivals, `ServiceTimeCalculator` computes end − start per stage, and `PExitCalculator` estimates `p_exit` over rows whose departure stage is Screening or Doctor. `TimeParser` accepts the fixture forms, including Excel day fractions, and returns minutes since midnight. A row whose end precedes its start is a validation error, not a negative service time.
 
 **Fitting.** Each family has an `IDistributionFitter` (exponential, normal, lognormal by MLE; gamma by moments; uniform from range; deterministic from mean). `GeneralDistributionFitter.FitBest` fits candidates, runs chi-square, rejects failures, and selects the lowest AIC among survivors; `ToSpec` persists the winner. `FittedDistribution` keeps parameters, the MathNet distribution, CDF and inverse CDF, sample size, log-likelihood, and AIC, so charts and text share one parameter path.
 
@@ -835,9 +828,9 @@ The App uses Avalonia with CommunityToolkit.Mvvm. The main window's data context
 
 The run path is: Start raises `RunRequested`; `MainViewModel` builds `SimulationParameters` through `TryBuildRunParameters`, and a null result produces a banner; `ResultsPanelViewModel.StartRun()` resets the surface; `Task.Run` calls `SimulationCoordinator.Run` on a worker; status callbacks are posted with `Dispatcher.UIThread.Post`; one final lambda calls `CompleteRun`, `ApplyVerification`, and `ApplyAnalyticalValidation`.
 
-The coordinator is the convergence point for both paths. It resolves `p_exit`, `p_bypass`, and λ, builds `StageSpec`s, derives exit and bypass indices, constructs the topology, and calls the engine. It refuses a fitted `p_exit = 1` when a downstream stage exists, because such a run would send nobody to the doctor, and applies manual rates over fitted rates per §3.4.
+The coordinator is the convergence point for both paths. It resolves `p_exit` and λ, builds `StageSpec`s, derives the exit index, constructs the topology, and calls the engine. It refuses a fitted `p_exit = 1` when a downstream stage exists, because such a run would send nobody to the doctor, and applies manual rates over fitted rates per §3.4.
 
-The results panel is one scrolling sequence: header, customise control, widgets, and trace. The trace is a virtualised table of `TraceEvent` records. The queue-length chart plots one session on a 0–165 minute axis or all sessions on the absolute clock. Per-server utilisation bars sum to the stage utilisation, with an amber marker for a server deviating from the stage average by more than 0.15.
+The results panel is one scrolling sequence: header, customise control, widgets, and trace. The trace is a virtualised table of `TraceEvent` records. The queue-length and stage busy-status charts plot one session from its opening or all sessions with closed clinic periods removed. Per-server utilisation bars sum to the stage utilisation, with an amber marker for a server deviating from the stage average by more than 0.15.
 
 The Input tab hosts upload, preview, validation highlights, stage-mismatch banner, historical server counts, observation window, dual λ estimates, and fit cards. "Use for simulation" sets the source mode, copies recorded server counts into the stage rows once, and switches tabs; the copy is acknowledged so a later visit cannot overwrite hand tuning. The Help tab remains a placeholder: the manual is embedded as a resource, but no view reads it.
 
@@ -933,7 +926,7 @@ The checked-in validation report [21] contains three runs from the same engine a
 
 The M/M/c row uses exact Erlang-C; the M/G/c and G/G/c rows use Pollaczek–Khinchine and Kingman, both exact at `c = 1`. For `c > 1` they would be Allen–Cunneen approximations, and the gate would compare the simulator with an approximation rather than with truth. The report says so because a validation table that hides the distinction is misleading.
 
-The evidence is narrow. All rows use a single stage with one server, while the clinic has two and three servers downstream, a probabilistic exit, and an optional bypass; no closed form exists for that network in the project, so it is verified structurally and behaviourally instead. A 200,000-minute run is also steady-state, whereas a 165-minute session starts empty, closes its door, and drains, so a steady-state match does not guarantee the transient clinic-day wait.
+The evidence is narrow. All rows use a single stage with one server, while the clinic has two and three servers downstream and a probabilistic exit; no closed form exists for that network in the project, so it is verified structurally and behaviourally instead. A 200,000-minute run is also steady-state, whereas a 165-minute session starts empty, closes its door, and drains, so a steady-state match does not guarantee the transient clinic-day wait.
 
 ## 6.4 Determinism
 
@@ -943,11 +936,9 @@ The Core tests include a same-seed test that runs twice and compares results, a 
 
 ## 6.5 Data validation tests
 
-The Data suite covers the rules a dirty upload can violate: missing columns, unparseable timestamps, end-before-start ordering, partial stage pairs, illegal departure stages, blank cells on bypass rows, and p_exit denominators. Fixtures include clean three-stage files, a variable-service file, a multi-day file, a bypass file, an over-capacity file, and a deliberately dirty file. The validator returns every issue, and tests assert the count and the specific message.
+The Data suite covers the rules a dirty upload can violate: missing columns, unparseable timestamps, end-before-start ordering, partial stage pairs, illegal departure stages, blank Screening cells on Doctor departures, and p_exit denominators. Fixtures include clean three-stage files, a variable-service file, a multi-day file, an over-capacity file, and a deliberately dirty file. The validator returns every issue, and tests assert the count and the specific message.
 
-Two rules matter most. A blank screening cell on a doctor departure is forgivable only when a doctor record exists; a row with neither record is rejected. Reception is never forgivable, because a row without a reception record never entered the clinic. These rules prevent an incomplete capture from passing as real routing.
-
-The bypass tests also pin the `p_exit` denominator to screened patients, not all arrivals. Before the fix, direct-to-doctor traffic diluted `p_exit`; on the real capture the estimate moved from 0.807 to 0.956. That test encodes a modelling decision, not just arithmetic.
+Two rules matter most. A Doctor departure with no Screening record is rejected as incomplete data, and Reception is never forgivable because a row without a Reception record never entered the clinic. These rules prevent an incomplete capture from passing as real routing. The `p_exit` tests pin its denominator to rows with a valid departure stage.
 
 ## 6.6 UI verification
 
@@ -1003,11 +994,11 @@ Verification combines 1,058 recorded cases, three analytical validations, determ
 | Capability | Status | Evidence |
 |------------|--------|----------|
 | CSV/XLSX loading, validation, preprocessing | Implemented | Loaders, validator, fixtures |
-| `p_exit` and `p_bypass` estimation | Implemented | PExitCalculator, bypass fixtures |
+| `p_exit` estimation | Implemented | PExitCalculator, validation fixtures |
 | Six families, chi-square, AIC among accepted | Implemented | Fitters, BinSelector, ChiSquareTest |
 | Single- and multi-stage DES | Implemented | Engine, M1 regression, network tests |
 | Per-stage and per-server utilisation | Implemented | Engine metrics, utilisation chart |
-| Probabilistic exit and bypass | Implemented | Routing tests, bypass fixtures |
+| Probabilistic exit after Screening | Implemented | Routing tests, validation fixtures |
 | Calendar, sessions, daily cap | Implemented | Calendar gate, session and cap tests |
 | Deterministic replay and event trace | Implemented | Same-seed tests, golden trace, virtualised table |
 | Analytical comparison | Implemented | Validation report |
@@ -1102,7 +1093,7 @@ The simulator achieves its core technical objectives: a correct DES engine, a da
 The project contributes a complete, explainable simulation workflow for a three-stage OPD clinic:
 
 - a UI-independent DES engine with a FEL, FIFO queues, parallel servers, probabilistic routing, a clinic calendar, and deterministic replay;
-- a data layer that loads CSV and XLSX, validates every row, derives inter-arrival and service samples, estimates `p_exit` and `p_bypass`, fits six families, and tests goodness of fit;
+- a data layer that loads CSV and XLSX, validates every row, derives inter-arrival and service samples, estimates `p_exit`, fits six families, and tests goodness of fit;
 - an analytical layer that compares a run with M/M/c, M/G/c, and G/G/c under enforced assumptions;
 - an Avalonia application with two paths, visible provenance, a gated Start, per-stage and per-server metrics, charts, a virtualised trace, and a calculations dialog;
 - a headless CLI with eight verbs, including `validate`;
@@ -1196,19 +1187,19 @@ The loader accepts CSV and XLSX and reads the first worksheet for XLSX. Column n
 | Column | Required | Meaning | Used for |
 |--------|----------|---------|----------|
 | `arrival_time` | Yes | Patient arrival time | Inter-arrival sample; ordering |
-| `departure_stage` | Yes | Stage at which the patient left | `p_exit`, `p_bypass`, routing |
+| `departure_stage` | Yes | Stage at which the patient left | `p_exit`, routing, validation |
 | `session_date` | Optional | Date or date-time of the session | Multi-day grouping; window |
 | `<stage>_start` | Optional pair | Service start at the stage | Wait and service time |
 | `<stage>_end` | Optional pair | Service end at the stage | Service time; stage detection |
 
-Canonical prefixes are `reception`, `screening`, and `doctor`. A file may omit a stage pair, and the detected stage count follows the columns. A pair that exists but is blank on some rows is an issue unless the row matches a forgivable bypass pattern.
+Canonical prefixes are `reception`, `screening`, and `doctor`. A file may omit a stage pair, and the detected stage count follows the columns. A pair that exists but is blank on some rows is an issue unless the row matches a valid earlier departure (for example a Screening exit has no Doctor times).
 
 ```csv
 arrival_time,departure_stage,reception_start,reception_end,screening_start,screening_end,doctor_start,doctor_end
 8:15,Doctor,8:16,8:18,8:18,8:22,8:23,8:28
 ```
 
-Committed fixtures are a 60-row two-stage sample, a 20-row clean three-stage sample, a 50-row variable-service sample, a 60-row multi-session sample, a 20-row bypass sample, a 9-row over-capacity sample, and a 108-row de-identified clinic-shaped capture. All are synthetic or de-identified; a real capture should not be committed.
+Committed fixtures are a 60-row two-stage sample, a 20-row clean three-stage sample, a 50-row variable-service sample, a 60-row multi-session sample, a 9-row over-capacity sample, and a 108-row de-identified clinic-shaped capture. All are synthetic or de-identified; a real capture should not be committed.
 
 ---
 
@@ -1237,7 +1228,7 @@ The GUI launch and analytical commands were exercised in the recorded gate; outp
 2. **Why is the engine single-threaded?** A run owns its state and random source, which makes replay easy and removes locks; the UI moves long work off its own thread.
 3. **How do you know it is correct?** Analytical comparison at 5 %, same-seed replay, golden metric and trace regressions, and 1,058 recorded cases.
 4. **Why refuse ρ ≥ 1?** Steady-state formulas do not exist, and a finite run would be dominated by an ever-growing queue; the refusal names every offender.
-5. **Why propagate probability mass for arrival rates?** A downstream stage can receive patients from more than one route, so a single product is wrong when a bypass exists.
+5. **Why distinguish scored and rejected rows?** Validation must reject incomplete routing rows (a Doctor visit without Screening) rather than silently dropping them, so the fitted rates describe only valid patients.
 6. **Why is queue length time-weighted, and why does operating time exclude the empty tail?** Sampling at event times is biased by event frequency; the area under the step function divided by operating time is exact. Utilisation should measure the period served, not idle time after the last patient.
 7. **Why chi-square before AIC, and why equal-probability bins?** Chi-square tests acceptability and AIC chooses among acceptable families; equal-probability bins keep expected counts uniform and avoid empty tail bins.
 8. **Why method of moments for gamma, and why two arrival estimates?** The gamma MLE has no closed form; within-session gaps and arrivals over operating minutes answer different questions, and the user chooses.

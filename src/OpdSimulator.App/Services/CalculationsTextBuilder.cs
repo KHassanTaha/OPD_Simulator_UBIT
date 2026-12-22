@@ -113,10 +113,9 @@ public static class CalculationsTextBuilder
         SimulationResult? result,
         SimulationParameters? parameters,
         string? sourceDescription,
-        DataBindingResult? binding = null,
-        double effectiveBypassProbability = 0.0)
+        DataBindingResult? binding = null)
     {
-        var rows = BuildRows(result, parameters, sourceDescription, binding, effectiveBypassProbability);
+        var rows = BuildRows(result, parameters, sourceDescription, binding);
         return rows.Count == 0 ? NoRunMessage : FlatText(rows);
     }
 
@@ -175,8 +174,7 @@ public static class CalculationsTextBuilder
         SimulationResult? result,
         SimulationParameters? parameters,
         string? sourceDescription,
-        DataBindingResult? binding = null,
-        double effectiveBypassProbability = 0.0)
+        DataBindingResult? binding = null)
     {
         if (result is null)
         {
@@ -215,7 +213,7 @@ public static class CalculationsTextBuilder
         if (result.Topology is { } runTopology)
         {
             Field(text, "Distribution parameters (external gap in minutes)", DescribeDistribution(runTopology.EffectiveArrivalDistribution));
-            Field(text, "Configured routing", $"Exit p = {runTopology.ExitProbability:0.####}; bypass p = {runTopology.BypassProbability:0.####}");
+            Field(text, "Configured routing", $"Exit p = {runTopology.ExitProbability:0.####}");
             Field(text, "Waiting queue capacity", "Unlimited at every stage; admission cap is a separate external gate.");
         }
         var lambda = parameters?.ManualArrivalRate;
@@ -397,7 +395,6 @@ public static class CalculationsTextBuilder
         if (result.Topology is { } actualTopology)
         {
             Field(text, "Exit probability p_exit", Percent(actualTopology.ExitProbability));
-            Field(text, "Bypass probability p_bypass", Percent(actualTopology.BypassProbability));
             Field(text, "External λ₀", $"{Num(actualTopology.ArrivalRate)} patients/min");
             for (int index = 0; index < actualTopology.StageSpecs.Count; index++)
             {
@@ -412,26 +409,6 @@ public static class CalculationsTextBuilder
             Field(text, "Exit probability p_exit", Percent(pexit));
             Field(text, "  expected share leaving", Percent(pexit));
             Field(text, "  expected share continuing", Percent(1 - pexit));
-        }
-
-        // Direct-to-Doctor (D-179). Reported from the value the run ACTUALLY used,
-        // not the typed one, because a network with fewer than three stages cannot
-        // route a bypass and the coordinator normalises it to zero.
-        double pBypassUsed = result.Topology is null ? effectiveBypassProbability : 0;
-        if (result.Topology is null)
-        {
-            Field(text, "Bypass probability p_bypass", Percent(pBypassUsed));
-            Field(text, "  expected share skipping Screening", Percent(pBypassUsed));
-            Field(text, "  expected share reaching Screening", Percent(1 - pBypassUsed));
-        }
-
-        if (pBypassUsed > 0)
-        {
-            double lambda0 = parameters?.ManualArrivalRate ?? binding?.FittedArrivalRate ?? 0.0;
-            double pExitForBalance = parameters?.PExitOverride ?? binding?.FittedExitProbability ?? 0.4;
-            Field(text, "  λ_screening", $"{Num(lambda0 * (1 - pBypassUsed), 4)}/min");
-            Field(text, "  λ_doctor (bypass + screening)",
-                $"{Num(lambda0 * (pBypassUsed + (1 - pBypassUsed) * (1 - pExitForBalance)), 4)}/min");
         }
 
         Section(text, "PER-STAGE RESULT");

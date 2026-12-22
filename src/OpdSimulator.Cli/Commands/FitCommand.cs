@@ -124,8 +124,7 @@ internal static class FitCommand
 
             var pExit = PExitCalculator.Compute(dataSet!);
             stdout.WriteLine("─────────────────────────────────────────────────────");
-            stdout.WriteLine($"p_exit = {pExit.ExitProbability:0.###}  (Screening exits {pExit.ScreeningExits}, screened patients {pExit.ScreenedPatients}; Reception excluded {pExit.ReceptionExited})\n"
-                             + $"p_bypass = {PExitCalculator.ComputeBypassProbability(dataSet!, pExit):0.###}  (direct-to-doctor {pExit.BypassExits} of {dataSet!.Rows.Count} arrivals)");
+            stdout.WriteLine($"p_exit = {pExit.ExitProbability:0.###}  (Screening exits {pExit.ScreeningExits}, screened patients {pExit.ScreenedPatients}; Reception excluded {pExit.ReceptionExited})");
 
             string jsonPath = WriteJson(file!, iaSamples, interArrival.Average(), iaFit, iaChi, serviceJson, pExit, distribution, alpha, mode, fitUnit);
             stdout.WriteLine($"Wrote fit report to {jsonPath}");
@@ -254,7 +253,6 @@ internal static class FitCommand
                 ["screeningExits"] = pExit.ScreeningExits,
                 ["doctorExits"] = pExit.DoctorExits,
                 ["receptionExited"] = pExit.ReceptionExited,
-                ["bypassExits"] = pExit.BypassExits,
             },
         };
 

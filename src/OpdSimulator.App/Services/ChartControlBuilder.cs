@@ -358,6 +358,94 @@ public static class ChartControlBuilder
     }
 
     /// <summary>
+    /// Creates the stage busy-status chart: one step-line per stage showing how
+    /// many servers are busy over time, coloured by the shared stage palette.
+    /// Uses the same compressed session axis as <see cref="BuildQueueChart"/>.
+    /// </summary>
+    public static CartesianChart? BuildBusyStatusChart(BusyStatusChartData data)
+    {
+        if (!data.HasSeries)
+        {
+            return null;
+        }
+
+        // Same draw order as the queue chart: busiest-average stage first so
+        // quieter stages stay legible on top where their lines overlap.
+        var ordered = data.Series
+            .OrderByDescending(s => s.Points.Count == 0 ? 0 : s.Points.Average(p => p.BusyServers))
+            .ToList();
+
+        var timeAxis = data.TimeAxis;
+        var series = new List<ISeries>();
+        foreach (var stage in ordered)
+        {
+            var line = new StepLineSeries<ObservablePoint>
+            {
+                Name = stage.StageName,
+                Values = stage.Points
+                    .Select(p => new ObservablePoint(p.Time, p.IsSeam ? double.NaN : p.BusyServers))
+                    .ToList(),
+                Stroke = new SolidColorPaint(SeriesPaletteColor(stage.StageIndex), 2),
+                Fill = null,
+                GeometrySize = 0,
+                EnableNullSplitting = true,
+                YToolTipLabelFormatter = point =>
+                    $"{stage.StageName}: {point.Model?.Y ?? 0:0} of {stage.ServerCount} server{(stage.ServerCount == 1 ? string.Empty : "s")} busy",
+            };
+
+            if (timeAxis is not null)
+            {
+                line.XToolTipLabelFormatter = point => timeAxis.FormatTooltip(point.Model?.X ?? 0d);
+            }
+
+            series.Add(line);
+        }
+
+        int maxServers = data.Series.Select(s => s.ServerCount).DefaultIfEmpty(1).Max();
+        var yMax = Math.Max(1, maxServers) + 1;
+
+        var xAxis = timeAxis is null
+            ? null
+            : new Axis
+            {
+                MinLimit = timeAxis.Minimum,
+                MaxLimit = timeAxis.Maximum,
+                Name = timeAxis.Compressed
+                    ? "Operating minutes (closed time removed)"
+                    : "Minutes from session open",
+            };
+
+        var chart = CreateChart(
+            series,
+            xLabeler: timeAxis is null
+                ? value => value.ToString("0", CultureInfo.InvariantCulture)
+                : timeAxis.FormatTick,
+            yLabeler: value => value.ToString("0", CultureInfo.InvariantCulture),
+            yAxisOverride: new Axis { MinLimit = 0, MaxLimit = yMax },
+            xAxisOverride: xAxis);
+
+        if (data.ArrivalsCloseAt is { } arrivalsClose)
+        {
+            chart.Sections = new IChartElement[]
+            {
+                new RectangularSection
+                {
+                    Xi = arrivalsClose,
+                    Xj = arrivalsClose,
+                    Fill = null,
+                    Stroke = new SolidColorPaint(SKColors.Gray, 1)
+                    {
+                        PathEffect = new DashEffect(new float[] { 4, 4 }),
+                    },
+                    Label = "arrivals close",
+                },
+            };
+        }
+
+        return chart;
+    }
+
+    /// <summary>
     /// Creates the waiting-time histogram (FR-UI-4 P2, Phase 6c.5, reshaped in
     /// Phase 8Z / D-224): one column series for the selected stage, X = short
     /// waiting-time bin labels, Y = patient count with named axes and integer

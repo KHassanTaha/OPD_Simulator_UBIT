@@ -32,11 +32,9 @@ public static class SimulationPdfReport
         if (result.Topology is { } network)
         {
             report.Line($"External arrival: {MinuteDisplay.Calculation(CalculationsTextBuilder.DescribeDistribution(network.EffectiveArrivalDistribution))}; rate {network.ArrivalRate:F4} patients/min.");
-            report.Flow(result.StageMetrics.Select(stage => stage.StageName).ToArray(), network.ExitStageIndex, network.ExitProbability, network.BypassStageIndex, network.BypassDestinationIndex, network.BypassProbability);
+            report.Flow(result.StageMetrics.Select(stage => stage.StageName).ToArray(), network.ExitStageIndex, network.ExitProbability);
             if (network.ExitStageIndex >= 0)
                 report.Line($"Exit after {network.StageSpecs[network.ExitStageIndex].Name}: probability {network.ExitProbability:F3}");
-            if (network.BypassEnabled)
-                report.Line($"Bypass {network.StageSpecs[network.BypassStageIndex].Name} to {network.StageSpecs[network.BypassDestinationIndex].Name}: probability {network.BypassProbability:F3}");
             report.Line($"Admission cap per session: {result.DailyCap?.ToString() ?? "Unlimited"}; stage waiting queues: unlimited.");
             foreach (var stage in network.StageSpecs)
                 report.Line($"{stage.Name}: {stage.ServerCount} servers; {MinuteDisplay.Calculation(CalculationsTextBuilder.DescribeDistribution(stage.EffectiveServiceDistribution))}; discipline {stage.Discipline}");
@@ -287,8 +285,7 @@ public static class SimulationPdfReport
             _y += 15;
         }
 
-        public void Flow(IReadOnlyList<string> stages, int exitIndex, double exitProbability,
-            int skippedIndex, int destinationIndex, double bypassProbability)
+        public void Flow(IReadOnlyList<string> stages, int exitIndex, double exitProbability)
         {
             Ensure(140);
             // Reserve space for the labelled alternate routes above and below the main flow.
@@ -309,14 +306,6 @@ public static class SimulationPdfReport
                     Draw("→", x + step - 11, _y + 21, 10, Green, true);
             }
             float Center(int index) => Margin + step * index + (step - 12) / 2;
-            if (bypassProbability > 0)
-            {
-                _paint.Color = Green;
-                _canvas!.DrawLine(Center(skippedIndex), _y, Center(skippedIndex), _y - 10, _paint);
-                _canvas.DrawLine(Center(skippedIndex), _y - 10, Center(destinationIndex + 1), _y - 10, _paint);
-                _canvas.DrawLine(Center(destinationIndex + 1), _y - 10, Center(destinationIndex + 1), _y, _paint);
-                Draw($"Bypass {bypassProbability:F2}", Center(skippedIndex) + 3, _y - 13, 9, Green, true);
-            }
             if (exitIndex >= 0 && exitProbability > 0)
             {
                 _paint.Color = Green;

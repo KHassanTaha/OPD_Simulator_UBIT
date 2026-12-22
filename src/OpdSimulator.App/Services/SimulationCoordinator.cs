@@ -17,14 +17,12 @@ using Serilog;
 /// <param name="Fits">Fit reports (empty when no data file was used).</param>
 /// <param name="TraceLines">Rendered trace lines at the requested level.</param>
 /// <param name="EffectiveExitProbability">Exit probability the run actually used.</param>
-/// <param name="EffectiveBypassProbability">Direct-to-Doctor probability the run actually used (D-179).</param>
 /// <param name="Error">Clean refusal/error message, or null on success.</param>
 public sealed record RunOutcome(
     SimulationResult? Result,
     IReadOnlyList<FitReport> Fits,
     IReadOnlyList<string> TraceLines,
     double EffectiveExitProbability,
-    double EffectiveBypassProbability,
     string? Error)
 {
     /// <summary>
@@ -94,7 +92,7 @@ public static class SimulationCoordinator
     public static RunOutcome Run(SimulationParameters parameters, DataBindingResult? binding, Action<string>? status = null, double significanceLevel = FitsService.DefaultAlpha)
     {
         if (parameters.StageNames.Count is < 1 or > 3)
-            return Refused(Array.Empty<FitReport>(), 0, 0, "A network must contain one to three stages.");
+            return Refused(Array.Empty<FitReport>(), 0, "A network must contain one to three stages.");
 
         status?.Invoke("Fitting distributions…");
         var fits = BuildFits(parameters, binding, significanceLevel);
@@ -102,10 +100,6 @@ public static class SimulationCoordinator
         status?.Invoke("Running simulation…");
 
         double exitProbability = ResolveExitProbability(parameters, binding);
-
-        // Direct-to-Doctor (D-179). Resolved here so the outcome can report what
-        // the run actually used even when the run is refused later on.
-        double bypassProbability = ResolveBypassProbability(parameters, binding);
 
         // Exit routing only means something when there IS a downstream stage to
         // reach. In a single-stage network every patient leaves after the only
@@ -118,7 +112,7 @@ public static class SimulationCoordinator
             // Only a fitted value can reach 1.0 here: manual overrides are
             // config-validated to [0, 1). Surface the specific "no downstream
             // route" meaning instead of the raw Core message (5-F).
-            return Refused(fits, exitProbability, bypassProbability, FittedPExitEqualsOneMessage);
+            return Refused(fits, exitProbability, FittedPExitEqualsOneMessage);
         }
 
         // For a single-stage network the exit probability is a routing no-op.
@@ -141,36 +135,17 @@ public static class SimulationCoordinator
                 : binding?.FittedArrivalRate);
         if (!(arrivalRate is > 0))
         {
-            return Refused(fits, exitProbability, bypassProbability, MissingArrivalRateMessage);
+            return Refused(fits, exitProbability, MissingArrivalRateMessage);
         }
 
         var stageResult = BuildStageSpecs(parameters, binding);
         if (stageResult.Specs is null)
         {
-            return Refused(fits, exitProbability, bypassProbability,
+            return Refused(fits, exitProbability,
                 string.Format(MissingServiceRateMessage, stageResult.MissingStageName ?? "?"));
         }
 
         int exitStageIndex = parameters.ExitStageIndexFor(routingExitProbability);
-
-        // Bypass (D-179, reshaped by D-189). S is the stage being SKIPPED, and the stage
-        // being skipped is the one before the destination the patient is heading
-        // for: with the terminal stage as the destination, S = count − 2 and
-        // D = count − 1. That gives S = 1 / D = 2 for the 3-stage OPD and S = 0 /
-        // D = 1 for the 2-stage clinic capture, and it keeps D = "last stage"
-        // exactly as D-179 defined it for longer chains.
-        //
-        // Derived from the stage COUNT alone, with no stage names anywhere in the
-        // routing path — the engine sees two integers. A user-facing source picker
-        // could only produce a configuration the fitted p_bypass does not describe.
-        //
-        // One stage can neither skip anything nor land anywhere, so bypass is off
-        // there. Two stages is exactly the arrival-time case: the skipped stage is
-        // the front door, so the draw happens at the arrival event.
-        bool bypassRouteable = parameters.StageNames.Count >= 2;
-        double routingBypassProbability = bypassRouteable ? bypassProbability : 0.0;
-        int bypassStageIndex = parameters.BypassStageIndexFor(routingBypassProbability);
-        int bypassDestinationIndex = parameters.BypassDestinationIndexFor(routingBypassProbability);
 
         // G4: build INSIDE the try so a topology-level refusal (the fitted
         // p_exit = 1.0 Constructor OutOfRange) becomes a banner, never an
@@ -191,14 +166,9 @@ public static class SimulationCoordinator
                 ? cap / sessionMinutes
                 : null;
 
-            // The cap belongs on the stage the skipped-stage chain points at: the
-            // first stage when there is no bypass, otherwise the skipped stage —
-            // the same stage the cap field's help text names. With no cap
-            // configured the index must be −1 as well, because a stage index with
-            // no rate is a contradiction the topology refuses.
-            int capStageIndex = capRate is null
-                ? -1
-                : routingBypassProbability > 0 ? bypassStageIndex : 0;
+            // The cap applies to the first stage (Screening in the three-stage
+            // clinic). With no cap configured the index must be −1 as well.
+            int capStageIndex = capRate is null ? -1 : 0;
 
             // Relocate the configured arrival process onto the λ this run actually
             // resolved (Phase 8V, D-211). WithMean preserves Ca², so a shape typed
@@ -213,7 +183,6 @@ public static class SimulationCoordinator
             var topology = new NetworkTopology(
                 arrivalRate.Value, stageResult.Specs!,
                 exitStageIndex, routingExitProbability,
-                routingBypassProbability, bypassStageIndex, bypassDestinationIndex,
                 capRate, capStageIndex,
                 arrivalSpec)
             {
@@ -230,7 +199,7 @@ public static class SimulationCoordinator
                     parameters.GeneratorDays, parameters.Seed, parameters.DailyCap, sink);
 
             status?.Invoke(string.Empty);
-            return new RunOutcome(result, fits, sink.Lines, exitProbability, routingBypassProbability, null)
+            return new RunOutcome(result, fits, sink.Lines, exitProbability, null)
             {
                 TraceEvents = sink.Events,
                 FullTraceEvents = sink.FullEvents,
@@ -239,12 +208,12 @@ public static class SimulationCoordinator
         catch (UnstableSystemException ex)
         {
             Log.Warning(ex, "Run refused: unstable configuration");
-            return Refused(fits, exitProbability, bypassProbability, ex.Message);
+            return Refused(fits, exitProbability, ex.Message);
         }
         catch (ArgumentException ex)
         {
             Log.Warning(ex, "Run refused: exit probability out of the [0, 1) contract");
-            return Refused(fits, exitProbability, bypassProbability, ex.Message);
+            return Refused(fits, exitProbability, ex.Message);
         }
     }
 
@@ -421,8 +390,8 @@ public static class SimulationCoordinator
     }
 
     private static RunOutcome Refused(
-        IReadOnlyList<FitReport> fits, double exitProbability, double bypassProbability, string message)
-        => new(null, fits, Array.Empty<string>(), exitProbability, bypassProbability, message);
+        IReadOnlyList<FitReport> fits, double exitProbability, string message)
+        => new(null, fits, Array.Empty<string>(), exitProbability, message);
 
     /// <summary>
     /// The exit probability the run uses: manual override, else the data-fitted
@@ -441,28 +410,6 @@ public static class SimulationCoordinator
         }
 
         return DefaultExitProbability;
-    }
-
-    /// <summary>
-    /// The direct-to-Doctor probability the run uses (D-179): manual override,
-    /// else the value fitted from the file, else 0 (bypass off).
-    /// </summary>
-    /// <remarks>
-    /// Deliberately NOT given a non-zero default the way
-    /// <see cref="ResolveExitProbability"/> has one. p_exit has a defensible
-    /// fallback because screening exit is the documented norm; bypass has no
-    /// such precedent, so inventing a default would put patients through a
-    /// route the user never asked for and never saw in their data.
-    /// </remarks>
-    internal static double ResolveBypassProbability(SimulationParameters parameters, DataBindingResult? binding)
-    {
-        if (parameters.PBypassOverride is { } manual)
-            return manual;
-
-        if (binding?.FittedBypassProbability is { } fitted)
-            return fitted;
-
-        return 0.0;
     }
 
     internal static TraceLevel TraceLevelFromName(string name)

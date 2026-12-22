@@ -32,7 +32,6 @@ public static class PresetMapping
             ManualLambda = config.ManualLambda.Value,
             ManualMuPerStage = config.ManualMuPerStage.Value,
             PExit = config.PExit.Value,
-            PBypass = config.PBypass.Value,
             SignificanceLevel = config.SignificanceLevel.Value,
             PriorityEnabled = config.PriorityEnabled,
             PriorityWeights = config.PriorityWeights,
@@ -109,7 +108,6 @@ public static class PresetMapping
         config.ManualLambda.Value = saved.ManualLambda;
         config.ManualMuPerStage.Value = saved.ManualMuPerStage;
         config.PExit.Value = saved.PExit;
-        config.PBypass.Value = saved.PBypass;
         config.SignificanceLevel.Value = saved.SignificanceLevel;
 
         config.PriorityEnabled = saved.PriorityEnabled;

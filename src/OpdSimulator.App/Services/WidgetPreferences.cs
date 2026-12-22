@@ -39,14 +39,14 @@ public sealed class WidgetPreferences
 
     /// <summary>
     /// Widget keys checked on in the results panel, seeded all-on (FR-UI-14).
-    /// Seven, not eight: the event trace is pinned and permanently visible
+    /// The event trace is pinned and permanently visible
     /// (FR-UI-35), so it is not a toggleable widget. An existing ui.json may still
     /// name "trace" — that key is read and ignored, never honoured, and is not
     /// written back, so an old file cannot keep the trace hidden.
     /// </summary>
     public List<string> VisibleWidgets { get; set; } = new()
     {
-        "metrics", "chiSquare", "utilisation", "queueLength", "waitHistogram",
+        "metrics", "chiSquare", "utilisation", "queueLength", "busyStatus", "waitHistogram",
         "simulationVerification", "analyticalValidation",
     };
 

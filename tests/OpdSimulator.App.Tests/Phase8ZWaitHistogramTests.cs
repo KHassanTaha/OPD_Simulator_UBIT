@@ -224,7 +224,7 @@ public class Phase8ZWaitHistogramTests
         var vm = new ResultsPanelViewModel();
         vm.StartRun();
         vm.CompleteRun(new RunOutcome(result, Array.Empty<FitReport>(), Array.Empty<string>(),
-            SimulationCoordinator.DefaultExitProbability, 0.0, null));
+            SimulationCoordinator.DefaultExitProbability, null));
 
         Assert.Contains("2 waits", vm.WaitHistogramCaption);
         Assert.DoesNotContain("still waiting", vm.WaitHistogramCaption);

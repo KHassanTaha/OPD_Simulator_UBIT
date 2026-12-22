@@ -88,61 +88,6 @@ public class Phase9ARelevanceTests
     }
 
 
-    [AvaloniaFact]
-    public void StageCountDropsToOne_HidesPBypass()
-    {
-        var vm = NewVm();
-        vm.NextStepCommand.Execute(null); // Model and stage fields live on step 2.
-        var window = Host(new ConfigPanel { DataContext = vm });
-
-        try
-        {
-            var pExit = Field(window, "p-exit");
-            var pBypass = Field(window, "p-bypass");
-            Assert.True(pExit.IsEffectivelyVisible, "3 stages: p_exit is the control case");
-            Assert.True(pBypass.IsEffectivelyVisible, "3 stages: p_bypass is the control case");
-
-            vm.StageCount.Value = "1";
-            window.UpdateLayout();
-
-            Assert.False(vm.PExitVisible);
-            Assert.False(vm.PBypassVisible, "G3: one stage has nowhere to bypass to");
-            Assert.False(pExit.IsEffectivelyVisible, "p_exit must leave the visible set after 3→1");
-            Assert.False(pBypass.IsEffectivelyVisible, "p_bypass must not stay on screen after 3→1");
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    [AvaloniaFact]
-    public void StageCountRisesToTwo_ShowsPBypass()
-    {
-        // Two is the exact threshold: bypass needs a stage to skip and a later
-        // stage to land on, so one stage hides it and two restores it.
-        var vm = NewVm();
-        vm.StageCount.Value = "1";
-        vm.NextStepCommand.Execute(null); // Model and stage fields live on step 2.
-        var window = Host(new ConfigPanel { DataContext = vm });
-
-        try
-        {
-            var pBypass = Field(window, "p-bypass");
-            Assert.False(pBypass.IsEffectivelyVisible);
-
-            vm.StageCount.Value = "2";
-            window.UpdateLayout();
-
-            Assert.True(vm.PBypassVisible);
-            Assert.True(pBypass.IsEffectivelyVisible, "two stages restore p_bypass");
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
 
     /// <summary>
     /// Five rate units. Expected strings are rebuilt from <see cref="FittingTimeUnits"/>
@@ -315,7 +260,7 @@ public class Phase9ARelevanceTests
         // §5.4 step 3: the row's read-only inflow line is formatted from 9P's
         // topology. Build that topology independently (the run's own recipe)
         // and require every number on screen to match it — including the routed
-        // inflow, which is NOT the front-door λ once exit/bypass are configured.
+        // inflow, which is NOT the front-door λ once exit is configured.
         var vm = new ConfigPanelViewModel();
         vm.ApplyLoadedFile(Sample("sample_3stage_variable.csv"));
         Assert.True(vm.Binding?.IsUsable == true, "the three-stage sample must analyse cleanly");
@@ -323,7 +268,6 @@ public class Phase9ARelevanceTests
         vm.DailyCap.Value = ""; // set first: the cap changes the topology's admitted load
         vm.ManualLambda.Value = "0.5";
         vm.PExit.Value = "0.4";
-        vm.PBypass.Value = "0.25";
 
         var parameters = vm.TryBuildRunParameters();
         Assert.NotNull(parameters);
@@ -338,14 +282,11 @@ public class Phase9ARelevanceTests
             parameters.ManualArrivalRate!.Value,
             specs,
             exitStageIndex: 1, // Screening, spelled out — not mirrored from the UI
-            exitProbability: 0.4,
-            bypassProbability: 0.25,
-            bypassStageIndex: 1,
-            bypassDestinationIndex: 2);
+            exitProbability: 0.4);
 
         // Routing really changes the downstream inflow; otherwise this test
         // could pass by echoing the front-door λ on every row.
-        Assert.True(topology.EffectiveArrivalRate(1) < topology.EffectiveArrivalRate(0));
+        Assert.True(topology.EffectiveArrivalRate(2) < topology.EffectiveArrivalRate(1));
 
         string rateLabel = FittingTimeUnits.RateLabel(TimeUnits.ToFitting(vm.TimeUnit));
         for (int i = 0; i < vm.StageRows.Count; i++)

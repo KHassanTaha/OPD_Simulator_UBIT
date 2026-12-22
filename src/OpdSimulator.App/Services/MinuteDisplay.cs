@@ -12,4 +12,14 @@ internal static class MinuteDisplay
     // Keep rates, probabilities and intermediate formula inputs at their original precision.
     internal static string Calculation(string text) => Regex.Replace(text,
         @"\d+[.,]\d+(?= (?:/ \d+[.,]\d+ )*min\b)", m => Round(m.Value));
+
+    /// <summary>Formats a minute count as HH:MM:SS (hours are not wrapped at 24).</summary>
+    internal static string HoursMinutesSeconds(double minutes)
+    {
+        long totalSeconds = (long)Math.Round(Math.Max(0, minutes) * 60, MidpointRounding.AwayFromZero);
+        long hours = totalSeconds / 3600;
+        long mins = totalSeconds % 3600 / 60;
+        long secs = totalSeconds % 60;
+        return $"{hours:00}:{mins:00}:{secs:00}";
+    }
 }

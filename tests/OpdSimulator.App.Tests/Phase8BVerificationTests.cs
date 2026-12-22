@@ -562,10 +562,10 @@ public class Phase8BVerificationTests
             // 7→8 in Phase 8C (analytical validation added); 8→7 in Phase 8Q.4
             // (D-184): the event trace left the selector when it became a pinned,
             // always-visible panel (FR-UI-35).
-            Assert.Equal(7, contents.Length);
+            Assert.Equal(8, contents.Length);
             Assert.Contains("Simulation verification", contents);
             Assert.Contains("Analytical validation", contents);
-            Assert.Equal(7, new ResultsPanelViewModel().VisibleWidgets.Count);
+            Assert.Equal(8, new ResultsPanelViewModel().VisibleWidgets.Count);
         }
         finally
         {

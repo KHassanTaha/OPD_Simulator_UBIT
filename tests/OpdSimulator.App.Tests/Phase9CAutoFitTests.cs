@@ -218,7 +218,6 @@ public class Phase9CAutoFitTests
 
         Assert.NotNull(config.PExitFitText);
         Assert.Contains("uploaded data", config.PExitFitText!);
-        Assert.NotNull(config.PBypassFitText);
     }
 
     [Fact]
@@ -252,7 +251,7 @@ public class Phase9CAutoFitTests
             config.PExitOverrideWarning!);
 
         config.ApplyLoadedFile(Path.Combine(FindRepoRoot(AppContext.BaseDirectory),
-            "samples", "sample_bypass.csv"));
+            "samples", "sample_3stage_variable.csv"));
 
         Assert.Equal("0.9", config.PExit.Value);
         Assert.NotNull(config.PExitOverrideWarning);
