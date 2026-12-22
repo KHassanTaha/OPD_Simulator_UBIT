@@ -42,7 +42,7 @@ internal static class RunPanels
         double duration = data.Duration;
         if (duration > 0)
         {
-            yield return Label($"Service Gantt   /   0 to {duration:F2} min", true);
+            yield return Label($"Service Gantt   /   0 to {duration:F0} min", true);
             foreach (var (name, parts) in data.Lanes())
             {
                 yield return Label(name);
@@ -79,7 +79,7 @@ internal static class RunPanels
             return new Border { Child = panel, Background = heading ? Brushes.Honeydew : Brushes.White,
                 BorderBrush = Brushes.Gainsboro, BorderThickness = new Thickness(0, 0, 0, 1) };
         }
-        var records = data.Patients().ToArray();
+        var records = data.Patients(wholeMinutes: true).ToArray();
         int page = 0;
         const int size = 25;
         var back = new Button { Content = "Previous" };
@@ -125,7 +125,7 @@ internal static class RunPanels
             base.OnPointerMoved(e);
             double time = e.GetPosition(this).X * duration / Bounds.Width;
             var p = parts.FirstOrDefault(i => i.Start <= time && i.End > time);
-            ToolTip.SetTip(this, p.Server == null ? "Idle" : $"Patient {p.Patient}   {p.Start:F3} to {p.End:F3} min");
+            ToolTip.SetTip(this, p.Server == null ? "Idle" : $"Patient {p.Patient}   {p.Start:F0} to {p.End:F0} min");
         }
     }
 }

@@ -139,6 +139,53 @@ public sealed class PriorityReportTests
         finally { File.Delete(path); }
     }
 
+    [AvaloniaFact]
+    public void PatientGanttMatchesTransfersAndPaginates()
+    {
+        var topology = new NetworkTopology(.8, new[] {
+            new StageSpec("Reception", 2, 1), new StageSpec("Screening", 1, 1),
+            new StageSpec("Doctor", 1, 1) }, exitStageIndex: 1, exitProbability: .4);
+        var sink = new CollectionTraceSink(OpdSimulator.Core.Trace.TraceLevel.Detailed, retainFullTrace: true);
+        var result = new SimulatorEngine(new SeededRandomSource(), Log.Logger).Run(topology, horizonMinutes: 180, traceSink: sink);
+        var chart = new JourneyChart(result);
+        Assert.True(chart.Rows.Length > 100);
+        var trace = ResultsPanelViewModel.BuildTraceRows(sink.FullEvents);
+        Assert.All(trace, r => { Assert.DoesNotContain(".", r.MinuteLabel); Assert.Equal(5, r.ClockLabel.Length); });
+        Assert.Contains(trace, r => r.Type == "ROUTE" && r.Detail == "Reception → Screening");
+        Assert.Contains(chart.Rows, r => r.Parts.Any(p => p.Name == "Screening") && !r.Parts.Any(p => p.Name == "Doctor"));
+        foreach (var row in chart.Rows)
+        {
+            var events = sink.FullEvents.Where(e => e.PatientId == row.Patient.PatientId).ToList();
+            foreach (var part in row.Parts.Where(p => p.Color != JourneyChart.Waiting))
+            {
+                int start = events.FindIndex(e => e.StageName == part.Name && e.Type == OpdSimulator.Core.Trace.TraceEventType.StartService && e.Time == part.Start);
+                Assert.True(start >= 0);
+                Assert.Contains(events, e => e.StageName == part.Name && e.Type == OpdSimulator.Core.Trace.TraceEventType.EndService && e.Time == part.End);
+                if (part.Name != "Reception")
+                    Assert.Contains(events.Take(start), e => e.StageName == part.Name && e.Type == OpdSimulator.Core.Trace.TraceEventType.Route);
+            }
+        }
+        var view = new OpdSimulator.App.Controls.JourneyView { DataContext = result };
+        var window = new Window { Content = view };
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var next = view.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Next"));
+            Assert.True(next.IsEnabled);
+            next.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), b => b.Text == "P21");
+            using var frame = HeadlessScreenshot.Capture(window);
+            frame.Save(Path.Combine(AppContext.BaseDirectory, "journey-page2.png"));
+        }
+        finally { window.Close(); }
+        string path = Path.Combine(AppContext.BaseDirectory, "journey-report.pdf");
+        using (var file = File.Create(path))
+            SimulationPdfReport.Write(file, result, CalculationsTextBuilder.BuildRows(result, null, "Manual", null), trace, true);
+        using var saved = File.OpenRead(path);
+        Assert.True(saved.Length > 1000);
+    }
+
     [Fact]
     public void ExportUsesActualPriorityRunAndCalculationRows()
     {

@@ -23,14 +23,15 @@ public static class SimulationPdfReport
         report.Line($"Run {result.RunId} | Seed {result.Seed}");
         report.Line($"Connected discrete-event network | {result.StageMetrics.Count} stages");
         report.Heading("Executive summary");
+        report.Line("Times are rounded to whole minutes for display. Calculations use unrounded values.");
         report.Line($"Generated: {result.Patients.Count}    Completed: {result.TotalPatientsServed}    Blocked: {result.NotAdmittedArrivals}");
         report.Line($"Unfinished: {result.Patients.Count(p => !p.Blocked && p.Exit is null)}");
-        report.Line($"Mean wait: {result.AverageWaitMinutes:F3} min | System time: {result.AverageSystemTimeMinutes:F3} min");
-        report.Line($"Throughput: {result.ThroughputPerMinute:F3} patients/min | Operating time: {result.OperatingTimeMinutes:F3} min");
+        report.Line($"Mean wait: {result.AverageWaitMinutes:F0} min | System time: {result.AverageSystemTimeMinutes:F0} min");
+        report.Line($"Throughput: {result.ThroughputPerMinute:F3} patients/min | Operating time: {result.OperatingTimeMinutes:F0} min");
         report.Heading("Network and configuration");
         if (result.Topology is { } network)
         {
-            report.Line($"External arrival: {CalculationsTextBuilder.DescribeDistribution(network.EffectiveArrivalDistribution)}; rate {network.ArrivalRate:F4} patients/min.");
+            report.Line($"External arrival: {MinuteDisplay.Calculation(CalculationsTextBuilder.DescribeDistribution(network.EffectiveArrivalDistribution))}; rate {network.ArrivalRate:F4} patients/min.");
             report.Flow(result.StageMetrics.Select(stage => stage.StageName).ToArray(), network.ExitStageIndex, network.ExitProbability, network.BypassStageIndex, network.BypassDestinationIndex, network.BypassProbability);
             if (network.ExitStageIndex >= 0)
                 report.Line($"Exit after {network.StageSpecs[network.ExitStageIndex].Name}: probability {network.ExitProbability:F3}");
@@ -38,19 +39,19 @@ public static class SimulationPdfReport
                 report.Line($"Bypass {network.StageSpecs[network.BypassStageIndex].Name} to {network.StageSpecs[network.BypassDestinationIndex].Name}: probability {network.BypassProbability:F3}");
             report.Line($"Admission cap per session: {result.DailyCap?.ToString() ?? "Unlimited"}; stage waiting queues: unlimited.");
             foreach (var stage in network.StageSpecs)
-                report.Line($"{stage.Name}: {stage.ServerCount} servers; {CalculationsTextBuilder.DescribeDistribution(stage.EffectiveServiceDistribution)}; discipline {stage.Discipline}");
+                report.Line($"{stage.Name}: {stage.ServerCount} servers; {MinuteDisplay.Calculation(CalculationsTextBuilder.DescribeDistribution(stage.EffectiveServiceDistribution))}; discipline {stage.Discipline}");
             report.Line(result.PriorityWeights.Count > 0
                 ? "Priority weights (highest first): " + string.Join(", ", result.PriorityWeights.Select(weight => weight.ToString("G4", CultureInfo.InvariantCulture)))
                 : "Priority assignment disabled.");
         }
-        report.Heading("Stage performance — simulation observations");
+        report.Heading("Stage performance: simulation observations");
         report.Line("Expected and observed rates in patients/min, times in minutes.");
         report.Columns(new[] { "Stage", "Expected λ", "Observed λ", "μ", "Arrivals", "Served", "Util." },
             result.StageMetrics.Select(stage => new[] { stage.StageName, $"{stage.ArrivalRate:F3}", $"{stage.ObservedArrivalRate:F3}",
                 $"{stage.ServiceRate:F3}", $"{stage.ObservedArrivals}", $"{stage.PatientsServed}", $"{stage.StageUtilisation:P1}" }));
         report.Columns(new[] { "Stage", "Mean queue", "Wait (min)", "Service (min)", "Stage time (min)" },
             result.StageMetrics.Select(stage => new[] { stage.StageName, $"{stage.AverageQueueLength:F3}",
-                $"{stage.AverageWaitMinutes:F3}", $"{stage.AverageServiceMinutes:F3}", $"{stage.AverageStageTimeMinutes:F3}" }));
+                $"{stage.AverageWaitMinutes:F0}", $"{stage.AverageServiceMinutes:F0}", $"{stage.AverageStageTimeMinutes:F0}" }));
         report.Line("Blocking applies at the external admission gate; individual stage waiting queues are unlimited.");
         if (result.StageMetrics.Count > 0)
         {
@@ -58,27 +59,27 @@ public static class SimulationPdfReport
             report.Heading("Performance observations");
             report.Line($"Highest observed utilisation: {bottleneck.StageName} ({bottleneck.StageUtilisation:P1}).");
             var longestWait = result.StageMetrics.MaxBy(stage => stage.AverageWaitMinutes)!;
-            report.Line($"Longest mean queue wait: {longestWait.StageName} ({longestWait.AverageWaitMinutes:F3} min).");
+            report.Line($"Longest mean queue wait: {longestWait.StageName} ({longestWait.AverageWaitMinutes:F0} min).");
             report.Line($"Admission gate refused {result.NotAdmittedArrivals} external arrivals (closed window or cap).");
         }
         report.StartChartSection();
         var visuals = new RunVisuals(result);
         foreach (var chart in visuals.Charts()) report.Bars(chart);
-        report.Timeline(visuals);
+
         foreach (var stage in result.StageMetrics.Where(stage => stage.QueueLengthSeries.Count > 1))
-            report.Series(stage.StageName + " — recorded queue length over time", stage.QueueLengthSeries);
+            report.Series(stage.StageName + ": recorded queue length over time", stage.QueueLengthSeries);
         if (result.PriorityStatistics.Count > 0)
         {
             report.Heading("Priority analysis");
             report.Columns(new[] { "Class", "Arrivals", "Completed", "Blocked", "Interrupt.", "Wait min", "System min", "Max wait" },
                 result.PriorityStatistics.Select(priority => new[] { $"{priority.Priority}", $"{priority.Arrivals}", $"{priority.Completed}",
-                    $"{priority.Blocked}", $"{priority.Interruptions}", $"{priority.AverageWait:F3}",
-                    $"{priority.AverageSystemTime:F3}", $"{priority.MaximumWait:F3}" }));
+                    $"{priority.Blocked}", $"{priority.Interruptions}", $"{priority.AverageWait:F0}",
+                    $"{priority.AverageSystemTime:F0}", $"{priority.MaximumWait:F0}" }));
             var measured = result.PriorityStatistics.Where(priority => priority.Completed > 0).ToArray();
             if (measured.Length > 0)
             {
                 var slowest = measured.MaxBy(priority => priority.AverageWait)!;
-                report.Line($"Largest measured priority-class mean wait: class {slowest.Priority}, {slowest.AverageWait:F3} min.");
+                report.Line($"Largest measured priority-class mean wait: class {slowest.Priority}, {slowest.AverageWait:F0} min.");
             }
             else
                 report.Line("No priority class completed service; class time averages are not applicable.");
@@ -93,8 +94,9 @@ public static class SimulationPdfReport
             if (row.Kind == CalculationRowKind.Section)
                 report.Heading(row.Label);
             else
-                report.Line($"{row.Label.Trim()} — {row.Value}", indent: row.IndentLevel * 8);
+                report.Line($"{row.Label.Trim()}: {MinuteDisplay.Calculation(row.Value)}", indent: row.IndentLevel * 8);
         }
+        report.Timeline(new JourneyChart(result));
         report.Heading("Team contributions");
         foreach (var (name, role) in RunVisuals.Credits)
             report.Contributor(name, role);
@@ -104,10 +106,10 @@ public static class SimulationPdfReport
         else
         {
             report.Line(RunVisuals.WaitNote);
-            report.Columns(visuals.Headers, visuals.Patients());
+            report.Columns(visuals.Headers, visuals.Patients(wholeMinutes: true));
             report.Line($"Recorded events: {trace.Count} at the selected detail level.");
             report.Columns(new[] { "Event", "Min", "Type", "Patient", "Stage", "Server", "Queue", "Detail" },
-                trace.Select(r => new[] { r.SerialNumber, r.Time, r.Type, r.Patient, r.Stage, r.Server, r.Queue, r.Detail }));
+                trace.Select(r => new[] { r.SerialNumber, r.MinuteLabel, r.Type, r.Patient, r.Stage, r.Server, r.Queue, r.Detail }));
         }
     }
 
@@ -159,8 +161,8 @@ public static class SimulationPdfReport
         {
             var weights = headings.Select(h => h switch
             {
-                "Interruptions" => 1.45f, "Detail" => 3f, "Type" or "Outcome" or "Stage" => 1.6f,
-                "Server" or "Queue" or "Priority" or "Patient" => .9f,
+                "Interruptions" => 1.45f, "Detail" => 3.8f, "Type" => 1.95f, "Outcome" or "Stage" => 1.6f,
+                "Server" or "Queue" or "Priority" or "Patient" => 1f,
                 _ => 1.1f
             }).ToArray();
             float[] widths = weights.Select(w => w * (Width - 2 * Margin) / weights.Sum()).ToArray();
@@ -344,7 +346,7 @@ public static class SimulationPdfReport
             {
                 Ensure(42);
                 Line($"{point.Name}   {chart.Format(point.Value)}");
-                _paint.Color = SKColor.Parse("#E3E9ED");
+                _paint.Color = SKColor.Parse("#DCE4EA");
                 _canvas!.DrawRect(Margin, _y, width, 7, _paint);
                 _paint.Color = Green;
                 _canvas.DrawRect(Margin, _y, width * (float)Math.Clamp(point.Value / scale, 0, 1), 7, _paint);
@@ -353,42 +355,109 @@ public static class SimulationPdfReport
             Line(chart.Caption);
         }
 
-        public void Timeline(RunVisuals visuals)
+        public void Timeline(JourneyChart chart)
         {
-            double duration = visuals.Duration;
-            if (duration <= 0) return;
-            Ensure(118);
-            Heading($"Service Gantt   /   0 to {duration:F2} min");
-            float width = Width - 2 * Margin;
-            foreach (var (label, parts) in visuals.Lanes())
+            const float left = Margin + 56;
+            const float width = Width - Margin - left;
+            foreach (var page in chart.Rows.Chunk(JourneyChart.PageSize))
             {
-                Ensure(42);
-                Line(label);
-                _paint.Color = SKColor.Parse("#E3E9ED");
-                _canvas!.DrawRect(Margin, _y, width, 13, _paint);
-                int index = 0;
-                foreach (var part in parts)
+                double scale = JourneyChart.Scale(page);
+                void Header()
                 {
-                    float x = Margin + width * (float)(part.Start / duration);
-                    float w = width * (float)((part.End - part.Start) / duration);
-                    _paint.Color = index++ % 2 == 0 ? Green : SKColor.Parse("#306996");
-                    _canvas.DrawRect(x, _y, w, 13, _paint);
-                    string id = $"P{part.Patient}";
-                    SetFont(8, SKColors.White, false);
-                    if (_paint.MeasureText(id) + 4 < w) Draw(id, x + 2, _y + 10, 8, SKColors.White, false);
+                    Heading("Patient Gantt chart");
+                    Line(JourneyChart.Note);
+                    float x = Margin;
+                    foreach (var key in chart.Legend)
+                    {
+                        _paint.Color = SKColor.Parse(key.Color);
+                        _canvas!.DrawRect(x, _y + 4, 9, 9, _paint);
+                        SetFont(9, Ink, true);
+                        string name = key.Name;
+                        while (name.Length > 1 && _paint.MeasureText(name) > 106) name = name[..^1];
+                        Draw(name, x + 13, _y + 12, 9, Ink, true);
+                        x += 127;
+                    }
+                    _y += 31;
+                    Draw("Patient", Margin, _y, 9, Green, true);
+                    for (int t = 0; t <= 5; t++)
+                    {
+                        string tick = $"{scale * t / 5:F0}";
+                        Draw(tick, left + width * t / 5 - (t == 5 ? _paint.MeasureText(tick) : 0), _y, 9, Ink, false);
+                    }
+                    _y += 7;
                 }
-                _y += 18;
+
+                Ensure(162);
+                Header();
+                foreach (var row in page)
+                {
+                    var lines = WrapCells(new[] { row.Description }, new[] { width }, false)[0];
+                    if (_y + 21 + 11 * lines.Count > Height - Margin)
+                    {
+                        NewPage();
+                        Header();
+                    }
+                    Draw(row.Label, Margin, _y + 10, 9, Ink, true);
+                    _paint.Color = SKColor.Parse("#EAF0F4");
+                    _canvas!.DrawRect(left, _y, width, 10, _paint);
+                    for (int t = 1; t < 5; t++)
+                    {
+                        _paint.Color = SKColor.Parse("#BBC9D1");
+                        _canvas.DrawRect(left + width * t / 5, _y, .6f, 10, _paint);
+                    }
+                    foreach (var part in row.Parts)
+                    {
+                        _paint.Color = SKColor.Parse(part.Color);
+                        _canvas.DrawRect(left + width * (float)((part.Start - row.Patient.Arrival) / scale),
+                            _y, width * (float)((part.End - part.Start) / scale), 10, _paint);
+                    }
+                    if (row.Patient.Exit.HasValue)
+                    {
+                        _paint.Color = Ink;
+                        _canvas.DrawRect(left + width * (float)(row.Duration / scale) - 1, _y, 1, 10, _paint);
+                    }
+                    _y += 13;
+                    foreach (var line in lines)
+                    {
+                        if (_y + 11 > Height - Margin)
+                        {
+                            NewPage();
+                            Header();
+                            Draw(row.Label, Margin, _y + 8, 9, Ink, true);
+                        }
+                        Draw(line, left, _y + 8, 8.5f, Ink, false);
+                        _y += 11;
+                    }
+                    _y += 8;
+                }
             }
-            Line(RunVisuals.TimelineNote);
         }
 
         public void Series(string title, IReadOnlyList<QueueSample> data)
         {
-            Ensure(155);
+            Ensure(195);
             Heading(title);
-            float x = Margin, y = _y + 65, w = Width - 2 * Margin;
+            float x = Margin + 38, y = _y + 95, w = Width - Margin - x - 21;
             double duration = Math.Max(data[^1].Time - data[0].Time, 0.0001);
-            int maximum = Math.Max(data.Max(point => point.Length), 1);
+            int peak = data.Max(point => point.Length);
+            int maximum = Math.Max(peak, 1);
+            int step = (int)Math.Ceiling(maximum / 4.0);
+            int ticks = (int)Math.Ceiling((double)maximum / step);
+            float unit = 84f / (step * ticks);
+            for (int i = 0; i <= ticks; i++)
+            {
+                float gy = y - i * step * unit;
+                Draw($"{i * step}", Margin, gy + 3, 9, Ink, false);
+                _paint.Color = SKColor.Parse("#CFDBE3");
+                _canvas!.DrawRect(x, gy, w, .7f, _paint);
+            }
+            int divisions = Math.Clamp((int)duration, 1, 5);
+            for (int i = 0; i <= divisions; i++)
+            {
+                string label = $"{data[0].Time + duration * i / divisions:F0}";
+                SetFont(9, Ink, false);
+                Draw(label, x + w * i / divisions - _paint.MeasureText(label) / 2, y + 14, 9, Ink, false);
+            }
             _paint.Color = Green;
             _paint.StrokeWidth = 1;
             for (int i = 1; i < data.Count; i++)
@@ -396,13 +465,12 @@ public static class SimulationPdfReport
                 var a = data[i - 1]; var b = data[i];
                 float ax = x + (float)((a.Time - data[0].Time) / duration * w);
                 float bx = x + (float)((b.Time - data[0].Time) / duration * w);
-                float ay = y - 60f * a.Length / maximum, by = y - 60f * b.Length / maximum;
+                float ay = y - unit * a.Length, by = y - unit * b.Length;
                 _canvas!.DrawLine(ax, ay, bx, ay, _paint);
                 _canvas.DrawLine(bx, ay, bx, by, _paint);
             }
-            _y += 70;
-            Line($"Time {data[0].Time:F2}–{data[^1].Time:F2} min; maximum scale {maximum} patients.");
-            Line("Higher steps mean more patients waiting. Wider steps indicate longer periods at that level.");
+            _y += 120;
+            Line($"Elapsed minutes (horizontal) and patients waiting (vertical). Peak queue: {peak}.");
         }
 
         private void SetFont(float size, SKColor color, bool bold)
@@ -415,7 +483,7 @@ public static class SimulationPdfReport
         private void Draw(string text, float x, float y, float size, SKColor color, bool bold)
         {
             SetFont(size, color, bold);
-            _canvas!.DrawText(text, x, y, _paint);
+            _canvas!.DrawText(text.Replace("—", "-"), x, y, _paint);
         }
 
         public void Dispose()

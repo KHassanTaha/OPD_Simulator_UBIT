@@ -161,7 +161,7 @@ public partial class CalculationsDialog : Window
             // phase fixes — the reader cannot tell a clipped number from a real one.
             var value = new TextBlock
             {
-                Text = row.Value,
+                Text = MinuteDisplay.Calculation(row.Value),
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 0, 0, 2),

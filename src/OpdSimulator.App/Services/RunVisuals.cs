@@ -5,7 +5,7 @@ namespace OpdSimulator.App.Services;
 internal sealed record RunChart(string Title, string Caption, (string Name, double Value)[] Points, bool Percent = false)
 {
     internal double Scale => Percent ? 1 : Math.Max(1e-12, Points.Max(p => p.Value));
-    internal string Format(double value) => Percent ? $"{value:P1}" : $"{value:0.###}";
+    internal string Format(double value) => Percent ? $"{value:P1}" : Title.Contains("(min)") ? $"{value:F0}" : $"{value:0.###}";
 }
 
 // Both outputs use the same snapshot and the same units.
@@ -16,16 +16,17 @@ internal sealed class RunVisuals(SimulationResult run)
     internal string[] Headers => new[] { "Patient", "Priority", "Arrival", "Exit", "Interruptions", "Outcome" }
         .Concat(run.StageMetrics.Select(s => s.StageName + " wait")).Append("Total wait").ToArray();
 
-    internal IEnumerable<string[]> Patients()
+    internal IEnumerable<string[]> Patients(bool wholeMinutes = false)
     {
+        string format = wholeMinutes ? "F0" : "F3";
         var visits = run.Intervals.ToLookup(i => i.Patient);
         foreach (var p in run.Patients)
         {
             var parts = visits[p.PatientId];
             string Wait(IEnumerable<ServiceInterval> items) => !items.Any() ? "N/A" :
-                items.Sum(i => i.Start - i.Entered).ToString("F3") + (items.Any(i => i.Server == null) ? "*" : "");
-            yield return new[] { p.PatientId.ToString(), p.Priority.ToString(), $"{p.Arrival:F3}",
-                p.Exit?.ToString("F3") ?? "N/A", p.Interruptions.ToString(),
+                items.Sum(i => i.Start - i.Entered).ToString(format) + (items.Any(i => i.Server == null) ? "*" : "");
+            yield return new[] { p.PatientId.ToString(), p.Priority.ToString(), p.Arrival.ToString(format),
+                p.Exit?.ToString(format) ?? "N/A", p.Interruptions.ToString(),
                 p.Blocked ? "Blocked" : p.Exit.HasValue ? "Completed" : "Unfinished" }
                 .Concat(run.StageMetrics.Select((_, index) => Wait(parts.Where(i => i.Stage == index))))
                 .Append(Wait(parts)).ToArray();

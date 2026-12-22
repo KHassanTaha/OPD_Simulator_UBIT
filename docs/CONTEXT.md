@@ -716,3 +716,5 @@ stop mode — not the fix for the histogram the owner saw.
 
 [VERIFIED] C07 Diagnostic mode has no calendar admission gate. B04/B05 the final service event differs from the requested horizon.
 [UNVERIFIED] B01 original failing key and B07 exact cause. QA-Recheck-Files.zip unavailable.
+
+[VERIFIED] UI-285 Rounded journey endpoints can coincide even during a positive short wait. Geometry and queue statistics use the original times.

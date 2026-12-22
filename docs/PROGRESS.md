@@ -1,3 +1,43 @@
+Session Handoff — 2026-12-23 00:04
+Branch: feature/priority-handling
+Status: Clean
+
+Done
+[x] UI-285 Journey Gantt and route order
+
+In Progress
+None
+What is complete: Results and PDF journey charts, route-before-service trace with source and destination, integer time displays and PDF charts and tables.
+What remains: None.
+
+Next Session Should Start With
+None
+Blocked
+None for UI-285.
+
+Git State
+Commits made this session: Local feature commit containing UI-285.
+Pushed to origin: No, owner manages push.
+Uncommitted changes: None planned.
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1210 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src: Engine, ResultsPanel and view model, JourneyChart, JourneyView, MinuteDisplay, SimulationPdfReport, RunVisuals, ChartControlBuilder, RunPanels, CalculationsDialog
+docs: PRD, TODO, PROGRESS, REQUIREMENTS, DECISIONS, CONTEXT, USER_MANUAL, DEV_LAUNCH
+tests: PriorityReportTests, Phase8RTests, Phase8T2SessionTotalsTests, ResultsPanelBufferTraceTests
+
+Decisions Made
+Shared intervals and trace ordering — DECISIONS.md#d-285-2026-12-22
+
+Assumptions Added/Changed
+[VERIFIED] Rounded endpoints can coincide.
+
+Notes for Next Session
+123 patient test, 44 PDF pages and 7 Gantt pages. Windows executable in logs/journey-release.
 Session Handoff — 2026-12-22 23:37
 Branch: feature/priority-handling
 Status: Clean
@@ -6385,3 +6425,5 @@ Not done, deliberately: no change to the D-137 steady-state gate, so the widget 
 2026-12-22 16:51 Codex removed the static welcome tabs (UI-282). Windows build clean, 1204 tests passed.
 
 2026-12-22 23:23 QA-284 Codex compared the HTML and PDF checks and updated model selection, setup summaries, validation window and preset shape handling. Build passed. Regression in progress.
+
+2026-12-23 UI-285 Codex verified the 123-patient UI page, route sequence, early exits and PDF layout. Standalone package published. Rechecking integer display assertions.

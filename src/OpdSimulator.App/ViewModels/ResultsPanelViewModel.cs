@@ -15,7 +15,11 @@ using OpdSimulator.Core.Engine;
 /// <summary>One metrics-table label/value pair (FR-STAT-6).</summary>
 /// <param name="Label">Human metric name.</param>
 /// <param name="Value">Formatted metric value.</param>
-public sealed record MetricRow(string Label, string Value);
+public sealed record MetricRow(string Label, string Value)
+{
+    /// <summary>Minute-formatted value for the results panel.</summary>
+    public string DisplayValue => Label.EndsWith("(min)") ? MinuteDisplay.Round(Value) : Value;
+}
 
 
 
@@ -38,7 +42,11 @@ public sealed record StageMetricRow(
     string Queue,
     string Utilisation,
     string BacklogAtClose,
-    string DrainMinutes);
+    string DrainMinutes)
+{
+    /// <summary>Minute-formatted value for the results panel.</summary>
+    public string DisplayWait => MinuteDisplay.Round(Wait);
+}
 
 /// <summary>
 /// One stage's close-of-session row: what was left waiting when arrivals stopped,
@@ -57,7 +65,11 @@ public sealed record BacklogDrainRow(
     string StageName,
     string BacklogAtClose,
     string DrainMinutes,
-    string Basis);
+    string Basis)
+{
+    /// <summary>Minute-formatted value for the results panel.</summary>
+    public string DisplayDrainMinutes => MinuteDisplay.Round(DrainMinutes);
+}
 
 /// <summary>
 /// One session-and-stage cell of the per-session totals table (FR-UI-38,
@@ -81,7 +93,13 @@ public sealed record SessionTotalRow(
     string MeanWait,
     string MeanQueue,
     string BacklogAtClose,
-    string Drain);
+    string Drain)
+{
+    /// <summary>Minute-formatted value for the results panel.</summary>
+    public string DisplayMeanWait => MinuteDisplay.Round(MeanWait);
+    /// <summary>Minute-formatted value for the results panel.</summary>
+    public string DisplayDrain => MinuteDisplay.Round(Drain);
+}
 
 /// <summary>
 /// One row of the virtualised event trace table (FR-UI-39, D-202), projected
@@ -106,7 +124,13 @@ public sealed record TraceRow(
     string Stage,
     string Server,
     string Queue,
-    string Detail);
+    string Detail)
+{
+    /// <summary>Rounded simulation minute, kept separate from the precise trace export.</summary>
+    public string MinuteLabel { get; init; } = Time;
+    /// <summary>Wall clock at the displayed minute.</summary>
+    public string ClockLabel { get; init; } = Clock;
+}
 
 /// <summary>
 /// One stage's stability verdict (Phase 8Q.3, D-183).
@@ -484,8 +508,8 @@ public partial class ResultsPanelViewModel : ObservableObject
             ? 0
             : result.StageMetrics.Max(s => s.DrainMinutes);
         TotalDrainText = multiDay
-            ? $"{totalDrain:0.#} min to clear the last patient after a session closed (slowest stage, final session)"
-            : $"{totalDrain:0.#} min to clear the last patient after the session closed (slowest stage)";
+            ? $"{totalDrain:F0} min to clear the last patient after a session closed (slowest stage, final session)"
+            : $"{totalDrain:F0} min to clear the last patient after the session closed (slowest stage)";
     }
 
     /// <summary>
@@ -1011,7 +1035,11 @@ public partial class ResultsPanelViewModel : ObservableObject
                 evt.QueueLength is { } queue
                     ? queue.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     : Unavailable,
-                evt.Details ?? string.Empty));
+                evt.Details ?? string.Empty)
+            {
+                MinuteLabel = $"{evt.Time:F0}",
+                ClockLabel = OpdSimulator.Core.Trace.TraceClock.Format(Math.Round(evt.Time))[..5]
+            });
         }
 
         return rows;

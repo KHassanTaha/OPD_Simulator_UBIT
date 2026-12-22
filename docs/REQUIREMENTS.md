@@ -355,3 +355,5 @@ against the current code** (AGENTS §18).
 UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, ResultsPanel.axaml.cs, CalculationsDialog.axaml.cs and above. PriorityReportTests verified shared records, Gantt and PDF. [?] B-283 remaining roles.
 
 [x] QA-284 D-284 B01-B08 and C07. StageRowControl, StageRow, ConfigPanelViewModel, ConfigPanel, PresetMapping, Preset, Engine, SimulationResult, AnalyticalValidationService. Phase8KTests.GeneralPickerCommitsCountAndRestoresRefusal, SetupSummariesAndPresetPreserveEditedInputs, SeededFilePresetRestoresPatientRecords and Phase8CValidationTests.ComparisonUsesArrivalCutoffEvenWhenLastEventDiffers.
+
+[x] UI-285 D-285 Engine.cs, ResultsPanel, ResultsPanelViewModel, JourneyChart, JourneyView, MinuteDisplay, SimulationPdfReport, RunVisuals, ChartControlBuilder, RunPanels, CalculationsDialog. PriorityReportTests.PatientGanttMatchesTransfersAndPaginates, Phase8RTests, Phase8T2SessionTotalsTests, ResultsPanelBufferTraceTests.

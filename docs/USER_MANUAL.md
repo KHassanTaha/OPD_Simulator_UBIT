@@ -1700,3 +1700,6 @@ The welcome screen gives guidance under Quick Steps. Use Simulation Setup to mov
 
 ### Run charts and patient records
 In View Calculations, use Jump to section to open Performance charts, Patient records or Team contributions. Hover over a Gantt segment for its patient and start/end times. Scroll sideways for Total wait and use Next for further records. All times are minutes. N/A indicates no visit and 0.000 indicates immediate service. An asterisk includes waiting still in progress at the stop clock. Each interruption adds the delay until service resumes. Select the full appendix during PDF export to include patient and event tables.
+
+### Patient Gantt chart
+Expand Patient Gantt chart on Results and page through 20 patients at a time. Each bar begins at arrival. The scale shows minutes since arrival, while the labels show absolute simulation minutes. Hover for service and waiting times. The black marker indicates exit. The PDF includes all journeys. Time labels round to whole minutes, clocks use HH:mm and calculations retain full precision. In Event Trace, END_SVC precedes ROUTE (for example Reception → Screening), followed by START_SVC when a server is available.

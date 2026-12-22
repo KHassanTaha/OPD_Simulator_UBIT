@@ -1018,32 +1018,32 @@ public sealed class Engine
         double[] stageWaitMinutes,
         CalendarGate? gate)
     {
+        string source = stages[patient.StageIndex].Name;
         var nextStage = stages[nextStageIndex];
         patient.AdvanceToStage(nextStageIndex, clock);
         patient.StageArrivalOrder = ++_observedArrivals[nextStageIndex];
         _log.Debug("    -> routed patient={PatientId} to stage='{Stage}'", patient.Id, nextStage.Name);
 
-        int queueAfter;
+        // A busy destination adds one waiting patient, including when an
+        // incumbent is displaced. Log the transfer before any service starts.
+        int queueAfter = nextStage.Queue.Count + (nextStage.HasIdleServer ? 0 : 1);
+        EmitTrace(TraceEventType.Route, clock, patient.Id, nextStage.Name, serverId: null,
+            queueAfter, details: $"{source} → {nextStage.Name}");
+
         if (TryPreempt(patient, nextStage, clock, fel, inService, patientServer, stageWaitMinutes, gate))
-        {
-            queueAfter = nextStage.Queue.Count;
-        }
-        else if (nextStage.HasIdleServer)
+            return;
+
+        if (nextStage.HasIdleServer)
         {
             int drawsBefore = _random.DrawCount;
             var server = _serverSelection.SelectIdleServer(nextStage.Servers, _random);
             EmitRngDrawIfDrawn(clock, drawsBefore, $"select idle server at {nextStage.Name} → server {server.Id}");
             StartService(patient, server, nextStage, clock, fel, inService, patientServer, stageWaitMinutes, gate);
-            queueAfter = nextStage.Queue.Count;
         }
         else
         {
             nextStage.Queue.Enqueue(patient);
-            queueAfter = nextStage.Queue.Count;
         }
-
-        // Route row: q is the destination queue length after the patient was placed.
-        EmitTrace(TraceEventType.Route, clock, patient.Id, nextStage.Name, serverId: null, queueAfter, details: null);
     }
 
     private int DrawPriority(IReadOnlyList<double> weights)

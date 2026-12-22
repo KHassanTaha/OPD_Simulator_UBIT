@@ -4028,3 +4028,6 @@ Collect service spans in Engine to preserve interruption gaps independently of t
 
 ### D-284 2026-12-22
 Use the requested diagnostic arrival window for long-run eligibility, retaining actual elapsed time for statistics. Calendar and legacy results retain existing checks. Keep fit requests separate from server edits and restore refused selections without executing another shortcut. Retain optional preset shape parameters instead of relying on rounded or inherited values. No changes to random draws or clinic admission rules.
+
+### D-285 2026-12-22
+Emit the transfer before dispatch. Predict queue size from server availability without extra draws. Share patient-relative timelines and absolute interval labels from stored service spans. Round display only. Use pages to limit visual density instead of scaling all patients onto a page.

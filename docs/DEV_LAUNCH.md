@@ -804,3 +804,5 @@ If the exponential digest differs on Windows or saving a case variant changes th
 Published 2026-12-22 on Windows using
 `dotnet publish src/OpdSimulator.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:NuGetAudit=false -o ./logs/qa-release`
 Rebuild after changing USER_MANUAL.md before running the embedded guide comparison.
+
+UI-285 Windows package verified 2026-12-23 with the QA-284 publish command and output directory ./logs/journey-release.
