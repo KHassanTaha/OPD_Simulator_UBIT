@@ -217,7 +217,11 @@ if (window.DataContext is not MainViewModel main)
 
         var config = new ConfigPanelViewModel();
         config.ParametersIsOptionalEnabled = true;
-        config.ManualLambda.Value = "0.1";
+        // λ=0.5 gives all four verified series enough samples (≥ 20) for the
+        // five-expected-per-bin chi-square test; λ=0.1 produced only 8 inter-arrival
+        // samples in a clinic day, so every verification card legitimately fell back
+        // to its "too few observations" note.
+        config.ManualLambda.Value = "0.5";
         config.ManualMuPerStage.Value = "0.8, 0.5, 0.4";
         config.StageRows[0].Servers.Value = "1";
         config.StageRows[1].Servers.Value = "2";
@@ -306,9 +310,9 @@ if (window.DataContext is not MainViewModel main)
         Assert.False(string.IsNullOrWhiteSpace(r.TraceText));
 
         // 7. Simulation verification (Phase 8B): one report card per series
-        // (inter-arrival + 3 stages). The inter-arrival card is always drawable;
-        // the low-arrival sample run can legitimately leave a downstream stage
-        // with too few service samples for a fit (the card then explains why).
+        // (inter-arrival + 3 stages). With λ=0.5 every series clears the sample
+        // threshold of the five-expected-per-bin chi-square test, so all four cards
+        // carry drawable histograms.
         Assert.False(r.SimulationVerification.IsEmpty);
         Assert.Equal(4, r.SimulationVerification.Charts.Count);
         Assert.NotNull(r.SimulationVerification.Charts[0].ChartContent);

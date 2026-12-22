@@ -71,22 +71,21 @@ public class Phase6c2HistogramTests
     }
 
     [Fact]
-    public void BuildHistogram_FittedPdfIsDensityTimesBinWidthTimesN()
+    public void BuildHistogram_FittedOverlayIsTheChiSquareExpectedCount()
     {
         var binding = DataAnalyzer.Analyze(SamplePath(SampleCsv));
         var fit = InputAnalysisService.FitAll(binding, "Exponential", TestStageFamilies.AllExponential(binding), 0.05)[0];
         var chi = fit.ChiSquare!;
-        var edges = chi.BinEdges;
-        double n = fit.Samples.Count;
-        var distribution = fit.Fitted!.Distribution;
 
         var chart = InputAnalysisService.BuildHistogram(fit);
 
-        Assert.Equal(edges.Count - 1, chart.FittedPdf.Count);
-        for (int i = 0; i < edges.Count - 1; i++)
+        Assert.Equal(chi.Expected.Count, chart.FittedPdf.Count);
+        for (int i = 0; i < chi.Expected.Count; i++)
         {
-            double expected = distribution.Density((edges[i] + edges[i + 1]) / 2) * (edges[i + 1] - edges[i]) * n;
-            Assert.Equal(expected, chart.FittedPdf[i], 8);
+            // Open tails have no finite midpoint/width, so the overlay is the same
+            // expected-count array the verdict used (fitted CDF mass × N), not a
+            // density × width re-derivation that would be NaN for the tail bins.
+            Assert.Equal(chi.Expected[i], chart.FittedPdf[i], 8);
         }
     }
 
@@ -98,7 +97,18 @@ public class Phase6c2HistogramTests
 
         var chart = InputAnalysisService.BuildHistogram(fit);
 
-        Assert.Matches(@"^\[[0-9.]+", chart.Categories[0]);
+        Assert.Matches(@"^≤ [0-9.]+", chart.Categories[0]);
+        Assert.Matches(@"^> [0-9.]+", chart.Categories[^1]);
+        for (int i = 1; i < chart.Categories.Count - 1; i++)
+        {
+            Assert.Matches(@"^\([0-9.]+, [0-9.]+\]$", chart.Categories[i]);
+        }
+
+        Assert.All(chart.Categories, label =>
+        {
+            Assert.DoesNotContain("∞", label);
+            Assert.DoesNotContain("Infinity", label, StringComparison.OrdinalIgnoreCase);
+        });
         Assert.Contains(fit.Fitted!.Name, chart.Caption);
         Assert.Contains("χ²", chart.Caption);
         Assert.Contains(fit.ChiSquare!.Decision, chart.Caption);

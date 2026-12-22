@@ -62,31 +62,30 @@ public class GeneralDistributionFitterTests
     }
 
     /// <summary>
-    /// Pins the literal "&lt; 5 expected bin count" rule and the sample sizes where it
-    /// actually fires.
+    /// Pins the five-expected-per-bin boundary under the full-support equal-probability
+    /// bin rule.
     /// </summary>
     /// <remarks>
-    /// ChiSquareTest bins by equal probability, so every bin expects exactly n/bins and
-    /// the minimum is that same number. With bins = clamp(ceil(√n), 5, 20) the rule
-    /// therefore bites at n ∈ {20…24} (n/5 &lt; 5) and n ∈ {26…29} (n/6 &lt; 5), while
-    /// n = 25 and n = 30 land on exactly 5.0 and survive. This is a property of
-    /// equal-probability binning rather than a defect, and the pair of tests below fix
-    /// the boundary in place so a future change to the bin rule cannot move it silently.
+    /// ChiSquareTest caps the bin count at n/5 so every equal-probability bin expects at
+    /// least five observations. At n = 20 that cap gives 4 bins (not the 5 the square-root
+    /// rule alone would choose), so every candidate survives; the chi-square is unavailable
+    /// only when a candidate's own fit is unusable or the sample is below 20.
     /// </remarks>
     [Fact]
-    public void FitBest_SmallSample_ExpectedBinCountBelow5_RejectsEveryCandidate()
+    public void FitBest_SampleCount20_AdaptsBinsToKeepFiveExpected_Survives()
     {
         var result = GeneralDistributionFitter.FitBest(Draw(
             new DistributionSpec(DistributionFamily.Exponential, 4.0), 20));
 
-        Assert.Null(result.Best);
-        Assert.All(result.AllCandidates, c => Assert.True(c.Rejected));
-        Assert.All(result.AllCandidates,
-            c => Assert.Equal("expected bin count below 5", c.RejectionReason));
-
-        // The fit itself was fine, so the diagnostics survive the rejection.
-        Assert.All(result.AllCandidates, c => Assert.True(double.IsFinite(c.Aic)));
-        Assert.All(result.AllCandidates, c => Assert.True(double.IsFinite(c.Bic)));
+        Assert.NotNull(result.Best);
+        Assert.All(result.AllCandidates, c =>
+        {
+            Assert.False(c.Rejected);
+            Assert.NotNull(c.ChiSquare);
+            Assert.Equal(4, c.ChiSquare!.Observed.Count); // n/5 = 4 bins
+            Assert.All(c.ChiSquare.Expected, e => Assert.True(e >= 5.0 - 1e-8));
+            Assert.Equal(20, c.ChiSquare.Expected.Sum(), 8);
+        });
     }
 
     [Fact]
@@ -96,8 +95,13 @@ public class GeneralDistributionFitterTests
             new DistributionSpec(DistributionFamily.Exponential, 4.0), 25));
 
         Assert.NotNull(result.Best);
-        Assert.DoesNotContain(result.AllCandidates,
-            c => c.RejectionReason == "expected bin count below 5");
+        Assert.All(result.AllCandidates, c =>
+        {
+            Assert.False(c.Rejected);
+            Assert.NotNull(c.ChiSquare);
+            Assert.Equal(5, c.ChiSquare!.Observed.Count);
+            Assert.Equal(25, c.ChiSquare.Expected.Sum(), 8);
+        });
     }
 
     [Fact]

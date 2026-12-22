@@ -770,7 +770,9 @@ public sealed class Engine
         // Phase 8I: the stage's own sampler, not a shared exponential. Index by the
         // patient's stage rather than the local `stage` so this stays correct for the
         // routing path too.
-        double serviceTime = _serviceSamplers![patient.StageIndex].NextSample();
+        double serviceTime = NextPositiveSample(
+            _serviceSamplers![patient.StageIndex],
+            $"service-time distribution at stage '{stage.Name}'");
         _generatedServiceSamples![patient.StageIndex].Add(serviceTime); // Phase 8A: retain the drawn service time per stage
         EmitRngDraw(clock, FormattableString.Invariant(
             $"service time {serviceTime:0.000} min at {stage.Name} s{server.Id} (end at t={clock + serviceTime:0.000})"));
@@ -984,6 +986,25 @@ public sealed class Engine
     /// <returns>A strictly positive inter-arrival time in minutes.</returns>
     /// <exception cref="InvalidOperationException">If 1,000 consecutive draws were non-positive or non-finite.</exception>
     private static double NextPositiveArrival(IDistributionSampler sampler)
+        => NextPositiveSample(sampler, "arrival distribution");
+
+    /// <summary>
+    /// Draws one strictly positive duration from a sampler, redrawing non-positive
+    /// or non-finite values with the same 1,000-attempt fail-loud bound used for
+    /// arrivals.
+    /// </summary>
+    /// <remarks>
+    /// This is defence in depth for service times: Normal parameters are validated so
+    /// σ &lt; μ/2, but that still leaves a small lower tail below zero. Redrawing
+    /// truncates it at zero (clamping would pile simultaneous completions at one
+    /// instant), and a negative service time must never reach the FEL because it
+    /// would schedule an end event before its start.
+    /// </remarks>
+    /// <param name="sampler">The configured duration sampler.</param>
+    /// <param name="description">Label used in the failure message, naming the source.</param>
+    /// <returns>A strictly positive finite duration in minutes.</returns>
+    /// <exception cref="InvalidOperationException">If 1,000 consecutive draws were non-positive or non-finite.</exception>
+    internal static double NextPositiveSample(IDistributionSampler sampler, string description)
     {
         for (int attempt = 0; attempt < 1000; attempt++)
         {
@@ -995,7 +1016,7 @@ public sealed class Engine
         }
 
         throw new InvalidOperationException(
-            "The arrival distribution produced 1,000 consecutive non-positive samples. " +
+            $"The {description} produced 1,000 consecutive non-positive samples. " +
             "Its parameters place too much mass at or below zero for a time process.");
     }
 

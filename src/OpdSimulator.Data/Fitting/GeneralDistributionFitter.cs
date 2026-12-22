@@ -46,9 +46,6 @@ public static class GeneralDistributionFitter
     /// </summary>
     internal const int MinimumSampleCount = 20;
 
-    /// <summary>Classical lower bound on an expected bin frequency for a trustworthy χ².</summary>
-    private const double MinimumExpectedBinCount = 5.0;
-
     private static readonly DistributionFamily[] CandidateArray =
     {
         DistributionFamily.Exponential,
@@ -167,6 +164,22 @@ public static class GeneralDistributionFitter
         double aic = (2 * k) - (2 * logLikelihood);
         double bic = (k * Math.Log(samples.Count)) - (2 * logLikelihood);
 
+        // A Normal fitted to duration data must obey the same operability rule as a
+        // user-entered Normal spec: σ < μ/2. Beyond that the lower tail puts enough
+        // mass at or below zero that truncating it shifts the mean substantially, so
+        // the fitted family is not a usable duration model even if its AIC is best.
+        if (family == DistributionFamily.Normal
+            && spec is { Mean: > 0, StdDev: { } sigma }
+            && sigma >= spec.Mean / 2.0)
+        {
+            return RejectedAfterFit(
+                family,
+                $"Normal fit rejected: standard deviation σ = {sigma:0.####} must be less than half " +
+                $"the mean μ = {spec.Mean:0.####} (σ < {spec.Mean / 2.0:0.####}), or too much " +
+                "probability mass would fall at or below zero for a duration.",
+                spec, logLikelihood, aic, bic, null);
+        }
+
         ChiSquareResult chiSquare;
         try
         {
@@ -174,15 +187,14 @@ public static class GeneralDistributionFitter
         }
         catch (Exception ex)
         {
-            // ChiSquareTest throws on an unusable alpha, too few expected counts, or
-            // degenerate degrees of freedom. The fit itself is still valid, so it is kept
-            // and only the candidate is disqualified.
+            // ChiSquareTest throws on an unusable alpha, too few samples for a valid
+            // test, too few expected counts, or degenerate degrees of freedom. The fit
+            // itself is still valid, so it is kept and only the candidate is disqualified.
             return RejectedAfterFit(family, $"chi-square test unavailable: {ex.Message}", spec, logLikelihood, aic, bic, null);
         }
 
-        if (chiSquare.Expected.Min() < MinimumExpectedBinCount)
-            return RejectedAfterFit(family, "expected bin count below 5", spec, logLikelihood, aic, bic, chiSquare);
-
+        // ChiSquareTest.Run has already enforced the 5-per-bin guard (with its
+        // floating-point tolerance), so there is no second comparison to make here.
         return new DistributionFitResult(
             Family: family,
             Spec: spec,
@@ -234,8 +246,9 @@ public static class GeneralDistributionFitter
     /// </summary>
     /// <remarks>
     /// Discarding these would hide exactly the comparison the caller needs: knowing that
-    /// Uniform out-scored Normal on likelihood but had to be rejected for a 4-per-bin
-    /// chi-square is the useful fact, and NaN-ing it away would hide it.
+    /// Uniform out-scored Normal on likelihood but had to be rejected because its
+    /// chi-square test was unavailable is the useful fact, and NaN-ing it away would
+    /// hide it.
     /// </remarks>
     private static DistributionFitResult RejectedAfterFit(
         DistributionFamily family,

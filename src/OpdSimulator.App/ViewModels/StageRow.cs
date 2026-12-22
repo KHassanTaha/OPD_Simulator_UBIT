@@ -410,9 +410,13 @@ public partial class StageRow : ObservableObject
     /// </summary>
     /// <remarks>
     /// Same rule the run path enforces in <c>BuildSpec</c>, moved here so the user is
-    /// told at the field rather than only when a run is refused.
+    /// told at the field rather than only when a run is refused. A Normal σ is also
+    /// checked against half the resolved mean when the caller supplies both, because
+    /// beyond that threshold too much of the normal tail falls at or below zero.
     /// </remarks>
-    public void ValidateSpread()
+    /// <param name="meanServiceMinutes">Resolved mean service time in minutes, when known.</param>
+    /// <param name="minutesPerUnit">Minutes in one display unit of <see cref="TimeUnit"/>.</param>
+    public void ValidateSpread(double? meanServiceMinutes = null, double minutesPerUnit = 1.0)
     {
         var (label, text) = ServiceFamily switch
         {
@@ -428,15 +432,28 @@ public partial class StageRow : ObservableObject
             return;
         }
 
-        if (double.TryParse(text, out var value) && value > 0)
-        {
-            InlineError = string.Empty;
-        }
-        else
+        if (!double.TryParse(text, out var value) || !(value > 0))
         {
             InlineError = $"{ServiceFamily} needs {label} greater than 0. " +
                           $"You entered \"{text ?? "blank"}\".";
+            return;
         }
+
+        if (ServiceFamily == DistributionFamily.Normal
+            && meanServiceMinutes is { } mean
+            && mean > 0
+            && double.IsFinite(mean)
+            && value * minutesPerUnit >= mean / 2.0)
+        {
+            double spreadMinutes = value * minutesPerUnit;
+            InlineError =
+                $"Normal needs a standard deviation σ less than half the mean service time " +
+                $"({mean / 2.0:0.####} min for mean {mean:0.####} min), or too much probability " +
+                $"mass would fall at or below zero. You entered {spreadMinutes:0.####} min.";
+            return;
+        }
+
+        InlineError = string.Empty;
     }
 
     /// <summary>

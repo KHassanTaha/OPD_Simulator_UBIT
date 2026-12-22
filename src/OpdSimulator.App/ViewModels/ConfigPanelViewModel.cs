@@ -425,6 +425,19 @@ public partial class ConfigPanelViewModel : ObservableObject
             }
         }
 
+        if (ArrivalFamily == DistributionFamily.Normal)
+        {
+            double mean = ResolveArrivalMean();
+            if (spread >= mean / 2.0)
+            {
+                ArrivalSpread.SetError(
+                    $"The Normal standard deviation must be less than half the mean inter-arrival time " +
+                    $"of {mean:0.###} min ({mean / 2.0:0.###} min), or too much probability mass would " +
+                    $"fall at or below zero. You entered {spread:0.###} min.");
+                return;
+            }
+        }
+
         ArrivalSpread.ClearError();
     }
 
@@ -441,7 +454,34 @@ public partial class ConfigPanelViewModel : ObservableObject
             return false;
         }
 
-        return ArrivalFamily != DistributionFamily.Uniform || spread < ResolveArrivalMean();
+        double mean = ResolveArrivalMean();
+        return ArrivalFamily switch
+        {
+            DistributionFamily.Uniform => spread < mean,
+            DistributionFamily.Normal => spread < mean / 2.0,
+            _ => true,
+        };
+    }
+
+    /// <summary>
+    /// Runs blur validation for a stage row's spread field with the context the row
+    /// cannot resolve on its own: the stage's resolved mean service time and the
+    /// panel's display unit.
+    /// </summary>
+    /// <param name="row">The stage row whose spread field lost focus.</param>
+    public void ValidateStageSpread(StageRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+
+        int index = StageRows.IndexOf(row);
+        double? meanMinutes = null;
+        if (index >= 0 && ResolveMu(row, index).PerMinute is { } rate
+            && rate > 0 && double.IsFinite(rate))
+        {
+            meanMinutes = 1.0 / rate;
+        }
+
+        row.ValidateSpread(meanMinutes, TimeUnits.MinutesPerUnit(TimeUnit));
     }
 
     /// <summary>
@@ -3095,7 +3135,16 @@ public partial class ConfigPanelViewModel : ObservableObject
                 $"the arrival spread ({ArrivalSpreadLabel.ToLowerInvariant()}) is missing, " +
                 "zero, or too large for the mean inter-arrival time");
         }
-        else if (sectionsWithErrors.Count == 0)
+
+        for (int i = 0; i < StageRows.Count; i++)
+        {
+            if (NormalServiceSpreadGap(StageRows[i], i) is { } gap)
+            {
+                missing.Add(gap);
+            }
+        }
+
+        if (!arrivalSpreadInvalid && sectionsWithErrors.Count == 0)
         {
             // No field-level error: ask the mode's completeness rules, which name
             // the missing VALUE (λ, μ, a file) rather than the field holding it.
@@ -3208,6 +3257,45 @@ public partial class ConfigPanelViewModel : ObservableObject
         {
             yield return (AdvancedSection, "random seed", Seed);
         }
+    }
+
+    /// <summary>
+    /// Returns a Start-gate explanation when a Normal stage's typed σ is at least
+    /// half its resolved mean service time, or null when that rule does not apply.
+    /// </summary>
+    /// <param name="row">The stage row.</param>
+    /// <param name="index">The row's index in <see cref="StageRows"/>.</param>
+    /// <returns>A cause-and-remedy gap message, or null.</returns>
+    private string? NormalServiceSpreadGap(StageRow row, int index)
+    {
+        if (row.ServiceFamily != DistributionFamily.Normal)
+        {
+            return null;
+        }
+
+        if (!double.TryParse(row.ServiceStdDev, out var typed)
+            || !(typed > 0)
+            || !double.IsFinite(typed))
+        {
+            return null;
+        }
+
+        if (EffectiveMu(row, index) is not { } rate || !(rate > 0) || !double.IsFinite(rate))
+        {
+            return null;
+        }
+
+        double meanMinutes = 1.0 / rate;
+        double spreadMinutes = ToMinutes(typed, TimeUnit);
+        if (spreadMinutes < meanMinutes / 2.0)
+        {
+            return null;
+        }
+
+        return
+            $"{row.StageName}'s Normal σ ({spreadMinutes:0.####} min) must be less than half its " +
+            $"mean service time ({meanMinutes / 2.0:0.####} min for mean {meanMinutes:0.####} min) " +
+            "— reduce σ or raise μ";
     }
 
     /// <summary>Adds a message for every stage whose server count is not an integer ≥ 1 (defence in depth on top of the blur error).</summary>
@@ -3653,7 +3741,38 @@ public partial class ConfigPanelViewModel : ObservableObject
                 return new DistributionSpec(family, mean);
 
             case DistributionFamily.Normal:
+            {
+                if (!TryPositive(row.ServiceStdDev, out var stdDev))
+                {
+                    Refuse(
+                        $"Normal needs a standard deviation greater than 0. " +
+                        $"You entered \"{row.ServiceStdDev ?? "blank"}\".");
+                    return null;
+                }
+
+                // A spread is a duration: typed in the configuration's unit, stored
+                // in minutes (R-UNIT-1). Phase 9P fixes the 60× mismatch that a
+                // per-hour μ beside a per-minute σ used to create.
+                double stdDevMinutes = ToMinutes(stdDev, unit);
+
+                // A Normal service time is unbounded below. When σ is at least half
+                // the mean, truncating the lower tail shifts the distribution's mean
+                // by more than a few percent and the engine would see many
+                // non-positive draws; refuse it here where the resolved mean is known.
+                if (double.IsFinite(mean) && mean > 0 && stdDevMinutes >= mean / 2.0)
+                {
+                    Refuse(
+                        $"Normal needs a standard deviation σ less than half the mean service time " +
+                        $"({mean / 2.0:0.####} min for mean {mean:0.####} min), or too much probability " +
+                        $"mass would fall at or below zero. You entered {stdDevMinutes:0.####} min.");
+                    return null;
+                }
+
+                return new DistributionSpec(family, mean, StdDev: stdDevMinutes);
+            }
+
             case DistributionFamily.Lognormal:
+            {
                 if (!TryPositive(row.ServiceStdDev, out var stdDev))
                 {
                     Refuse(
@@ -3666,6 +3785,7 @@ public partial class ConfigPanelViewModel : ObservableObject
                 // in minutes (R-UNIT-1). Phase 9P fixes the 60× mismatch that a
                 // per-hour μ beside a per-minute σ used to create.
                 return new DistributionSpec(family, mean, StdDev: ToMinutes(stdDev, unit));
+            }
 
             case DistributionFamily.Gamma:
                 if (!TryPositive(row.ServiceShape, out var shape))

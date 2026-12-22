@@ -323,7 +323,8 @@ public partial class ResultsPanelViewModel : ObservableObject
             ChiSquareRows.Add(fit.ChiSquare is { } cs && fit.Fitted is not null
                 ? new ChiSquareRow(serial, fit.Label, fit.Fitted.Name, $"{cs.Statistic:0.###}", $"{cs.DegreesOfFreedom}",
                     $"{cs.PValue:0.###}", cs.Decision)
-                : new ChiSquareRow(serial, fit.Label, "fit unavailable", Unavailable, Unavailable, Unavailable, Unavailable));
+                : new ChiSquareRow(serial, fit.Label, fit.Fitted?.Name ?? "fit unavailable", Unavailable, Unavailable, Unavailable,
+                    fit.Note ?? "fit unavailable"));
         }
 
         TraceText = outcome.TraceLines.Count > 0

@@ -185,7 +185,12 @@ internal static class FitCommand
                 ["degreesOfFreedom"] = chi.DegreesOfFreedom,
                 ["pValue"] = chi.PValue,
                 ["decision"] = chi.Decision,
-                ["binEdges"] = chi.BinEdges,
+                // Open-tail edges are ±∞ in memory; JSON has no Infinity literal, so
+                // each open tail is emitted as null (the observed/expected arrays still
+                // describe the bin, and the edge order is unchanged).
+                ["binEdges"] = chi.BinEdges
+                    .Select(e => double.IsFinite(e) ? (double?)e : null)
+                    .ToList(),
                 ["observed"] = chi.Observed,
                 ["expected"] = chi.Expected,
             },

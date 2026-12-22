@@ -664,12 +664,12 @@ public class Phase8KTests
     public void AutoFit_FitFindsNoWinner_RefusesWithTheFittersOwnReason()
     {
         // Why it matters: the refusal must name the actual statistical reason, not a
-        // generic failure. sample_3stage_clinic.csv has constant service times, so
-        // every family is rejected and the reason is a real diagnostic the user can act
-        // on ("your data has no variation"). This is also what keeps the sample-count
-        // threshold in exactly one place — the fitter's — instead of being restated here.
+        // generic failure. sample_overcapacity.csv has only 9 service rows per stage,
+        // below the fitter's 20-sample floor, so every family is rejected with a real
+        // diagnostic the user can act on. This also keeps the sample-count threshold
+        // in exactly one place — the fitter's — instead of being restated here.
         var panel = Panel(3);
-        panel.ApplyLoadedFile(SamplePath("sample_3stage_clinic.csv"));
+        panel.ApplyLoadedFile(SamplePath("sample_overcapacity.csv"));
         var row = panel.StageRows[1];
         row.SelectedModel = "M/M/2";
 

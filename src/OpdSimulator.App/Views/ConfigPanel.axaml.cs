@@ -259,11 +259,15 @@ public partial class ConfigPanel : UserControl
 
             // Phase 8K: all three spread inputs share one validator, because only one
             // of them is visible for the selected family and it validates whichever
-            // parameter that family needs.
+            // parameter that family needs. The panel supplies the resolved mean and
+            // unit so a Normal σ can be checked against μ/2.
             case "stage-stddev":
             case "stage-shape":
             case "stage-spread":
-                (field.DataContext as StageRow)?.ValidateSpread();
+                if (field.DataContext is StageRow row)
+                {
+                    _vm.ValidateStageSpread(row);
+                }
                 break;
         }
     }

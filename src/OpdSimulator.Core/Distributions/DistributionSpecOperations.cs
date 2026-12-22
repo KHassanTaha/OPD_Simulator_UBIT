@@ -137,8 +137,9 @@ public static class DistributionSpecOperations
     /// parameter was given a missing or non-positive one.
     /// </exception>
     /// <exception cref="ArgumentException">
-    /// If a Uniform half-width is at least the mean, which would put the lower
-    /// bound at or below zero — a negative duration is not a duration.
+    /// If a Normal standard deviation is at least half the mean, or a Uniform
+    /// half-width is at least the mean — either would place substantial probability
+    /// mass at or below zero, and a negative duration is not a duration.
     /// </exception>
     public static DistributionSpec Create(
         DistributionFamily family,
@@ -163,6 +164,20 @@ public static class DistributionSpecOperations
             }
 
             case DistributionFamily.Normal:
+            {
+                double stdDev = RequireSpread(spread, family, "standard deviation (minutes)");
+                if (stdDev >= mean / 2.0)
+                {
+                    throw new ArgumentException(
+                        $"Normal standard deviation ({stdDev:0.####} min) must be less than half the mean " +
+                        $"({mean / 2.0:0.####} min for mean {mean:0.####} min), or too much probability " +
+                        "mass would fall at or below zero for a duration. Reduce σ or raise the mean.",
+                        nameof(spread));
+                }
+
+                return new DistributionSpec(family, mean, StdDev: stdDev);
+            }
+
             case DistributionFamily.Lognormal:
             {
                 double stdDev = RequireSpread(spread, family, "standard deviation (minutes)");

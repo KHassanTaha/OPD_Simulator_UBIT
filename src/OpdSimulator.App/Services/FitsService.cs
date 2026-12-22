@@ -6,9 +6,10 @@ using OpdSimulator.Data.Fitting;
 /// <summary>
 /// Fits a distribution family to a sample series and runs the chi-square
 /// goodness-of-fit, producing the <see cref="FitReport"/> rows shown in the
-/// results panel (FR-STAT-8). Any failure (unknown family, degenerate samples,
-/// a broken fit) yields a report with null results so callers render a clean
-/// "fit unavailable" line instead of crashing.
+/// results panel (FR-STAT-8). A failed fit yields a report with null results so
+/// callers render a clean "fit unavailable" line instead of crashing. A fit
+/// that succeeded but whose chi-square test is unavailable keeps the fitted
+/// distribution and records the reason in <see cref="FitReport.Note"/>.
 /// </summary>
 public static class FitsService
 {
@@ -36,17 +37,29 @@ public static class FitsService
             return new FitReport(label, samples, null, null, unit);
         }
 
+        FittedDistribution fitted;
         try
         {
-            var fitted = fitter!.Fit(samples);
-            var chiSquare = ChiSquareTest.Run(samples, fitted, alpha);
-            return new FitReport(label, samples, fitted, chiSquare, unit);
+            fitted = fitter!.Fit(samples);
         }
         catch (Exception)
         {
             // Degenerate samples (e.g. all-zero service times) are legitimate
             // GUI input; surface a null report rather than an exception.
             return new FitReport(label, samples, null, null, unit);
+        }
+
+        try
+        {
+            var chiSquare = ChiSquareTest.Run(samples, fitted, alpha);
+            return new FitReport(label, samples, fitted, chiSquare, unit);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            // The fit itself is valid; only the goodness-of-fit test is unavailable
+            // (too few observations for a valid bin count/df, or unusable quantiles).
+            // Keep the fit and state the reason rather than discarding both.
+            return new FitReport(label, samples, fitted, null, unit, $"chi-square unavailable: {ex.Message}");
         }
     }
 }

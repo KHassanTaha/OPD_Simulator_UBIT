@@ -354,7 +354,9 @@ public class Phase9PResolutionTests
         // as μ does; the Gamma shape k is unitless, so converting it would change the
         // distribution's shape rather than its scale. Neither direction is obvious
         // from the type system, so both are pinned here.
-        var normal = new StageRow { ServiceFamily = DistributionFamily.Normal, ServiceStdDev = "2" };
+        // μ = 0.5/min → mean 2 min (half-mean 1 min). 0.01 h = 0.6 min, which is
+        // below the Normal σ threshold and still proves the 60× conversion.
+        var normal = new StageRow { ServiceFamily = DistributionFamily.Normal, ServiceStdDev = "0.01" };
         var gamma = new StageRow { ServiceFamily = DistributionFamily.Gamma, ServiceShape = "2" };
 
         var normalSpec = ConfigPanelViewModel.BuildSpec(normal, rate: 0.5, unit: TimeUnit.Hours);
@@ -362,7 +364,7 @@ public class Phase9PResolutionTests
 
         Assert.NotNull(normalSpec);
         Assert.NotNull(gammaSpec);
-        Assert.Equal(120.0, normalSpec!.StdDev!.Value, 9);
+        Assert.Equal(0.6, normalSpec!.StdDev!.Value, 9);
         Assert.Equal(2.0, gammaSpec!.Shape!.Value, 9);
         Assert.Equal(2.0, gammaSpec.Mean, 9);
     }

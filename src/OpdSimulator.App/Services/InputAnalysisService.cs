@@ -32,9 +32,9 @@ public interface IInputChartData
 /// <param name="Title">Card heading, e.g. "Inter-arrival time (minutes)".</param>
 /// <param name="Caption">Fit + chi-square verdict line (null when no fit ran).</param>
 /// <param name="HasSeries">False when the fit failed — the card shows its empty state.</param>
-/// <param name="Categories">One bin label per bar, e.g. "[1.2, 2.1)".</param>
+/// <param name="Categories">One bin label per bar; interior bins are "(lower, upper]", open tails are "≤ x" and "> x".</param>
 /// <param name="Observed">Observed frequency per bin (from the chi-square result).</param>
-/// <param name="FittedPdf">Fitted density at each bin midpoint × bin width × N.</param>
+/// <param name="FittedPdf">Fitted expected frequency per bin from the chi-square result (matches observed counts on the same scale).</param>
 public sealed record HistogramChartData(
     string Title,
     string? Caption,
@@ -54,7 +54,7 @@ public sealed record HistogramChartData(
 /// <param name="HasSeries">False when the fit produced no chi-square — the card shows its empty state.</param>
 /// <param name="Categories">One bin label per column pair, e.g. "bin 1".</param>
 /// <param name="Observed">Observed frequency per bin (from the chi-square result).</param>
-/// <param name="Expected">Expected frequency per bin (n/k with equal-probability bins).</param>
+/// <param name="Expected">Expected frequency per bin from the chi-square result (fitted CDF mass × n).</param>
 public sealed record ChiSquareChartData(
     string Title,
     string? Caption,
@@ -211,11 +211,12 @@ public static class InputAnalysisService
     /// <summary>
     /// Projects one fit report onto a histogram card. Bins come exclusively
     /// from <see cref="OpdSimulator.Data.Fitting.ChiSquareResult"/> — bin
-    /// edges and observed counts are reused as-is, never recomputed. The
-    /// fitted overlay is the density at each bin midpoint scaled to a count:
-    /// density(midpoint) × binWidth × N (equal-probability bins have different
-    /// widths, so each bin uses its own width). When the fit failed the card
-    /// is returned without series; the card surface shows its empty state.
+    /// edges, observed counts and expected counts are reused as-is, never
+    /// recomputed. The first and last edges are open tails (±∞), so the labels
+    /// use tail notation and the fitted overlay uses the expected count per bin
+    /// (the fitted CDF mass × N), which is finite and exact for every bin.
+    /// When the fit failed the card is returned without series; the card
+    /// surface shows its empty state.
     /// </summary>
     /// <param name="dataBestFit">
     /// The uploaded data's winner for this series, or null when the run family is
@@ -234,19 +235,23 @@ public static class InputAnalysisService
 
         var edges = chi.BinEdges;
         int binCount = edges.Count - 1;
-        int sampleCount = fit.Samples.Count;
 
         var categories = new List<string>(binCount);
         var observed = new List<double>(binCount);
         var pdf = new List<double>(binCount);
         for (int i = 0; i < binCount; i++)
         {
+            // Bin convention is (lower, upper]; outer edges are open tails, so never
+            // do arithmetic on an infinite edge (width/midpoint would be NaN).
             double low = edges[i];
             double high = edges[i + 1];
-            double width = high - low;
-            categories.Add($"[{low.ToString("0.###", CultureInfo.InvariantCulture)}, {high.ToString("0.###", CultureInfo.InvariantCulture)})");
+            categories.Add(i == 0
+                ? $"≤ {FormatEdge(high)}"
+                : i == binCount - 1
+                    ? $"> {FormatEdge(low)}"
+                    : $"({FormatEdge(low)}, {FormatEdge(high)}]");
             observed.Add(chi.Observed[i]);
-            pdf.Add(fitted.Distribution.Density((low + high) / 2) * width * sampleCount);
+            pdf.Add(chi.Expected[i]);
         }
 
         string caption =
@@ -301,6 +306,9 @@ public static class InputAnalysisService
 
         return new ChiSquareChartData(title, caption, true, categories, observed, expected);
     }
+
+    private static string FormatEdge(double edge)
+        => edge.ToString("0.###", CultureInfo.InvariantCulture);
 
     private static string TitleFor(string label, OpdSimulator.Data.Fitting.FittingTimeUnit unit)
     {

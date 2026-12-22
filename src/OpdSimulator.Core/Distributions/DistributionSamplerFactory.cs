@@ -35,7 +35,19 @@ public static class DistributionSamplerFactory
                 return new DeterministicSampler(rng, RequirePositiveMean(spec, "Deterministic"));
 
             case DistributionFamily.Normal:
-                return new NormalSampler(rng, spec.Mean, RequirePositiveStdDev(spec, "Normal"));
+            {
+                double stdDev = RequirePositiveStdDev(spec, "Normal");
+                if (!double.IsNaN(spec.Mean) && stdDev >= spec.Mean / 2.0)
+                {
+                    throw new ArgumentException(
+                        $"Normal distribution requires StdDev < Mean/2 (got Mean={spec.Mean:0.####}, " +
+                        $"StdDev={stdDev:0.####}); otherwise too much probability mass would fall at or " +
+                        "below zero for a duration.",
+                        "spec.StdDev");
+                }
+
+                return new NormalSampler(rng, spec.Mean, stdDev);
+            }
 
             // Lognormal is specified by the mean and sd of X, but the constructor needs ln(Mean),
             // so Mean must be positive too — checked here rather than deeper down.

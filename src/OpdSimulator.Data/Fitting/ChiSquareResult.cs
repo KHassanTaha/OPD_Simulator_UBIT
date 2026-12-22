@@ -8,9 +8,16 @@ namespace OpdSimulator.Data.Fitting;
 /// <param name="PValue">P(χ² ≥ statistic) under the null hypothesis (data follows the fitted family).</param>
 /// <param name="Alpha">The significance level used for the decision.</param>
 /// <param name="RejectFit"><see langword="true"/> when PValue &lt; Alpha ⇒ the fit is rejected.</param>
-/// <param name="Observed">Observed frequency per bin.</param>
-/// <param name="Expected">Expected frequency per bin (n/k with equal-probability bins).</param>
-/// <param name="BinEdges">The bin edges that were used (k+1 entries).</param>
+/// <param name="Observed">Observed frequency per bin; each bin is <c>(lower, upper]</c>.</param>
+/// <param name="Expected">
+/// Expected frequency per bin, from the fitted distribution's CDF mass:
+/// <c>n × (F(upper) − F(lower))</c>.
+/// </param>
+/// <param name="BinEdges">
+/// The k+1 bin edges used. The outer edges are
+/// <see cref="double.NegativeInfinity"/> and <see cref="double.PositiveInfinity"/>
+/// (open tails); interior edges are finite and strictly increasing.
+/// </param>
 public sealed record ChiSquareResult(
     double Statistic,
     int DegreesOfFreedom,
