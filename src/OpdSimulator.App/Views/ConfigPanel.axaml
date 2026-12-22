@@ -359,7 +359,7 @@
                                 <TextBlock Text="Patient priorities" FontWeight="SemiBold"/>
                                 <CheckBox Content="Enable priority handling" IsChecked="{Binding PriorityEnabled}"/>
                                 <StackPanel Spacing="6" IsVisible="{Binding PriorityEnabled}">
-                                    <TextBlock Text="Priority 1 is highest. Set each stage discipline below." TextWrapping="Wrap" Classes="Caption"/>
+                                    <TextBlock Text="Every generated patient receives one priority (1 is highest) and carries it throughout the clinic. Choose how each stage serves waiting patients below." TextWrapping="Wrap" Classes="Caption"/>
                                     <CheckBox Content="Use uploaded CSV priority frequencies" IsChecked="{Binding ImportPriorityWeights}"/>
                                     <TextBlock Text="Relative priority probabilities (comma-separated)" TextWrapping="Wrap" Classes="Caption"/>
                                     <TextBox Text="{Binding PriorityWeights}" IsEnabled="{Binding !ImportPriorityWeights}" Watermark="0.2,0.3,0.5"/>

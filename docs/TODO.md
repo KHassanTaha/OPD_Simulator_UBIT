@@ -153,6 +153,8 @@ Last updated: 2026-12-22
 
 ## Upcoming
 
+- [x] DONE 2026-12-22 16:43 Live welcome network, clinic icon and priority explanation.
+
 - [x] DONE 2026-12-22 16:16 Connected network audit and stage limit.
 - [x] DONE 2026-12-22 16:16 Downloadable CSV samples.
 - [x] DONE 2026-12-22 16:16 Priority disciplines and statistics.

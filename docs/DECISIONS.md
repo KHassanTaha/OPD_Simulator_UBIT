@@ -4014,3 +4014,8 @@ D-280 follow-up: report/UI now format only applicable distribution parameters an
 D-280 follow-up: existing CollectionTraceSink evicted events at 50,000 rows. Keep bounded UI rendering, but retain all structured events at the configured trace level for explicit full appendix export. This adds memory proportional to recorded events; Minimal retains none and report states count. A capacity-two test proves that the UI eviction does not remove report data.
 
 D-280 follow-up: use bounded queues for UI trace buffers so eviction is O(1) and generate PDF on a background task after capturing the run snapshot. Full event retention is separate from the UI cap.
+
+## D-281 — Live welcome network and clinic mark (2026-12-22)
+Reuse ConfigPanelViewModel’s preview topology for effective routing. Show actual stage rows and counts even when inputs are incomplete; show pending routing instead of a misleading fixed bypass. Extract the owner-supplied square logo as PNG and multi-size ICO for Avalonia window and Windows executable. No new dependency.
+
+D-281: an empty stage name is a normal intermediate editing state. The preview now rejects it before creating a StageSpec and displays pending routing; retyping the name restores the resolved preview.

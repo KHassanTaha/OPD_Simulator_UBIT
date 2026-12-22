@@ -24,6 +24,52 @@ namespace OpdSimulator.App.Tests;
 /// </summary>
 public class Phase5cFixesTests
 {
+    /// <summary>The welcome diagram follows live stage names, counts and resolved routes.</summary>
+    [AvaloniaFact]
+    public void WelcomeNetworkTracksConfigurationAndUsesClinicIcon()
+    {
+        var window = new MainWindow();
+        window.Show();
+        try
+        {
+            var main = (MainViewModel)window.DataContext!;
+            var config = main.Config;
+            Assert.NotNull(window.Icon);
+            Assert.Equal(5, config.NetworkPreview.Nodes.Count);
+            config.SourceMode = DataSourceMode.EnterManually;
+            config.StageCount.Value = "2";
+            config.StageRows[0].StageName = "Triage";
+            config.StageRows[0].Servers.Value = "2";
+            config.ManualLambda.Value = "0.2";
+            foreach (var row in config.StageRows)
+                row.MuValue = "1";
+            config.PExit.Value = "0.4";
+            config.PBypass.Value = "0.2";
+            window.UpdateLayout();
+
+            Assert.Equal(new[] { "Arrival", "Triage", "Screening", "Exit" },
+                config.NetworkPreview.Nodes.Select(node => node.Name));
+            Assert.Contains("2 servers", config.NetworkPreview.Nodes[1].Detail);
+            Assert.Contains("Early exit after Triage", config.NetworkPreview.Routing);
+            Assert.Contains("Skip Triage", config.NetworkPreview.Routing);
+            var welcome = window.GetVisualDescendants().OfType<WelcomeCard>().Single();
+            Assert.Contains(welcome.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Triage");
+            Assert.DoesNotContain(welcome.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Doctor");
+            using var frame = HeadlessScreenshot.Capture(window);
+            var file = Path.Combine(AppContext.BaseDirectory, "live-network-welcome.png");
+            frame.Save(file);
+            using var saved = new Avalonia.Media.Imaging.Bitmap(file);
+            Assert.Equal(frame.PixelSize, saved.PixelSize);
+            config.StageRows[0].StageName = "";
+            Assert.Contains("pending", config.NetworkPreview.Routing, StringComparison.OrdinalIgnoreCase);
+            config.StageRows[0].StageName = "Triage";
+            config.StageCount.Value = "1";
+            Assert.Equal(3, config.NetworkPreview.Nodes.Count);
+            Assert.Contains("No probabilistic early exit", config.NetworkPreview.Routing);
+        }
+        finally { window.Close(); }
+    }
+
     [AvaloniaFact]
     public void WelcomeCard_VisibleOnFreshLaunch_AndHiddenAfterRun()
     {

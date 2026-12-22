@@ -27,6 +27,10 @@ namespace OpdSimulator.App.ViewModels;
 /// </summary>
 public partial class ConfigPanelViewModel : ObservableObject
 {
+    /// <summary>Current configured nodes and effective routing preview.</summary>
+    [ObservableProperty]
+    private ClinicNetworkPreview _networkPreview = new(Array.Empty<ClinicNetworkNode>(), "Configure stages to preview routing.");
+
     /// <summary>Enables priority assignment and configured queue disciplines.</summary>
     [ObservableProperty]
     private bool _priorityEnabled;
@@ -2007,6 +2011,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         }
 
         RaiseStageCountDependents();
+        RecomputeRho();
         RecomputeBlockingState();
     }
 
@@ -2116,6 +2121,38 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// mode the fitted values (with the comma-list / per-stage fallback). A stage
     /// missing an input shows as "—".
     /// </summary>
+    private void RefreshNetworkPreview(NetworkTopology? topology)
+    {
+        if (!TryStageCount(out var count) || count is < 1 or > 3 || count != StageRows.Count)
+        {
+            NetworkPreview = new(Array.Empty<ClinicNetworkNode>(), "Enter a valid stage count (1–3).");
+            return;
+        }
+
+        var nodes = new List<ClinicNetworkNode> { new("Arrival", "External stream", true) };
+        foreach (var row in StageRows)
+        {
+            string name = string.IsNullOrWhiteSpace(row.StageName) ? "Unnamed stage" : row.StageName;
+            string servers = int.TryParse(row.Servers.Value, out var n) && n > 0
+                ? $"{n} server{(n == 1 ? "" : "s")}" : "Servers pending";
+            nodes.Add(new(name, servers, true));
+        }
+        nodes.Add(new("Exit", "Leaves clinic", false));
+
+        string routing = topology is null
+            ? "Routing and load pending — complete the required model inputs."
+            : string.Join("  •  ", new[]
+            {
+                topology.ExitStageIndex >= 0
+                    ? $"Early exit after {topology.StageSpecs[topology.ExitStageIndex].Name}: {topology.ExitProbability:P1}"
+                    : "No probabilistic early exit",
+                topology.BypassEnabled
+                    ? $"Skip {topology.StageSpecs[topology.BypassStageIndex].Name} → {topology.StageSpecs[topology.BypassDestinationIndex].Name}: {topology.BypassProbability:P1}"
+                    : "No bypass"
+            });
+        NetworkPreview = new(nodes, routing);
+    }
+
     private void RecomputeRho()
     {
         // Phase 9P (D-243): one topology, two consumers. The preview asks the same
@@ -2123,7 +2160,9 @@ public partial class ConfigPanelViewModel : ObservableObject
         // disagree with the number in the results table. Before 9P this method
         // recomputed λ / (c·μ) per stage from the front-door λ, which ignored p_exit
         // and p_bypass and showed Screening and Doctor as busier than they are.
-        if (!TryBuildPreviewTopology(out var topology))
+        bool hasTopology = TryBuildPreviewTopology(out var topology);
+        RefreshNetworkPreview(topology);
+        if (!hasTopology)
         {
             RhoSummary = "—";
             UpdateCapacityWarning("");
@@ -2199,7 +2238,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         for (int i = 0; i < StageRows.Count; i++)
         {
             var row = StageRows[i];
-            if (!int.TryParse(row.Servers.Value, out var servers) || servers < 1)
+            if (string.IsNullOrWhiteSpace(row.StageName) || !int.TryParse(row.Servers.Value, out var servers) || servers < 1)
             {
                 return false;
             }

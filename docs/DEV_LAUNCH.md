@@ -797,3 +797,5 @@ If the exponential digest differs on Windows or saving a case variant changes th
 2026-12-22: PDF reports use the existing SkiaSharp dependency supplied by LiveCharts; no new package or runtime required. Sample CSV is embedded from samples/sample_priority_clinic.csv.
 
 2026-12-22 verified on Windows: dotnet build; dotnet test --no-build --logger "console;verbosity=detailed". Final gate 1203/1203, zero warnings. Input → Download Sample CSV uses samples/sample_priority_clinic.csv. Headless results screenshot logs/screenshots/priority-results-verified.png and generated report logs/priority-simulation-report-example.pdf. Native save picker and Linux execution remain for live acceptance.
+
+2026-12-22 D-281: supplied clinic mark is embedded in MainWindow and the Windows apphost via ApplicationIcon. No new package is required. Rebuild the application to replace the generic executable icon; pinned shortcuts may still show Windows’ cached old icon.

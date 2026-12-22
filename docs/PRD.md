@@ -773,3 +773,5 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 - FR-PRIORITY: disabled default preserves FIFO RNG behavior; priority weights normalized at sampling; stage discipline selectable; interrupted work resumes without re-sampling; equal priority uses original stage arrival order. Waiting queues remain unlimited and the existing calendar/admission cap accounts for blocked demand.
 - FR-CALC-WORKSPACE: separate calculation window with section navigation and run-bound observed and analytical inputs; no rerun.
 - FR-PDF-REPORT: A4 selectable vector report with shared calculations, actual topology, patient-level records, charts, optional complete recorded event appendix. UI trace remains capped; appendix retention respects the run's trace level.
+
+[UPDATED] 2026-12-22 FR-UI-5. Static three-stage welcome diagram and generic executable icon replaced by live configuration preview and the owner-supplied clinic mark. FR-PRIORITY wording clarifies patient-level assignment and stage-level service discipline.
