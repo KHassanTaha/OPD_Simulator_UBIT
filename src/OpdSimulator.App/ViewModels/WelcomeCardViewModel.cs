@@ -1,5 +1,6 @@
 namespace OpdSimulator.App.ViewModels;
 
+using System.Linq;
 using Avalonia.Media.Imaging;
 using OpdSimulator.App;
 
@@ -41,6 +42,9 @@ public sealed class WelcomeCardViewModel
     /// <summary>Gets the course code shown under the course name.</summary>
     public string CourseCode => CourseInfo.CourseCode;
 
+    /// <summary>Gets the code and name on one line ("CS-577 — Modelling and Simulation").</summary>
+    public string CourseIdentity => $"{CourseCode} — {CourseName}";
+
     /// <summary>Gets the instructor's name.</summary>
     public string Professor => CourseInfo.Professor;
 
@@ -48,8 +52,12 @@ public sealed class WelcomeCardViewModel
     public IReadOnlyList<MemberCredit> Credits { get; } = CourseInfo.Members
         .Select(name => new MemberCredit(name)).ToArray();
 
-    /// <summary>Gets the group members, one per line.</summary>
-    public IReadOnlyList<string> Members => CourseInfo.Members;
+    /// <summary>Gets the group members with their roll numbers, one per line.</summary>
+    public IReadOnlyList<string> Members => CourseInfo.Members
+        .Select((name, index) => index < CourseInfo.RollNumbers.Length
+            ? $"{name} — {CourseInfo.RollNumbers[index]}"
+            : name)
+        .ToArray();
 }
 /// <summary>A project member and the initials shown on their profile card.</summary>
 /// <param name="Name">Full display name from the course record.</param>

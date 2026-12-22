@@ -18,7 +18,7 @@
                        FontSize="{DynamicResource FontSizeTitle}"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource BrushTextPrimary}"/>
-            <TextBlock Text="Phase 2 build: tab through with Tab/Shift+Tab; type to filter the dropdown; Escape closes it; hover the ? icons."
+            <TextBlock Text="Control gallery: tab through with Tab/Shift+Tab; open the dropdown with the arrow keys; Escape closes it; hover the ? icons."
                        Classes="Caption"
                        TextWrapping="Wrap"/>
 
@@ -78,7 +78,7 @@
             <!-- 5. ErrorBanner -->
             <Border Classes="DemoCard">
                 <StackPanel Spacing="{DynamicResource SpaceXs}">
-                    <TextBlock Text="ErrorBanner — FR-UI-9 inline refusal reason" Classes="Caption"/>
+                    <TextBlock Text="ErrorBanner — inline refusal reason" Classes="Caption"/>
                     <controls:ErrorBanner Message="{Binding BannerMessage}"/>
                     <StackPanel Orientation="Horizontal" Spacing="{DynamicResource SpaceXs}">
                         <Button Content="Show error"

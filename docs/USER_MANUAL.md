@@ -1,14 +1,10 @@
 # User Manual — OPD Clinic Queue Simulator
 
-**Version:** 1.0 (draft)
-**Audience:** Non-technical users (clinic staff, students, evaluators)
+**Version:** 1.2
+**Audience:** Clinic staff, students and evaluators
 
-> This file lives in `docs/` (owner decision 2026-09-13).
->
-> **Looking for the complete step-by-step guide?** A fuller manual with a
-> walkthrough of every control and workflow lives in
-> [`docs/USER_MANUAL_FULL.md`](USER_MANUAL_FULL.md). This file remains the
-> compact reference; the full manual is the one to read first.
+> This manual is also available inside the application on the **Help** tab
+> (press **F1** anywhere to open it).
 
 ---
 
@@ -16,7 +12,7 @@
 
 The simulator predicts how patients move through an OPD clinic:
 
-- **Reception** → tokens are issued.
+- **Reception** → patients arrive and are registered.
 - **Screening** → two tables screen patients.
 - **Doctor consultation** → three doctors see referred patients.
 
@@ -27,18 +23,18 @@ service patterns, then runs many simulated days to show:
 - How busy each server is.
 - Whether the system is stable (queues do not grow forever).
 - How well the fitted distributions match the data.
-
-You can also see a **token generator** that estimates how long a new patient
-would wait.
+- Whether the run agrees with standard queueing-theory formulas.
 
 ---
 
 ## 2. Before You Start
 
 - You need a computer running Windows or Linux.
-- You need the sample data file: `samples/sample_patients.xlsx`.
+- A sample data file is included at `samples/sample_patients.xlsx` (and
+  `samples/sample_patients.csv`), plus three-stage examples such as
+  `samples/sample_3stage_variable.csv`.
 - You do **not** need to install anything else if the app has been packaged
-  for you. If you are running from source, see `docs/DEV_LAUNCH.md`.
+  for you.
 
 ---
 
@@ -49,7 +45,8 @@ would wait.
 - Linux: run `./OpdSimulator.App` from the app folder.
 
 ### If you are running from source
-See `docs/DEV_LAUNCH.md` §5.
+From the repository root, restore and build the solution, then launch the app with
+`dotnet run --project src/OpdSimulator.App`.
 
 ### Running from source with the graphical interface
 
@@ -57,7 +54,7 @@ See `docs/DEV_LAUNCH.md` §5.
 dotnet run --project src/OpdSimulator.App
 ```
 
-This launches the full Milestone 5 desktop app. See §5 for the step-by-step
+This launches the desktop app. See §5 for the step-by-step
 workflow and press **F1** inside the app for an in-program copy of this guide.
 
 ### Running without a GUI (headless)
@@ -108,14 +105,14 @@ The **Simulation** tab is split into two panels:
 |  ------------------------  |  --------------------------    |
 |  - Parameter mode          |  - Metrics table               |
 |  - Inter-arrival dist.     |  - Utilisation chart (per-server) |
-|  - Service dist.           |  - Queue-length-over-time chart |
+|  - Service family / stage  |  - Queue-length-over-time chart |
 |  - Servers per stage       |  - Waiting-time histogram (one stage) |
 |  - Manual λ (optional)     |  - Chi-square results          |
 |  - Data source status      |  - Event log (scrollable)       |
 |  - Time horizon            |                                |
 |  - Random seed             |                                |
 |  - Daily cap (optional)    |                                |
-|  - [Run Simulation]        |                                |
+|  - [Start Calculation]     |                                |
 +----------------------------+--------------------------------+
 ```
 
@@ -124,7 +121,7 @@ button, the **data preview** table, the validation banner, and the
 distribution-fit charts. Until a data file is loaded the charts show a hint
 instead: *"Load a data file to see fit analysis."*
 
-The **Theory** tab (§8a) is a single-server textbook answer key — it does not
+The **Theory** tab (§8) is a single-server textbook answer key — it does not
 need a data file and does not use the simulation configuration. The **Help** tab
 shows this manual inside the app.
 
@@ -153,7 +150,7 @@ family on its row (the **Service distribution** dropdown under the row's
 **Advanced** toggle, or the **Default service family for new stages** dropdown
 together with **Apply to all stages**). Each stage's card is tested against
 *that stage's own* family, so the three service cards can disagree — that is
-expected, not a bug. If a fit could not be computed for a series, its card
+expected. If a fit could not be computed for a series, its card
 shows *"Fit unavailable for this series."* instead of a chart.
 
 ---
@@ -225,7 +222,7 @@ The engine always works in per-minute values, so each typed value is converted
 at the parameter boundary; converting to the chosen unit and back returns the
 same number. The Input tab's fitted figures are reported in this same unit, so
 a fitted μ can be compared with the μ field beside it without mental arithmetic.
-Two values deliberately do **not** convert: the Gamma shape `k` is unitless,
+Two values do **not** convert: the Gamma shape `k` is unitless,
 and the **arrival spread** stays in minutes. There is no second "distribution
 fitting unit" dropdown. The choice is never saved.
 
@@ -290,7 +287,7 @@ service durations at the service rates you enter.
 
 Service rate μ per server per stage (patients per minute). With **c** servers
 in parallel the stage capacity is `c × μ`, so keep ρᵢ = λᵢ/(cᵢ·μᵢ) below 1 —
-the app refuses to run an unstable stage (FR-VAL-1).
+the app refuses to run an unstable stage.
 
 Where μ comes from depends on the **Data source** you chose. In every case the
 stage row shows a read-only label telling you the source:
@@ -307,7 +304,7 @@ The per-stage field is always visible when enabled, in both source modes. A
 blank field shows the fitted value as its placeholder and means "use the data";
 typing a value into that blank while a fitted value is visible overrides the
 fit, so a changed μ can be tested without editing the file. A value typed
-before any fit exists is simply the row's starting value. On a new file load an
+before any fit exists is kept as the row's starting value. On a new file load an
 override is kept and the untouched rows return to the fitted default.
 
 In **Fit from an uploaded data file** mode the precedence is explicit override
@@ -409,9 +406,7 @@ per stage.
 
 ### Horizon
 
-How long to simulate. **Two separate controls**, because two different
-questions are being asked — an earlier version of this panel had one control
-answering both, which is withdrawn (D-174).
+How long to simulate. The length control depends on the run mode.
 
 **For a calendar run** (Single day or Multi-day), the length comes only from
 the **Operating days** field. Multi-day also has a **Start day** (which weekday
@@ -433,11 +428,32 @@ the run is **not** blocked by it: that field belongs to the diagnostic run
 only, so a run you are entitled to perform never fails because of a control it
 does not show.
 
+### Maximum patients admitted per session
+
+The calendar runs (one session, or a clinic week) have a field called **Maximum
+patients admitted per session**. It defaults to **85**, and it can be cleared to mean
+"no limit".
+
+- **What it limits.** Only patients who go to **Screening**. A patient sent straight
+  to the Doctor does not use a screening place, so a busy bypass stream does not
+  consume the cap.
+- **How it becomes a rate.** The cap is a number of people per session, so the
+  simulator divides it by the session length taken from the clinic calendar
+  (165 minutes as configured). Change the session length and the cap rate changes with
+  it — nothing is hardcoded.
+- **What you see.** If the fitted demand is higher than the cap allows, the figures
+  show the capped rate. The **offered** rate stays visible so you can see how much
+  demand the cap turned away.
+- **If a run is refused for being unstable**, the message now names both numbers: the
+  fitted rate before the cap, and the capped rate the refusal was decided on.
+- **When it is hidden.** A diagnostic trace has no session, so the field is hidden
+  rather than shown as a limit that is not applied.
+
+
 ### Seed
 
 The random-number seed. The same seed + the same inputs reproduce the exact
-same run (FR-VAL-3), which is what makes validation against the M/M/c
-formulas possible.
+same run, which is what makes validation against the M/M/c formulas possible.
 
 ### P-exit
 
@@ -467,6 +483,22 @@ be a downstream stage to land on. On a one-stage network the field is hidden
 and the value is ignored, so the number in the receipt always matches what the
 engine actually did.
 
+### Bypass in a two-stage clinic
+
+A file with only **Screening** and **Doctor** columns is a valid two-stage network.
+There is no reception to route through, so the field is described in terms of the
+**first stage**:
+
+- The bypass draw happens **at the moment the patient arrives**, and a patient sent
+  straight to the Doctor never enters Screening at all.
+- Screening's arrival rate therefore falls to `λ × (1 − bypass)`.
+- The Doctor's arrival rate is the bypass stream plus the screened patients who
+  continue.
+
+In a three-stage network nothing changes: the draw happens on completion of the stage
+**before** the skipped one, which is the same place it always happened.
+
+
 ---
 
 ## Presets
@@ -482,16 +514,29 @@ to the program.
 
 - **Save preset…** asks for a name and stores the current configuration.
   Saving under an existing name asks before overwriting it.
-- The **Preset** dropdown lists saved presets; choosing one loads it. It starts
-  at **(none)** on every launch — the app never restores the previous preset or
-  the previous configuration automatically.
+- The **Preset** dropdown lists the built-in presets and any you save;
+  choosing one loads it. It starts at **(none)** on every launch — the app
+  never restores the previous preset or the previous configuration
+  automatically. Choosing **(none)** clears the selection and its status line
+  without changing the configuration on screen.
+- **Built-in presets** are ready to run without uploading a file:
+  - **Standard Clinic Day** — three stages (Reception, Screening, Doctor) with
+    the usual 1 / 2 / 3 server counts.
+  - **Single-Stage Clinic** — one stage with one server, for a simple queue.
+  - **Busy Clinic Day** — the standard clinic with a higher arrival rate.
+  - **Five-Day Clinic Week** — the standard clinic run over five operating
+    sessions with an 85-patient daily cap.
+  - **Diagnostic Trace — One Hour** — a one-hour diagnostic run at Debug
+    trace detail.
+  Built-in presets are ordinary files in your preset folder, so you can use,
+  edit, rename or delete them like any saved preset.
 - **Manage presets…** opens a dialog where you can **Load**, **Rename**,
   **Duplicate**, **Delete**, **Export** to a file, or **Import** a preset file.
   **Ctrl+O** opens the same dialog from anywhere in the app.
 - If a preset references a data file that has moved or been deleted, the
   configuration still loads, the file field is cleared, and the inline message
-  reads: *"The file referenced by this preset was not found. Please reselect
-  it."* Reselect the file in the Input tab.
+  reads: "The file referenced by this preset was not found. Please reselect
+  it." Reselect the file in the Input tab.
 - The name is cleaned automatically: characters that are not allowed in file
   names (`/ \ : * ? " < > |`) are removed. Names are compared without regard
   to case, so `Clinic` and `clinic` are the same preset.
@@ -640,9 +685,9 @@ panel) shows or hides the seven individual Results widgets below it: the
 **queue-length-over-time chart**, the **waiting-time distribution**, the
 **chi-square results**, the **simulation verification** (§6.8), and the
 **analytical validation** (§6.9). Your choice is
-remembered between sessions. (The **data preview** moved to the **Input** tab
-in Phase 7D and is no longer a Results widget. The **event trace** is not in
-this list — it is always visible; see §6.3.)
+remembered between sessions. (The **data preview** lives on the **Input**
+tab, not here. The **event trace** is not in this list — it is always
+visible; see §6.3.)
 
 The charts live on two tabs and answer two different questions — see §6.7 for
 how to tell them apart and read the data-derived ones.
@@ -653,7 +698,7 @@ down. Numbers are **right-aligned** and words are **left-aligned**, in the
 headings as well as the rows, so a column of figures has its decimal points in a
 straight line and you can compare two magnitudes at a glance.
 
-One exception is worth knowing: the **System totals** list at the top is a list
+One exception: the **System totals** list at the top is a list
 of labels and values rather than a table — each line is its own pair, with no
 column headings — so it has no row numbers. Its values are still right-aligned.
 
@@ -698,6 +743,35 @@ You will not normally see **Unstable**. A network where some stage reaches
 which stage failed. The verdict is still defined so that a figure printed for a
 stage measured at the edge shows the truth rather than a blank.
 
+### Backlog and drain
+
+The Performance Measures section has a second table, **Backlog and drain**:
+
+- **Backlog at close** — patients still queued or in service when arrivals stopped
+  for the session.
+- **Drain** — minutes from that point until the stage finished with its last patient.
+  It is how long the clinic needed to clear the room.
+- **Basis** — reads `single session` for one session and `average of N sessions` for a
+  clinic week, so a multi-day figure is never passed off as a single day's.
+- The summary line is the **slowest** stage's drain, not the total, because the system
+  is empty once its slowest stage is empty.
+
+#### Two different numbers for one quantity
+
+On a clinic week, each row is **that stage's own average** across the sessions. The
+same quantity also has a single end-of-run reading, and both can be on screen at once,
+so each one names itself:
+
+| Where | What it says |
+|-------|--------------|
+| Results table, `average of N sessions` | the typical session for **that** stage |
+| Calculations dialog, `final session` | the state when the **last** session closed |
+| Calculations dialog, `mean across N sessions` | the average, with the range, e.g. `(range 2-11)` |
+
+The two are not interchangeable. A quiet final session can sit well below the average,
+which is exactly what the range is there to show. A one-session run has no range to
+show, so it prints the single figure and nothing else.
+
 ### 6.2 Chi-Square Results
 Shows how well the chosen distribution fits the data:
 
@@ -739,7 +813,7 @@ server, grouped by stage). Until a run finishes it shows
 
 **What one bar means.** A bar is **one server's contribution to its stage's
 utilisation** — the minutes that server was busy, divided by *(number of
-servers in the stage × total operating time)*. It is deliberately not the
+servers in the stage × total operating time)*. It is not the
 server's own utilisation, because of this consequence:
 
 > **The bars of one stage always add up to that stage's utilisation** — the
@@ -772,17 +846,14 @@ How to read it:
   evenly. Bars above the line carried more than their share; bars below it
   carried less. The gap between a bar and its line *is* the imbalance.
 - The Y axis is **fixed**, running from 0 to `1 ÷ (fewest servers in the
-  run)`. It is deliberately not rescaled to fit each run, so two runs of the
+  run)`. It is not rescaled to fit each run, so two runs of the
   same clinic are directly comparable and no bar is ever cut off at the top.
   The trade-off is that a clinic with many servers at every stage gets a
-  flatter-looking chart, because the honest ceiling for a six-server stage is
+  flatter-looking chart, because the reference ceiling for a six-server stage is
   one sixth.
 - To read a **single** server's numbers, **hover its bar**: the tooltip names the
   stage and server and gives **both** numbers — its own utilisation and the share
-  the bar is drawn at. A **table** of every server used to sit under this chart
-  and was removed in Phase 8S: it repeated what the bars, the tooltips and the
-  caption already say, and one representation of a number is easier to keep
-  correct than two.
+  the bar is drawn at.
 
 The utilisation chart is a **Results** widget: it describes a run, so it
 lives on the Simulation tab next to the metrics, not on the Input
@@ -843,7 +914,7 @@ How to read it:
   lot: doctor waits are usually longer and more skewed than reception
   waits). It resets to the first stage whenever you start a new run.
 - The first bar, labelled **`0`**, is every patient who did not wait at all.
-  A tall `0` bar is a real fact, not a plotting error — the caption says
+  A tall `0` bar is a real fact, not a chart error — the caption says
   *"N had no wait"* so you can read the number directly.
 - The other bars are **fixed-width one-minute-scale ranges** (for example
   `>0–1`, `1–2`, `2–3`). The width comes from a short list of round values
@@ -950,7 +1021,7 @@ the same arrival rate, service rate and server count. Choose the model from the
 (Allen–Cunneen; for one server this is exactly Kingman).
 
 Which model applies depends on the arrival and service distributions you
-configured — the widget checks this before it computes anything (D-212):
+configured — the widget checks this before it computes anything:
 
 | Model | Requires | Use it when |
 |-------|----------|-------------|
@@ -1001,8 +1072,8 @@ on the Input tab.
 
 #### The validation report file
 
-The same comparison is available as a file for the report and the viva. One
-command per model family:
+The same comparison is available as a file for your report. One command per
+model family:
 
 ```bash
 dotnet run --project src/OpdSimulator.Cli -- validate --lambda 0.5 --mu 0.8 --seed 42 --model M/M/c
@@ -1033,9 +1104,8 @@ reproduces the file from the seed.
 
 The **Overview** row of the results panel has a **View calculations** action.
 It opens a dialog listing, in plain text, every derivation behind the run you
-just finished. It is there for two readers: a clinic manager who wants to know
-where a number came from, and you, if you are asked to justify the simulation
-in the viva.
+just finished. It shows where every number came from, whether you are checking a result for
+a report or explaining how the simulator works.
 
 The button is only available **after a run finishes** — before that there are
 no calculations to show, and the button is dimmed with a tooltip saying so.
@@ -1051,14 +1121,13 @@ What it lists, in order:
 | Flow balance | Patients served, throughput, mean queue length, mean wait, p_exit with its expected split, and the **effective p_bypass** with the share of patients that skipped Screening |
 | Per-stage result | Per stage: patients served, mean wait, mean queue length |
 
-Three things worth knowing:
+Key points:
 
 - **Busy time is marked `(derived)`.** The engine records each server's
   *utilisation*, not its minutes; the minutes shown are that utilisation
   multiplied by the operating time. The label tells you it was reconstructed
   for display, so you never mistake it for a raw engine output.
-- **Each server has TWO numbers, and they are not the same number.** This is
-  the one thing worth reading twice:
+- **Each server has TWO numbers, and they are not the same number.** The distinction matters:
 
   | Quantity | What it is | Do these sum? |
   |----------|------------|----------------|
@@ -1077,7 +1146,7 @@ Three things worth knowing:
   written for a particular clinic.
 
 Use **Copy** to put the whole thing on your clipboard — useful for pasting into
-a report or a viva answer sheet. The clipboard text is the plain monospace
+a report or a plain-text document. The clipboard text is the plain monospace
 form, so it pastes cleanly into a plain-text document.
 
 ### 6.11 Reading the Calculations Dialog
@@ -1138,7 +1207,7 @@ the whole reason the row is split.
 The graphical interface can upload a data file on the **Input** tab and fit
 it from there. The same operations are available from the terminal — validated,
 distribution-fitted, goodness-of-fit checked, and simulated — without opening
-the GUI, which is useful for testing and for the viva.
+the GUI, which is useful for testing and scripting.
 
 ### 7.1 Required File Format
 
@@ -1254,7 +1323,7 @@ These fields say "recorded during data collection" because that is what they
 are — your record, not a value in the file. The note under them says plainly
 that **server-ID columns are not present**: no column in the file says which
 server a patient saw, so the count you type is an assumption about how many
-could work at once. If two tables shared one queue, the honest answer is 1 for
+could work at once. If two tables shared one queue, the accurate answer is 1 for
 that stage.
 
 Enter a whole number of 1 or more. A blank or non-numeric field is refused in
@@ -1314,7 +1383,7 @@ section.
 To copy these counts across, use **Use for simulation**. It copies them into the
 Stages rows **once**, at the moment you press it, and its label says that it
 overwrites them. After that, the two are yours to set independently: a
-simulation may deliberately try a busier clinic than the one that was recorded.
+simulation may try a busier clinic than the one that was recorded.
 
 #### What historical utilisation is not
 
@@ -1363,8 +1432,7 @@ of freedom, p-value and **Reject / Fail to reject** verdict are identical in
 every unit (rescaling the data does not change its shape). The simulation's
 waiting times, queue lengths, backlog, drain and the trace clock stay in
 minutes. The choice resets on launch and is not written into a preset. A
-headless run can choose the same unit with `--fit-unit` (see
-`docs/DEV_LAUNCH.md` §7.3).
+headless run can choose the same unit with `--fit-unit`.
 
 ### 7.4 Simulate a whole day from your data
 
@@ -1407,7 +1475,7 @@ two modes are mutually exclusive). `--verbose` prints each stage's ρᵢ before 
 run. If any stage has ρ ≥ 1 the program refuses with one line naming every
 unstable stage.
 
-### 7.6 Trace a short run line-by-line (M4)
+### 7.6 Trace a short run line by line
 
 ```bash
 dotnet run --project src/OpdSimulator.Cli -- trace --lambda 3 --mu 4 --servers 1 --patients 5 --seed 42
@@ -1416,9 +1484,9 @@ dotnet run --project src/OpdSimulator.Cli -- trace --lambda 3 --mu 4 --servers 1
 Reruns the network you configure and prints one line per event — arrival, service
 start/end, route, exit — stopping after `--patients` have fully left the system.
 Use `--level debug` to also print every random-number draw with its sampled value
-(`draw#1 U=0.6681 → service time 0.101 min`); same seed → same bytes (FR-VAL-3).
+(`draw#1 U=0.6681 → service time 0.101 min`); the same seed produces the same output.
 By default the trace prints to the terminal; add `--output trace.txt` to save it
-to a file instead. The full flag list is in **DEV_LAUNCH §7.6**.
+to a file instead. Run the CLI with `--help` for the full flag list.
 
 ### 7.7 Regenerating the sample files
 
@@ -1463,18 +1531,9 @@ different number of stages you still see the mismatch warning and can choose
 
 ---
 
-## 8. The Token Generator Tab (removed)
-
-This tab was a placeholder and has been **removed from the window** (Phase 8X,
-2026-11-11). The token feature — issuing a numbered token per arriving patient
-with an estimated wait — is still planned work (see `FR-TOKEN` in
-`docs/PRD.md`); only the empty placeholder tab is gone, so the window now shows
-**Simulation | Input | Theory | Help | About**. When the feature is built it will return
-as a real panel rather than a placeholder.
-
 ---
 
-## 8a. The Theory Tab (single-server answer key)
+## 8. The Theory Tab (single-server answer key)
 
 The **Theory** tab answers textbook queueing questions without a data file and
 without running a simulation. It is an **answer key**, not a quiz: type a
@@ -1518,24 +1577,22 @@ Dropdown changes recalculate immediately.
 - For **G/G/1 only**, a prominent amber **"Approximation — read before citing"**
   notice appears above the numbers. The Allen–Cunneen / Kingman two-moment
   formula is **exact when Ca² = 1** and **not exact generally**; treat its
-  output as an estimate. P(wait) is deliberately **not** reported for G/G/1
+  output as an estimate. P(wait) is **not** reported for G/G/1
   (arrivals are not Poisson, so PASTA does not apply); a note explains why.
 - A **Worked substitutions** table lists each metric with its serial number,
   abbreviation, **full name**, closed-form formula, the substitution of your
   numbers and the value. **Each arithmetic step is on its own line**, so a
-  substitution can be read top to bottom and copied straight into a viva or
-  coursework answer. The `Wait/h` row is the **aggregate customer wait per
+  substitution can be read top to bottom and copied straight into a coursework
+  answer. The `Wait/h` row is the **aggregate customer wait per
   hour** (`60 × Lq`) — the total minutes waited by *all* customers in an hour,
   not one customer's Wq; it can exceed 60. A customer's own mean wait is Wq.
 - The expandable **Formula sheet — <model>** gives one closed form per line,
   the symbol list and the stability condition. It starts collapsed; click its
   header to open it.
 
-All arithmetic is performed by the same Core analytical code used by the
+All arithmetic is performed by the same analytical code used by the
 Simulation tab's steady-state widget — the Theory tab only presents the
-substitutions. To check the tab by hand: `dotnet test tests/OpdSimulator.App.Tests
---filter Phase9Q`. Evidence frames: `logs/screenshots/phase-9q-theory-mm1.png`
-and `phase-9q-theory-gg1.png` (owner visual inspection still required — B-012).
+substitutions.
 
 ---
 
@@ -1563,9 +1620,8 @@ and `phase-9q-theory-gg1.png` (owner visual inspection still required — B-012)
   were on before.
 - Click the **?** icon beside a configuration field to jump straight to the
   section that explains that field.
-- Read `docs/CONTEXT.md` for the theory behind the simulator.
-- Read `docs/DEV_LAUNCH.md` if the app will not start.
-- Report bugs by adding an entry to `docs/BLOCKERS.md`.
+- If the app will not start, confirm that the .NET SDK is installed and that
+the solution builds from the repository root (`dotnet build`).
 
 ---
 
@@ -1587,6 +1643,7 @@ and `phase-9q-theory-gg1.png` (owner visual inspection still required — B-012)
 | 2026-12-17 | Phase 6: **presets are available again** on the Simulation tab. **Save preset…** stores every configuration field, the data-file path, visible result widgets and collapsed sections; the **Preset** dropdown loads one, and **Manage presets…** (or **Ctrl+O**) lets you load, rename, duplicate, delete, export or import preset files. Presets live in your ApplicationData folder; startup is always **(none)**, and a missing data file shows an inline message asking you to reselect it (see *Presets*). |
 | 2026-12-17 | Phase 6: **the Help tab is now the in-program guide.** It renders this manual from an embedded copy (works offline), with a searchable section list, highlighted matches, **F1** to open it, **Escape** to return, and a **?** icon beside each configuration field that jumps to the section explaining it (§10). |
 | 2026-11-19 | Phase 9A: the Data source strip appears only on the **Fit from data** path; on **Enter manually** there is no file to manage, but the Input tab stays available as a top tab. **p_exit/p_bypass** hide below two stages and cannot block Start while hidden. Each row's Kendall first letter now follows the engine-wide **Inter-arrival distribution** in **2 · Model**; the per-stage **Arrival distribution** dropdown is gone, replaced by a read-only **Inflow λᵢ / ρᵢ** line. Captions and unit badges always name the selected **Time unit** (§4; D-225, D-229). |
+| 2026-11-19 | Phase 9C: a load now fits arrival and per-stage service families from the uploaded file (§7.8). Auto-filled values disclose their winner and AIC; an explicit edit warns and is honoured; **Use the data fit** restores the winner. Effective p_exit/p_bypass are always disclosed. The Input histogram caption names the data winner after the run family on override. Stage names follow the file in place, but the stage count still needs an explicit **Sync stages to data** (D-236/B-014). |
 | 2026-11-18 | Phase 9Q.2 audit (D-249, §8a): the Variability caption now names **all five** entry forms for every model, and inline validation errors **clear the moment you correct the field** — they no longer wait for a second blur. No new control or workflow. |
 | 2026-11-18 | Phase 9Q.1 review (D-247, §8a): five spread entry forms now include **standard deviation σ** and **squared CV (C²)**; an amber hint explains why exponential spread makes M/G/1 (and G/G/1) agree with M/M/1. The worked table gained a **full-name column**, puts **each substitution step on its own line**, and labels `60 × Lq` as **aggregate customer wait per hour**. The formula sheet puts one formula per line and the redundant PASTA caption under the table was removed. |
 | 2026-11-18 | Phase 9Q: a fourth tab, **Theory**, sits between Input and Help (§4, §8a) — a single-server answer key for **M/M/1, M/G/1 and G/G/1** that needs no data file. Rate-wise/mean-wise entry and one shared time unit; spread entered as CV, variance or second moment; a **Worked substitutions** table and an expandable **Formula sheet** per model. **G/G/1 shows a prominent approximation notice** (Allen–Cunneen / Kingman, exact only when Ca² = 1) and deliberately omits P(wait). Arithmetic reuses the Core analytical widget; the Core/CLI Kingman wording was corrected without changing any formula (FR-UI-44, D-246). |
@@ -1617,72 +1674,6 @@ and `phase-9q-theory-gg1.png` (owner visual inspection still required — B-012)
 | 2026-09-13 | Added "Loading Real Data" (§7) — the M2 CLI path: `verify`, `fit`, `simulate-data`, required file format, error messages; renamed the headless command to `simulate-params` (§3) |
 | 2026-09-13 | Added "Running without a GUI" section (§3) — the M1 CLI path with the metrics explained, the ρ < 1 rule, and the event trace location |
 | 2026-09-13 | Initial draft |
-
-## Maximum patients admitted per session (Phase 8R)
-
-The calendar runs (one session, or a clinic week) have a field called **Maximum
-patients admitted per session**. It defaults to **85**, and it can be cleared to mean
-"no limit".
-
-- **What it limits.** Only patients who go to **Screening**. A patient sent straight
-  to the Doctor does not use a screening place, so a busy bypass stream does not
-  consume the cap.
-- **How it becomes a rate.** The cap is a number of people per session, so the
-  simulator divides it by the session length taken from the clinic calendar
-  (165 minutes as configured). Change the session length and the cap rate changes with
-  it — nothing is hardcoded.
-- **What you see.** If the fitted demand is higher than the cap allows, the figures
-  show the capped rate. The **offered** rate stays visible so you can see how much
-  demand the cap turned away.
-- **If a run is refused for being unstable**, the message now names both numbers: the
-  fitted rate before the cap, and the capped rate the refusal was decided on.
-- **When it is hidden.** A diagnostic trace has no session, so the field is hidden
-  rather than shown as a limit that is not applied.
-
-## Bypass in a two-stage clinic (Phase 8R)
-
-A file with only **Screening** and **Doctor** columns is a valid two-stage network.
-There is no reception to route through, so the field is described in terms of the
-**first stage**:
-
-- The bypass draw happens **at the moment the patient arrives**, and a patient sent
-  straight to the Doctor never enters Screening at all.
-- Screening's arrival rate therefore falls to `λ × (1 − bypass)`.
-- The Doctor's arrival rate is the bypass stream plus the screened patients who
-  continue.
-
-In a three-stage network nothing changes: the draw happens on completion of the stage
-**before** the skipped one, which is the same place it always happened.
-
-## Backlog and drain (Phase 8R)
-
-The Performance Measures section has a second table, **Backlog and drain**:
-
-- **Backlog at close** — patients still queued or in service when arrivals stopped
-  for the session.
-- **Drain** — minutes from that point until the stage finished with its last patient.
-  It is how long the clinic needed to clear the room.
-- **Basis** — reads `single session` for one session and `average of N sessions` for a
-  clinic week, so a multi-day figure is never passed off as a single day's.
-- The summary line is the **slowest** stage's drain, not the total, because the system
-  is empty once its slowest stage is empty.
-
-### Two different numbers for one quantity (Phase 8R.1)
-
-On a clinic week, each row is **that stage's own average** across the sessions. The
-same quantity also has a single end-of-run reading, and both can be on screen at once,
-so each one names itself:
-
-| Where | What it says |
-|-------|--------------|
-| Results table, `average of N sessions` | the typical session for **that** stage |
-| Calculations dialog, `final session` | the state when the **last** session closed |
-| Calculations dialog, `mean across N sessions` | the average, with the range, e.g. `(range 2-11)` |
-
-The two are not interchangeable. A quiet final session can sit well below the average,
-which is exactly what the range is there to show. A one-session run has no range to
-show, so it prints the single figure and nothing else.
-| 2026-11-19 | Phase 9C: a load now fits arrival and per-stage service families from the uploaded file (§7.8). Auto-filled values disclose their winner and AIC; an explicit edit warns and is honoured; **Use the data fit** restores the winner. Effective p_exit/p_bypass are always disclosed. The Input histogram caption names the data winner after the run family on override. Stage names follow the file in place, but the stage count still needs an explicit **Sync stages to data** (D-236/B-014). |
 
 ## Priority scheduling and report exports (feature/priority-handling)
 

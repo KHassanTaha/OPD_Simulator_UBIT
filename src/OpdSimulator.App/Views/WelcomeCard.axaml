@@ -125,11 +125,7 @@
                                    FontSize="{DynamicResource FontSizeLabel}"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource BrushTextPrimary}"/>
-                        <WrapPanel>
-                            <TextBlock Text="{Binding CourseCode}" Classes="Caption" FontWeight="SemiBold"/>
-                            <TextBlock Text=" · " Classes="Caption"/>
-                            <TextBlock Text="{Binding CourseName}" Classes="Caption"/>
-                        </WrapPanel>
+                        <TextBlock Text="{Binding CourseIdentity}" Classes="Caption"/>
                         <TextBlock Text="{Binding Professor}"
                                    Classes="Caption"
                                    Foreground="{DynamicResource BrushTextMuted}"/>
