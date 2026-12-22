@@ -1,3 +1,50 @@
+Session Handoff — 2026-12-22 16:43
+Branch: feature/priority-handling
+Status: Clean
+
+Done
+[x] Live welcome network, clinic icon and priority explanation.
+
+In Progress
+None
+
+What is complete:
+Welcome shows live configured stage names, counts and effective early-exit/bypass routes. Pending inputs have a corresponding pending state. Owner-supplied square mark is used in header, welcome banner, window icon and Windows executable. UI clarifies patient priority versus the stage's queue discipline.
+
+What remains:
+Native taskbar appearance and Linux runtime were not visually exercised.
+
+Next Session Should Start With
+Review the live application with the supplied icon.
+None.
+
+Blocked
+None for this task.
+
+Git State
+Commits made this session: b26353f feat: show live clinic configuration and brand application icon; handoff documentation.
+Pushed to origin: No — owner preference to push separately.
+Uncommitted changes: None
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1204 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.App: ClinicNetworkPreview, ConfigPanelViewModel, WelcomeCardViewModel, MainViewModel, welcome/header/config views, project application icon and logo assets.
+docs/: living records, launch guide and manual.
+tests/OpdSimulator.App.Tests/Phase5cFixesTests.cs: live network and icon regression.
+
+Decisions Made
+D-281 — Live welcome network and clinic mark.
+
+Assumptions Added/Changed
+[VERIFIED] Owner supplied the logo set; patient-level priority persists through stages while each stage selects its queue discipline.
+
+Notes for Next Session
+Windows apphost icon extracted and visually verified. Preview screenshot logs/screenshots/live-network-welcome-verified.png and executable icon logs/screenshots/opd-executable-icon.png. Restart with dotnet run --project src/OpdSimulator.App -c Release to rebuild and see changes.
+
 Session Handoff — 2026-12-22 16:17
 Branch: feature/priority-handling
 Status: Clean
