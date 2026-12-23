@@ -161,7 +161,7 @@ public static class TheoryWorkedSolutionBuilder
 
     private static TheoryWorkedRow Worked(
         string symbol, string name, string formula, string substitution, string value)
-        => new(symbol, name, formula, substitution, value);
+        => new(symbol, name, $"{symbol} {(formula.EndsWith("≈") ? "≈" : "=")} {formula.TrimEnd('≈', ' ')}", substitution, value);
 
     private static string WaitFormula(TheoryModel model) => model switch
     {

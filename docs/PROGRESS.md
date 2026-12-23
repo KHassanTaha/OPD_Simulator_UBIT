@@ -1,3 +1,336 @@
+Session Handoff — 2026-12-24 02:01
+Branch: feat/standalone-release
+Status: Clean verification, local edits
+
+Done
+FIT-301 Chi-square selection
+UI-303 Model labels and capacity feedback
+FIT-304 Import checks, alpha refresh and standalone Windows build
+
+In Progress
+None
+
+What is complete:
+Three CSV runs and isolated EXE startup verified.
+
+What remains:
+None for local delivery.
+
+Next Session Should Start With
+Review local changes before publishing.
+Review release archive if replacing an older build.
+
+Blocked
+None for this task.
+
+Git State
+Commits made this session: None
+Pushed to origin: No, local delivery with pre-existing uncommitted work
+Uncommitted changes: Fitting, UI, tests, documentation and existing handoff
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS, 1218 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.App/ViewModels: MainViewModel, StageRow, ConfigPanelViewModel
+docs/: TODO, PROGRESS, REQUIREMENTS, PRD, CONTEXT, DECISIONS, BLOCKERS, DEV_LAUNCH, USER_MANUAL
+tests/OpdSimulator.App.Tests: Phase8KScreenshots, Phase9CScreenshots, Phase9CAutoFitTests, Phase5RunFlowTests
+
+Decisions Made
+D-304 in DECISIONS.md, refresh automatic selection after changing alpha.
+
+Assumptions Added/Changed
+[VERIFIED] FIT-304 CSV results in CONTEXT.md.
+
+Notes for Next Session
+Windows x64 build in logs/OPD-Delivery/ChiSquare. Previous release ZIP unchanged.
+
+2026-12-24 UI-303 Codex updated fitted model labels and overload warnings. 70 focused tests passed. One test assumed an incorrect percentage; its assertion was revised and awaits rerun (B-286).
+
+Session Handoff — 2026-12-24 01:25
+Branch: feat/standalone-release
+Status: Blocked
+
+Done
+None
+
+In Progress
+None
+
+What is complete:
+Chi-square automatic selection and UI explanations implemented. Focused tests pass.
+
+What remains:
+Run the full UI gate with writable settings and screenshot paths (B-285).
+
+Next Session Should Start With
+Run the full regression gate in a normal development environment.
+
+Verify FIT-301 and close B-285 after the gate passes.
+
+Blocked
+FIT-301 full UI gate, B-285.
+
+Git State
+Commits made this session: None
+
+Pushed to origin: No, full gate blocked
+
+Uncommitted changes: Fitting, UI, tests, living docs and pre-existing CODEX_HANDOFF.md
+
+Build & Test
+dotnet build: PASS, 0 warnings
+
+dotnet test: FAIL full gate due to denied AppData and screenshot writes. Filtered gate 1146 passed, 0 failed.
+
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.Data/Fitting: GeneralDistributionFitter.cs, GeneralFitResult.cs
+src/OpdSimulator.App: AutoFitService.cs, ConfigPanelViewModel.cs, InputTab.axaml
+docs/: PRD.md, DECISIONS.md, TODO.md, REQUIREMENTS.md, BLOCKERS.md, CONTEXT.md, PROGRESS.md, USER_MANUAL.md
+tests/: GeneralDistributionFitterTests.cs, Phase8KTests.cs, Phase9CAutoFitTests.cs, Fixtures/sample_3stage_gof.csv
+
+Decisions Made
+D-301 — Chi-square non-rejection and simplicity preference.
+
+Assumptions Added/Changed
+[VERIFIED] Existing continuous chi-square fitting does not model minute rounding.
+
+Notes for Next Session
+The filtered gate excludes screenshot tests and three tests that write user settings. No commits or pushes were made.
+
+2026-12-24 FIT-301 Codex changed automatic selection to chi-square non-rejection with a simplicity preference. Focused fitting tests passed; the full UI gate encountered sandbox file permissions (B-285).
+
+2026-12-23 23:42 DOC-300 Codex created and reviewed the two-page frontend AI prompt disclosure.
+
+2026-12-23 22:36 DOC-299 Codex created and verified 29-page local application manual with 101 bookmarks, Word and PDF. No application changes.
+
+2026-12-23 22:21 VIVA-298 Local 12-page frontend and QA guide plus verified offline source pack. Prior release test evidence reused.
+
+2026-12-23 21:32 REP-297 Codex generated an editable report and matching PDF, checked both files, all 14 pages and all ten simulation rows. Source restored, local report only.
+
+2026-12-23 21:19 REL-296 Standalone release archive verified with EXE and project PDF. Build clean and 1213 tests passed.
+
+2026-12-23 21:05 REL-295 Codex verified standalone 37d4709 and 20-run study, rendered the 10-page project report and checked the professor ZIP. Local artifacts only.
+
+2026-12-23 20:58 UI-294 Codex updated the first Help section, Theory layout, spreadsheet preview, observed performance and worked input formulas. 1213 tests passed. Reviewed Input, Theory and Help frames.
+
+2026-12-23 20:43 UI-293 Codex cleared stale results on edits and reruns, guarded late callbacks and verified Clear All. Clean build and 1212 passing tests.
+
+2026-12-23 20:35 UI-292 Codex added stage model and queue discipline labels, system symbols and a stage notation key. Build clean, 1212 tests passed, overview screenshot checked.
+
+2026-12-23 16:39 VID-291 completed. Local narrated MP4 and 40-page PDF, seed 42, 1/2/3 servers. Capture test passed and source restored. No push.
+
+Session Handoff — 2026-12-23 16:27
+Branch: feature/responsive-server-gantt
+Status: Clean (release artifacts)
+
+Done
+[x] REL-290 Windows delivery, generated log cleanup and viva guide
+
+In Progress
+None
+
+What is complete: Standalone launch, 10-page render and log cleanup.
+What remains: None for distribution.
+
+Next Session Should Start With
+Review presentation materials.
+
+Blocked
+None
+
+Git State
+Commits made this session: None for packaging
+Pushed to origin: No, local delivery
+Uncommitted changes: Project notes and pre-existing CODEX_HANDOFF.md
+
+Build & Test
+dotnet build: PASS via Release publish
+dotnet test: Prior suite and focused checks in UI-289. No rerun for packaging.
+Warnings: None observed during startup
+
+Files Touched
+src/: None
+docs/: Release verification and tracking
+tests/: None
+
+Decisions Made
+[Ignored delivery folder](DECISIONS.md#d-290-2026-12-23)
+
+Assumptions Added/Changed
+[VERIFIED] Windows x64 startup without companion files
+
+Notes for Next Session
+Preserve logs/OPD-Delivery during cleanup.
+
+Session Handoff — 2026-12-23 16:18
+Branch: feature/responsive-server-gantt
+Status: Clean
+
+Done
+[x] UI-289 Horizontal preview scrolling, clearer formulas and inline validation feedback.
+
+In Progress
+None
+
+What is complete: Results → Analytical Validation shows progress, then a stage comparison or a reason below the button.
+
+What remains: None
+
+Next Session Should Start With
+Review the feature branch.
+
+Blocked
+None
+
+Git State
+Commits made this session: 0a83c4c preview and validation fixes
+Pushed to origin: Yes
+Uncommitted changes: Local handoff files only
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1,212 passed, 0 failed before the final guard. Both focused tests passed after it.
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.App: Modified preview, Input, Theory and validation views and view models
+docs/: Updated tracking and guides
+tests/: Updated ControlsSmokeTests and Phase8VGeneralArrivalTests
+
+Decisions Made
+Shared scrolling and Start eligibility [D-289](DECISIONS.md#d-289-2026-12-23)
+
+Assumptions Added/Changed
+[VERIFIED] Parameter construction alone can accept invalid manual input.
+
+Notes for Next Session
+Validation compares long-run simulated wait and queue length with theory.
+
+Session Handoff — 2026-12-23 15:52
+Branch: feature/priority-handling
+Status: Clean
+
+Done
+[x] UI-288 Server Gantt chart
+
+In Progress
+None
+What is complete: Server chart in Results and PDF with shared interval data and paging.
+What remains: None.
+
+Next Session Should Start With
+None
+Blocked
+None for UI-288.
+
+Git State
+Commits made this session: UI-288 local feature commit containing this entry.
+Pushed to origin: No, owner manages push.
+Uncommitted changes: Existing local CODEX_HANDOFF.md.
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1211 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src: JourneyChart, JourneyView, SimulationPdfReport, ResultsPanel
+docs: PRD, TODO, REQUIREMENTS, DECISIONS, CONTEXT, PROGRESS, USER_MANUAL and DEV_LAUNCH
+tests: PriorityReportTests
+
+Decisions Made
+Shared thirty-minute windows — DECISIONS.md#d-288-2026-12-23
+
+Assumptions Added/Changed
+[VERIFIED] Server IDs are stage-local and zero-based.
+
+Notes for Next Session
+Windows EXE in logs/server-gantt-release. Sample report in logs/server-gantt-report.pdf.
+Session Handoff — 2026-12-23 15:45
+Branch: feature/priority-handling
+Status: Clean
+
+Done
+[x] UI-287 Pin setup steps
+
+In Progress
+None
+What is complete: Sticky setup title and navigation, reset on step switch and clearer analytical validation explanation.
+What remains: None.
+
+Next Session Should Start With
+None
+Blocked
+None for UI-287.
+
+Git State
+Commits made this session: Local UI-287 commit containing this entry.
+Pushed to origin: No, owner manages push.
+Uncommitted changes: Existing local CODEX_HANDOFF.md.
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1211 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src: ConfigPanel, ResultsPanel, AnalyticalValidationService
+docs: PRD, TODO, REQUIREMENTS, DECISIONS, CONTEXT, PROGRESS, USER_MANUAL and DEV_LAUNCH
+tests: Phase3ShellTests
+
+Decisions Made
+Fixed setup row — DECISIONS.md#d-287-2026-12-23
+
+Assumptions Added/Changed
+[VERIFIED] Network comparison conditions in CONTEXT.md
+
+Notes for Next Session
+Windows executable in logs/sticky-release.
+Session Handoff — 2026-12-23 15:32
+Branch: feature/priority-handling
+Status: Clean
+
+Done
+[x] UI-286 Responsive shell and execution overhead
+
+In Progress
+None
+What is complete: Compact pane switching, visible Start button, responsive Input, Help and Theory, deferred Gantt and trace formatting, Release benchmark and standalone package.
+What remains: None for tested Windows layouts.
+
+Next Session Should Start With
+Check other physical displays if available.
+Blocked
+None for UI-286.
+
+Git State
+Commits made this session: UI-286 local commit containing this entry.
+Pushed to origin: No, owner manages push.
+Uncommitted changes: Existing local CODEX_HANDOFF.md.
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1211 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src: MainWindow, ConfigPanel, InputTab, GuidePanel, TheoryTab, Engine, ITraceSink, CollectionTraceSink, JourneyView and ResultsPanel
+docs: PRD, TODO, REQUIREMENTS, PROGRESS, CONTEXT, DECISIONS, DEV_LAUNCH and USER_MANUAL
+tests: Phase3ShellTests, PriorityReportTests, Phase9QTheoryTests
+
+Decisions Made
+Adaptive panes and deferred work — DECISIONS.md#d-286-2026-12-23
+
+Assumptions Added/Changed
+[VERIFIED] Engine benchmark and record equivalence in CONTEXT.md.
+
+Notes for Next Session
+Latest EXE in logs/responsive-release. Headless resize tests include 640 by 400. Linux and real monitor DPI changes untested.
 Session Handoff — 2026-12-23 00:04
 Branch: feature/priority-handling
 Status: Clean
@@ -6432,3 +6765,7 @@ Not done, deliberately: no change to the D-137 steady-state gate, so the widget 
 2026-12-22 23:23 QA-284 Codex compared the HTML and PDF checks and updated model selection, setup summaries, validation window and preset shape handling. Build passed. Regression in progress.
 
 2026-12-23 UI-285 Codex verified the 123-patient UI page, route sequence, early exits and PDF layout. Standalone package published. Rechecking integer display assertions.
+
+2026-12-23 UI-286 Codex tested window bounds and Gantt deferral and published a separate Windows executable. Benchmarked original and updated Release engines with matching patient records.
+
+2026-12-23 UI-287 Codex moved setup navigation above scrolling fields, reset the offset on step changes and clarified validation guidance. A transparent hit surface preserves panel interaction in the header margins.

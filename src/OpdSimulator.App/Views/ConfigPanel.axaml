@@ -11,23 +11,8 @@
          PinnedFooterBar pinned under the scroll area (D-XXX, DECISIONS.md).
          Tab order per section follows visual order; each ValidatedField is a
          single tab stop (its inner TextBox) and validates on blur (FR-UI-17). -->
-    <Grid RowDefinitions="*,Auto,Auto" Background="Transparent">
-
-        <!-- Phase 8F (D-142): the padding moved OFF the ScrollViewer and onto a
-             Border wrapping the content. ScrollViewer.Padding is not part of
-             the scrollable extent — measured on this panel, Extent came out
-             32 px short of the content's own height (content − 2×padding), so
-             its bottom padding was dead space the user could never scroll to
-             and the last section stayed clipped under the pinned footer.
-             Border.Padding is part of the desired size, so it scrolls. A
-             StackPanel cannot host it — Avalonia's Panel has no Padding. -->
-        <ScrollViewer Grid.Row="0"
-                      VerticalScrollBarVisibility="Auto">
-
-            <Border Padding="16,14,16,16">
-            <StackPanel Spacing="12">
-
-                <StackPanel Spacing="8">
+    <Grid RowDefinitions="Auto,*,Auto,Auto" Background="Transparent">
+                <StackPanel x:Name="SetupHeader" Margin="16,12,16,6" Spacing="8">
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Grid.Column="0"
                                    Text="Simulation Setup"
@@ -63,6 +48,22 @@
                                 Classes.active="{Binding IsStep3}"/>
                     </Grid>
                 </StackPanel>
+
+
+
+        <!-- Phase 8F (D-142): the padding moved OFF the ScrollViewer and onto a
+             Border wrapping the content. ScrollViewer.Padding is not part of
+             the scrollable extent — measured on this panel, Extent came out
+             32 px short of the content's own height (content − 2×padding), so
+             its bottom padding was dead space the user could never scroll to
+             and the last section stayed clipped under the pinned footer.
+             Border.Padding is part of the desired size, so it scrolls. A
+             StackPanel cannot host it — Avalonia's Panel has no Padding. -->
+        <ScrollViewer x:Name="SetupFields" Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto">
+
+            <Border Padding="16,6,16,16">
+            <StackPanel Spacing="12">
 
                 <!-- ═══════ STEP 1: Data & Source ═══════ -->
                 <StackPanel Spacing="12" IsVisible="{Binding IsStep1}">
@@ -576,13 +577,15 @@
              while Start is disabled. Suppressed until the user interacts with
              the panel so a fresh launch is not greeted by an error (Phase 8X);
              hides itself when nothing is missing. -->
-        <controls:ErrorBanner Grid.Row="1"
+        <ScrollViewer Grid.Row="2" MaxHeight="88" VerticalScrollBarVisibility="Auto">
+        <controls:ErrorBanner
                               Margin="{DynamicResource ThicknessWindowPadding}"
                               Message="{Binding StartBlockedBannerMessage}"
                               ToolTip.Tip="Shows which required inputs are missing before the simulation can start"/>
+        </ScrollViewer>
 
         <!-- Pinned primary action: stays visible while the config scrolls. -->
-        <controls:PinnedFooterBar Grid.Row="2"
+        <controls:PinnedFooterBar Grid.Row="3"
                                   PrimaryText="Start Calculation"
                                   PrimaryCommand="{Binding StartCalculationCommand}"
                                   PrimaryIsEnabled="{Binding StartIsEnabled}"

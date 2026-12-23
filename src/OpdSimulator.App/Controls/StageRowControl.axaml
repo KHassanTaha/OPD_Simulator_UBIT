@@ -43,7 +43,7 @@
                  shortcut and reveals the service-family dropdown instead. -->
             <controls:DropdownField x:Name="ModelPicker" Label="Model"
                                          Placeholder="Custom · see Advanced"
-                                         Tooltip="Kendall notation shortcut. The first letter follows the Model section's arrival family; choose the service family and server count here."
+                                         Tooltip="Configured family shortcut. The first letter follows the external arrival family. Downstream patients arrive through stage transfers; their inflow need not be Poisson."
                                          Items="{Binding ModelOptions}"
                                          SelectedItem="{Binding SelectedModel, Mode=OneWay}"
                                          IsVisible="{Binding !UseAdvancedSetup}"
@@ -152,12 +152,12 @@
                     Padding="{DynamicResource ThicknessSpaceS}"
                     IsVisible="{Binding AutoFitBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <StackPanel Spacing="2">
-                    <TextBlock Text="G/G/c auto-fit"
+                    <TextBlock Text="Auto-fitted service"
                                FontSize="{DynamicResource FontSizeCaption}"
                                Foreground="{DynamicResource BrushTextSecondary}"/>
                     <TextBlock Text="{Binding AutoFitBadge}"
                                TextWrapping="Wrap"
-                               ToolTip.Tip="The family the fitter chose for this stage's observed service times, with its AIC and the chi-square p-value. Change the family by hand and this verdict is cleared."/>
+                               ToolTip.Tip="The service family selected by chi-square fitting. The model shortcut uses the configured external arrival family; downstream transfers follow the network."/>
                 </StackPanel>
             </Border>
 

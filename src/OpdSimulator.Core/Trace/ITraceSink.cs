@@ -12,6 +12,12 @@ namespace OpdSimulator.Core.Trace;
 /// </remarks>
 public interface ITraceSink
 {
+    /// <summary>Whether this sink consumes simulation events.</summary>
+    bool RecordsEvents => true;
+
+    /// <summary>Whether to construct random draw descriptions for this sink.</summary>
+    bool RecordsDraws => true;
+
     /// <summary>
     /// Records one trace event in simulation order.
     /// </summary>

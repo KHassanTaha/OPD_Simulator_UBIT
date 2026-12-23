@@ -8,8 +8,8 @@
         Icon="avares://OpdSimulator.App/Assets/opd-clinic.ico"
         Width="1200"
         Height="760"
-        MinWidth="1100"
-        MinHeight="700"
+        MinWidth="640"
+        MinHeight="400"
         WindowStartupLocation="CenterScreen"
         WindowState="Maximized"
         Background="{DynamicResource BrushBackgroundWindow}">
@@ -65,7 +65,7 @@
 
                 <Button Grid.Column="3" Content="Input" Classes="SecondaryButton" Click="OpenInput"
                         ToolTip.Tip="Preview a file and review distribution fits"/>
-                <Border Grid.Column="4"
+                <Border x:Name="HoursBadge" Grid.Column="4"
                         Background="{DynamicResource BrushSurfaceSubtle}"
                         BorderBrush="{DynamicResource BrushBorderDefault}"
                         BorderThickness="1"
@@ -108,25 +108,35 @@
                             </StackPanel>
                         </DataTemplate>
                     </TabItem.HeaderTemplate>
-                    <Grid ColumnDefinitions="380,6,*" Background="{DynamicResource BrushBackgroundWindow}">
-                        <Border Grid.Column="0"
+                    <Grid x:Name="Workspace" RowDefinitions="Auto,*" Background="{DynamicResource BrushBackgroundWindow}">
+                    <Grid x:Name="PanePicker" ColumnDefinitions="*,*" Margin="8,4" ColumnSpacing="6" IsVisible="False">
+                        <Button x:Name="SetupButton" Content="Simulation setup" HorizontalAlignment="Stretch"/>
+                        <Button x:Name="OutputButton" Grid.Column="1" Content="Overview &amp; results" HorizontalAlignment="Stretch"/>
+                    </Grid>
+                    <Grid Grid.Row="1" x:Name="SimulationSplit">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="380" MinWidth="380"/>
+                            <ColumnDefinition Width="6"/>
+                            <ColumnDefinition Width="*" MinWidth="590"/>
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="SetupPane" Grid.Column="0"
                                 Background="{DynamicResource BrushBackgroundPanel}"
                                 BorderBrush="{DynamicResource BrushBorderSubtle}"
                                 BorderThickness="1,0,1,0"
                                 Padding="0">
                             <views:ConfigPanel x:Name="ConfigView" DataContext="{Binding Config}"/>
                         </Border>
-                        <GridSplitter Grid.Column="1"
+                        <GridSplitter x:Name="PaneDivider" Grid.Column="1"
                                       Width="6"
                                       Classes="ModernSplitter"
                                       HorizontalAlignment="Stretch"
                                       VerticalAlignment="Stretch"/>
-                        <Border Grid.Column="2"
-                                MinWidth="540"
+                        <Border x:Name="OutputPane" Grid.Column="2"
                                 Background="{DynamicResource BrushBackgroundWindow}"
                                 Padding="0">
                             <views:ResultsPanel DataContext="{Binding Results}"/>
                         </Border>
+                    </Grid>
                     </Grid>
                 </TabItem>
 

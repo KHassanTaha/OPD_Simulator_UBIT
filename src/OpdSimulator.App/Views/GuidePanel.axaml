@@ -7,7 +7,7 @@
     <!-- In-program guide (FR-UI-18, AGENTS §17.1): searchable section list on
          the left, the selected section rendered on the right. F1 focuses the
          search box; Escape returns to the previous tab (MainWindow). -->
-    <Grid ColumnDefinitions="286,16,*">
+    <Grid x:Name="GuideSplit" ColumnDefinitions="286,16,*">
 
         <Border Grid.Column="0"
                 Classes="PanelCard"

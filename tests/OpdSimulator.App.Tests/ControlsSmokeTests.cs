@@ -222,6 +222,30 @@ public class ControlsSmokeTests
     }
 
     [AvaloniaFact]
+    public void WidePreviewScrollsHeadersAndRowsTogether()
+    {
+        var cells = Enumerable.Range(1, 12).Select(i => $"Column{i}").ToArray();
+        var table = new DataPreviewTable { ColumnTitles = cells, Rows = new[] { cells } };
+        var window = Host(table, 640, 400);
+        try
+        {
+            var scroll = table.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "PreviewScroll");
+            Assert.True(scroll.Extent.Width > scroll.Viewport.Width);
+            scroll.Offset = new Vector(scroll.Extent.Width, 0);
+            window.UpdateLayout();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.True(scroll.Offset.X > 0);
+            var last = table.GetVisualDescendants().OfType<SelectableTextBlock>().Single(c => c.Text == "Column12");
+            var header = table.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Column12"));
+            var x = last.TranslatePoint(default, scroll)!.Value.X;
+            Assert.InRange(x, 0, scroll.Bounds.Width - last.Bounds.Width + 1);
+            Assert.InRange(Math.Abs(x - header.TranslatePoint(default, scroll)!.Value.X), 0, 5);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void DataPreviewTable_HeadersAndSortCycle_AscDescOriginal()
     {
         var table = new DataPreviewTable

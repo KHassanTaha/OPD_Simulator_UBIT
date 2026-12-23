@@ -12,7 +12,11 @@ public sealed class CollectionTraceSink : ITraceSink
 {
     private readonly int _capacity;
     private readonly TraceLevel _level;
-    private readonly Queue<string> _lines = new(1024);
+    /// <inheritdoc/>
+    public bool RecordsEvents => _level != TraceLevel.Minimal;
+
+    /// <inheritdoc/>
+    public bool RecordsDraws => _level >= TraceLevel.Debug;
     private readonly Queue<TraceEvent> _events = new(1024);
     private readonly List<TraceEvent>? _fullEvents;
 
@@ -37,7 +41,7 @@ public sealed class CollectionTraceSink : ITraceSink
     }
 
     /// <summary>Gets the rendered lines in simulation order, oldest first.</summary>
-    public IReadOnlyList<string> Lines => _lines.ToArray();
+    public IReadOnlyList<string> Lines => _events.Select(evt => TraceFormatter.Format(evt, _level)!).ToArray();
 
     /// <summary>
     /// Gets the structured events behind <see cref="Lines"/>, in the same order
@@ -53,25 +57,14 @@ public sealed class CollectionTraceSink : ITraceSink
     /// <inheritdoc/>
     public void Write(TraceEvent evt)
     {
-        if (_level == TraceLevel.Minimal)
-        {
+        // Only format the bounded tail when requested. Earlier records
+        // remain structured for PDF export without duplicating strings.
+        if (!RecordsEvents || (evt.Type == TraceEventType.Rng && !RecordsDraws))
             return;
-        }
-
-        string? line = TraceFormatter.Format(evt, _level);
-        if (line is null)
-        {
-            return;
-        }
 
         _fullEvents?.Add(evt);
-        if (_lines.Count >= _capacity)
-        {
-            _lines.Dequeue();
+        if (_events.Count >= _capacity)
             _events.Dequeue();
-        }
-
-        _lines.Enqueue(line);
         _events.Enqueue(evt);
     }
 

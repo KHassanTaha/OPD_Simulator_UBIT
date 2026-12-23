@@ -21,6 +21,8 @@ public partial class GuidePanel : UserControl
     public GuidePanel()
     {
         InitializeComponent();
+        SizeChanged += (_, e) => GuideSplit.ColumnDefinitions[0].Width =
+            new GridLength(Math.Clamp(e.NewSize.Width * .32, 160, 286));
     }
 
     /// <summary>Moves focus to the search box when the guide opens (keyboard contract).</summary>
@@ -30,17 +32,31 @@ public partial class GuidePanel : UserControl
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (DataContext is GuideViewModel vm)
+        if (_guide != null) _guide.PropertyChanged -= GuideChanged;
+        _guide = DataContext as GuideViewModel;
+        if (_guide != null) _guide.PropertyChanged += GuideChanged;
+        ScheduleRender();
+    }
+
+    private GuideViewModel? _guide;
+    private bool _renderPending;
+
+    private void GuideChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName is nameof(GuideViewModel.Selected) or nameof(GuideViewModel.SearchText))
+            ScheduleRender();
+    }
+
+    // Search and selection often change together. Render only the latest state.
+    private void ScheduleRender()
+    {
+        if (_renderPending) return;
+        _renderPending = true;
+        Dispatcher.UIThread.Post(() =>
         {
-            vm.PropertyChanged += (_, args) =>
-            {
-                if (args.PropertyName is nameof(GuideViewModel.Selected) or nameof(GuideViewModel.SearchText))
-                {
-                    Dispatcher.UIThread.Post(() => Render(vm.Selected, vm.SearchText));
-                }
-            };
-            Dispatcher.UIThread.Post(() => Render(vm.Selected, vm.SearchText));
-        }
+            _renderPending = false;
+            if (_guide != null) Render(_guide.Selected, _guide.SearchText);
+        });
     }
 
     private void Render(GuideSection? section, string? query)

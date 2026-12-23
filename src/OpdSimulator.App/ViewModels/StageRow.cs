@@ -499,7 +499,7 @@ public partial class StageRow : ObservableObject
     /// <summary>Maps a recorded arrival family to its Kendall first token.</summary>
     /// <param name="family">The engine-wide arrival family.</param>
     /// <returns>M, D or G.</returns>
-    private static string ArrivalToken(DistributionFamily family) => family switch
+    internal static string ArrivalToken(DistributionFamily family) => family switch
     {
         DistributionFamily.Exponential => "M",
         DistributionFamily.Deterministic => "D",
@@ -706,8 +706,10 @@ public partial class StageRow : ObservableObject
         _suppressNotationSync = true;
         try
         {
-            SelectedModel = fitted && ModelOptions.Contains(general) ? general
-                : service != "G" && ModelOptions.Contains(candidate) ? candidate
+            // A fitted family can often be represented by a concrete shortcut.
+            // Keep G/G/c for families without a supported concrete shortcut.
+            SelectedModel = service != "G" && ModelOptions.Contains(candidate) ? candidate
+                : fitted && ModelOptions.Contains(general) ? general
                 : CustomModel;
         }
         finally
@@ -783,6 +785,7 @@ public partial class StageRow : ObservableObject
         }
 
         ApplyFittedShape(spec);
+        RefreshShortcut(fitted: true);
         FamilyProvenance = FieldProvenance.AutoFitted;
         MuValue = string.Empty;
         MuProvenance = MuProvenance.Default;

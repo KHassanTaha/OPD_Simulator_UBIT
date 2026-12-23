@@ -12,7 +12,17 @@ namespace OpdSimulator.App.Views;
 /// </summary>
 public partial class InputTab : UserControl
 {
-    public InputTab() => InitializeComponent();
+    public InputTab()
+    {
+        InitializeComponent();
+        SizeChanged += (_, e) =>
+        {
+            bool stacked = e.NewSize.Width < 890;
+            InputColumns.ColumnDefinitions[1].Width = stacked ? new GridLength(0) : GridLength.Star;
+            Grid.SetColumn(FitPanel, stacked ? 0 : 1);
+            Grid.SetRow(FitPanel, stacked ? 1 : 0);
+        };
+    }
 
     private async void DownloadSampleCsv(object? sender, RoutedEventArgs args)
     {

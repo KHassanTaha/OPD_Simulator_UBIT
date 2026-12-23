@@ -75,10 +75,10 @@ public class Phase8KTests
             combo.SelectedItem = "G/G/2";
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             Assert.Equal("2", fitted.Servers.Value);
-            Assert.Equal("G/G/2", combo.SelectedItem);
+            Assert.Equal($"{fitted.ArrivalLetter}/{StageRow.ArrivalToken(fitted.ServiceFamily)}/2", combo.SelectedItem);
             fitted.Servers.Value = "3";
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            Assert.Equal("G/G/3", combo.SelectedItem);
+            Assert.Equal($"{fitted.ArrivalLetter}/{StageRow.ArrivalToken(fitted.ServiceFamily)}/3", combo.SelectedItem);
         }
         finally { window.Close(); }
     }
@@ -622,6 +622,9 @@ public class Phase8KTests
         var dir = AppContext.BaseDirectory;
         for (int i = 0; i < 8 && dir is not null; i++)
         {
+            var fixture = Path.Combine(dir, "tests", "Fixtures", fileName);
+            if (File.Exists(fixture))
+                return fixture;
             var candidate = Path.Combine(dir, "samples", fileName);
             if (File.Exists(candidate))
             {
@@ -643,12 +646,25 @@ public class Phase8KTests
     private static (ConfigPanelViewModel Panel, StageRow Screening) ScreeningWithData()
     {
         var panel = Panel(3);
-        panel.ApplyLoadedFile(VariablePath());
+        panel.ApplyLoadedFile(SamplePath("sample_3stage_gof.csv"));
         return (panel, panel.StageRows[1]);
     }
 
     [Fact]
-    public void AutoFit_Succeeds_SetsBadgeWithFiniteAic_AndKeepsGGNotation()
+    public void FittedExponentialService_ShowsConcreteShortcut()
+    {
+        var row = Panel(1).StageRows[0];
+        row.ApplyFittedShape(new DistributionSpec(DistributionFamily.Exponential, 1));
+        for (int servers = 1; servers <= 3; servers++)
+        {
+            row.Servers.Value = servers.ToString();
+            row.RefreshShortcut(fitted: true);
+            Assert.Equal($"M/M/{servers}", row.SelectedModel);
+        }
+    }
+
+    [Fact]
+    public void AutoFit_Succeeds_SetsBadgeAndShowsConfiguredNotation()
     {
         // Why it matters: this is the whole point of G/G/c. The user names no family,
         // the fitter picks one from the data, and the panel has to say which — with a
@@ -666,7 +682,7 @@ public class Phase8KTests
         Assert.NotNull(row.AutoFitBadge);
         Assert.Contains("Best fit:", row.AutoFitBadge);
         AssertNoNonFiniteNumber(row.AutoFitBadge);
-        Assert.Equal("G/G/1", row.SelectedModel);
+        Assert.Equal($"{row.ArrivalLetter}/{StageRow.ArrivalToken(row.ServiceFamily)}/1", row.SelectedModel);
     }
 
     [Fact]
@@ -784,7 +800,8 @@ public class Phase8KTests
         row.SelectedModel = "G/G/1";
         Assert.NotNull(row.AutoFitBadge);
 
-        row.ServiceFamily = DistributionFamily.Exponential;
+        row.ServiceFamily = row.ServiceFamily == DistributionFamily.Exponential
+            ? DistributionFamily.Gamma : DistributionFamily.Exponential;
 
         Assert.Null(row.AutoFitBadge);
     }
@@ -808,7 +825,7 @@ public class Phase8KTests
         Assert.True(row.HasInlineError);
 
         // ...and is cleared once the stage can actually be fitted.
-        panel.ApplyLoadedFile(VariablePath());
+        panel.ApplyLoadedFile(SamplePath("sample_3stage_gof.csv"));
         row.SelectedModel = "G/G/2";
         Assert.False(row.HasInlineError);
         Assert.NotNull(row.AutoFitBadge);

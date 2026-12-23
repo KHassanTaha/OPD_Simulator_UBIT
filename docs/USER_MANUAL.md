@@ -8,6 +8,36 @@
 
 ---
 
+## Quick start • Run your first simulation
+
+1. Open **Input**. Choose **Download Sample CSV** to see the required columns, or upload your own CSV or Excel file.
+2. Read the historical summary. Check highlighted rows and scroll sideways to inspect later columns. Click a heading to sort. Click twice more to restore file order.
+3. Open the worked calculations. Choose **MLE** for the rate based on gaps between arrivals, or **Window** for all arrivals over the observed operating time. Check the distribution charts before accepting a fit.
+4. Go to **Simulation**. In **Data**, use the uploaded file. Without a file, choose manual entry and supply your own rates.
+5. In **Model**, check the time unit and set the server count at each stage. Use FIFO for arrival order. If a stage shows ρ ≥ 1, check the rates and capacity before starting.
+6. In **Run**, choose the duration and admission limit. Set a seed in Advanced to repeat the experiment. Select **Start Calculation**.
+7. Read the model and queue rule under **Run complete**. Check average wait (Wq), queue length (Lq) and time in the system (W). Open the patient or server Gantt chart to investigate a delay.
+8. Use **View Calculations** to explain the results. Choose **Export PDF Report** before changing an input, since edits clear the previous run.
+
+## Quick start • Understand your numbers
+
+- **Input** describes recorded visits. Mean wait and service use complete, chronological visits with a matching departure stage. Blank stages are skipped. The sample count tells you how many visits qualified.
+- **Distribution fit** compares data with a model. A small p-value below your significance level rejects the fit. A high p-value does not prove the model.
+- **Theory** solves a separate single-server example. Select a model and unit, enter rates or mean times, then leave the field to update the worked answer. General models may also require variability.
+- **Analytical Validation** runs a separate long experiment. Read the comparison or the reason it cannot run below its button.
+
+### Try it without a file
+
+For a file-based run, follow Quick start. To practise without a file, try this example.
+
+1. Select manual entry. Choose minutes, rates and exponential arrivals. Set λ to 0.5 patients per minute.
+2. Choose three stages with exponential service. Set Reception to one server at 0.8, Screening to two at 0.6 and Doctor to three at 0.4. Rates are per server per minute.
+3. Use FIFO. Set Screening exit probability to 0.4 and bypass to zero.
+4. Choose a single day. For repeatable results enable Advanced and enter seed 42. For multiple days select the multi-day option and enter the number of days.
+5. Start the calculation. Compare the stage waits. Change only the Reception server count and rerun to compare the two staffing plans.
+
+---
+
 ## 1. What This Program Does
 
 The simulator predicts how patients move through an OPD clinic:
@@ -1499,12 +1529,15 @@ them and the validation fixture: `bash scripts/make-sample-data.sh`.
 
 When you load a usable CSV/XLSX file, the app fits the arrival pattern and each
 stage's service pattern from **that file** and uses the winners for the run. It
-does this once, in the background; **Start** is disabled while the fit is in
+does this on load and when you change the significance level in the background, **Start** is disabled while the fit is in
 progress. Nothing about the fit is saved between launches.
 
 **What you see.** Under **Inter-arrival distribution** and beside each stage's
 **Service family**, a line says what the load decided and quotes the winning
-family's AIC and chi-square p-value. The **Input** tab's histogram draws that
+family's chi-square p-value. Selection prefers fewer fitted parameters among
+models not rejected at the chosen alpha, then higher p-values for equal
+complexity. If none pass, the previous family remains with a warning. The
+**Input** tab's histogram draws that
 same winner, so the chart and the run agree. If a stage has too few timings
 (the Doctor stage in `sample_3stage_clinic.csv` has six), it keeps its previous
 family and says "insufficient samples"; the other stages still fit and the run
@@ -1694,3 +1727,27 @@ In View Calculations, use Jump to section to open Performance charts, Patient re
 
 ### Patient Gantt chart
 Expand Patient Gantt chart on Results and page through 20 patients at a time. Each bar begins at arrival. The scale shows minutes since arrival, while the labels show absolute simulation minutes. Hover for service and waiting times. The black marker indicates exit. The PDF includes all journeys. Time labels round to whole minutes, clocks use HH:mm and calculations retain full precision. In Event Trace, END_SVC precedes ROUTE (for example Reception → Screening), followed by START_SVC when a server is available.
+
+### Guided setup, compact windows and result updates
+
+**Compact windows.** On small desktops, the navigation rail collapses. When the two panes no longer fit, use Simulation setup and Overview & results to switch views. Start Calculation stays below the scrolling setup. Starting a run opens results. Switch back to edit without losing entries. Input stacks the preview and fit panels on narrow windows. In Theory, scroll the worked substitutions horizontally to see the remaining columns.
+
+**Setup navigation.** The Simulation Setup title and Data, Model and Run buttons stay visible while the fields scroll. Switching steps starts at the top of the new step.
+
+### Server Gantt chart
+
+Open Server Gantt chart below Patient Gantt chart in Results. Compare servers on a common 30-minute timeline. The first number is the stage and S0 is its first server. Hover for the patient and service times. Grey shows idle time. Next and Previous skip empty windows. A service spanning two windows keeps its original start and end labels. The PDF includes the same chart.
+
+### Reading wide previews and comparisons
+
+Drag the bottom scrollbar under Data preview to move headers and cells together. Expand How the distribution is selected for the chi-square rule. Automatic selection prefers fewer parameters among passing fits, then the higher p-value for ties. If none pass, the current selection remains and a warning is shown. In Analytical validation, run the comparison to see progress and then the stage table or the reason it is unavailable directly beneath the button. Δ% measures the relative gap in waiting time using unrounded values.
+
+### Reading the run header
+
+The model labels follow setup notation (external arrival family / service family / servers). M means exponential, D fixed and G general. Transfers follow upstream completions. FIFO serves in arrival order. Wq is mean waiting time, Lq mean queue length, W mean system time, X throughput, N served and T operating time. Compare expected load ρ with observed utilization U.
+
+### Changing a completed run
+
+Export results before editing the setup. Changing the data or simulation inputs clears previous results. Starting again replaces the previous output immediately. Switching setup steps preserves results.
+
+**Sidebar model and overload warning.** After fitting, the model picker shows a supported concrete shortcut such as M/M/2 when available. The auto-fit badge identifies the service fit. The first letter describes the external arrival family. Downstream arrivals follow transfers. Start is blocked when any stage has offered load ρ ≥ 1. The warning names the stage and percentage. Check arrival and service rates and server counts.

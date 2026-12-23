@@ -21,16 +21,77 @@ public partial class MainWindow : Window
 
     private int _tabBeforeHelp;
 
+    private bool _singlePane;
+    private bool _showOutput;
+    private bool _autoCompact;
+    private double _setupWidth = 380;
+
     public MainWindow()
     {
         InitializeComponent();
+        SetupButton.Click += (_, _) => SelectPane(false);
+        OutputButton.Click += (_, _) => SelectPane(true);
+        SizeChanged += (_, e) =>
+        {
+            HoursBadge.IsVisible = e.NewSize.Width >= 800;
+            bool compact = e.NewSize.Width < 1160 || e.NewSize.Height < 505;
+            if (compact && CompactRail.IsChecked != true)
+            {
+                CompactRail.IsChecked = true;
+                _autoCompact = true;
+            }
+            else if (!compact && _autoCompact)
+            {
+                CompactRail.IsChecked = false;
+                _autoCompact = false;
+            }
+        };
+        Workspace.SizeChanged += (_, e) => ResizeWorkspace(e.NewSize.Width);
 
         if (DataContext is MainViewModel vm)
         {
+            vm.Results.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(vm.Results.IsBusy) && vm.Results.IsBusy)
+                    SelectPane(true);
+                if (e.PropertyName == nameof(vm.Results.HasRun) && !vm.Results.HasRun)
+                    SelectPane(false);
+            };
             vm.TabSelectionChanged += OnTabSelectionChanged;
             vm.HelpRequested += OnHelpRequested;
             vm.PickDataFileAsync = PickDataFileAsync;
         }
+    }
+
+    private void ResizeWorkspace(double width)
+    {
+        if (width <= 0) return;
+        bool narrow = width < 976;
+        var columns = SimulationSplit.ColumnDefinitions;
+        if (narrow != _singlePane)
+        {
+            if (narrow) _setupWidth = Math.Max(380, columns[0].ActualWidth);
+            _singlePane = narrow;
+            PanePicker.IsVisible = narrow;
+            PaneDivider.IsVisible = !narrow;
+            columns[0].MinWidth = narrow ? 0 : 380;
+            columns[2].MinWidth = narrow ? 0 : 590;
+            columns[1].Width = new GridLength(narrow ? 0 : 6);
+            columns[0].Width = new GridLength(narrow ? 0 : Math.Min(_setupWidth, width - 596));
+            SelectPane(_showOutput);
+        }
+        if (!narrow && columns[0].Width.Value > width - 596)
+            columns[0].Width = new GridLength(width - 596);
+    }
+
+    private void SelectPane(bool output)
+    {
+        _showOutput = output;
+        Grid.SetColumn(SetupPane, _singlePane ? 2 : 0);
+        SetupPane.IsVisible = !_singlePane || !output;
+        OutputPane.IsVisible = !_singlePane || output;
+        SetupButton.IsEnabled = output;
+        OutputButton.IsEnabled = !output;
     }
 
     /// <summary>

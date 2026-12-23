@@ -13,7 +13,7 @@
     <Grid RowDefinitions="Auto,*" Margin="16" RowSpacing="14">
             <!-- Upload / clear header card -->
             <Border Classes="PanelCard" Padding="16,14">
-                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10" RowSpacing="8">
+                <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10" RowSpacing="8">
                     <Button Grid.Column="0"
                             Content="Upload Data"
                             Command="{Binding UploadFileCommand}"
@@ -25,7 +25,7 @@
                             Classes="SecondaryButton"
                             IsVisible="{Binding HasFile}"
                             ToolTip.Tip="Unload the data file and clear the preview and fit analysis"/>
-                    <TextBlock Grid.Column="2"
+                    <TextBlock Grid.Row="1" Grid.ColumnSpan="4" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding StatusText}"
                                Text="{Binding StatusText}" TextWrapping="Wrap"
                                Classes="Caption"
                                VerticalAlignment="Center"
@@ -37,7 +37,7 @@
                             Classes="PrimaryButton"
                             IsVisible="{Binding HasFile}"
                             ToolTip.Tip="Go to the Simulation tab and fit the parameters from this file"/>
-                    <StackPanel Grid.Row="1" Grid.ColumnSpan="4" Spacing="4">
+                    <StackPanel Grid.Row="2" Grid.ColumnSpan="4" Spacing="4">
                         <Button Content="Download Sample CSV" Click="DownloadSampleCsv" Classes="SecondaryButton"/>
                         <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Required: arrival_time, departure_stage (Screening or Doctor), paired reception/screening/doctor _start and _end columns for visited stages. Use HH:mm or HH:mm:ss. Optional: session_date (YYYY-MM-DD), priority (1–10). Leave unvisited stage times blank."/>
                     </StackPanel>
@@ -52,7 +52,30 @@
                                   IsVisible="{Binding Preview.HasValidationIssues}"
                                   ToolTip.Tip="The loaded file has validation problems; the affected rows are flagged in the preview below."/>
 
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="16" IsVisible="{Binding HasFile}">
+            <Border Classes="PanelCard" Padding="16,12" IsVisible="{Binding HasVisitMetrics}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Historical performance" FontWeight="SemiBold" FontSize="17"/>
+                    <ItemsControl ItemsSource="{Binding VisitMetrics}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MetricRow">
+                                <Border BorderBrush="{DynamicResource BrushBorderDefault}" BorderThickness="0,0,1,0"
+                                        Padding="0,2,18,2" Margin="0,2,18,2" MinWidth="120">
+                                    <StackPanel>
+                                        <TextBlock Classes="Caption" Text="{Binding Label}"/>
+                                        <TextBlock FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource BrushBrandGreenDark}" Text="{Binding Value}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Recorded visits only. Averages use timed visits with complete stage pairs and a matching departure."/>
+                    <Expander Header="Show calculations · arrivals, waiting and service" HorizontalAlignment="Stretch">
+                        <SelectableTextBlock Text="{Binding InputWorking}" TextWrapping="Wrap" LineHeight="23"/>
+                    </Expander>
+                </StackPanel>
+            </Border>
+            <Grid x:Name="InputColumns" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="10" IsVisible="{Binding HasFile}">
                 <StackPanel Spacing="12">
             <!-- Data preview (FR-UI-20) -->
             <Border IsVisible="{Binding HasFile}"
@@ -236,8 +259,10 @@
                     <TextBlock Text="Arrival rate (λ)"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <TextBlock Text="Gap method (MLE)" Foreground="{DynamicResource BrushBrandGreenDark}" FontWeight="SemiBold"/>
                     <TextBlock Text="{Binding MleLambdaText}"
                                TextWrapping="Wrap"/>
+                    <TextBlock Text="Observation window" Foreground="{DynamicResource BrushBrandGreenDark}" FontWeight="SemiBold"/>
                     <TextBlock Text="{Binding WindowLambdaText}"
                                TextWrapping="Wrap"/>
                     <TextBlock Text="{Binding LambdaDivergenceText}"
@@ -263,7 +288,7 @@
             </Border>
 
                 </StackPanel>
-                <Border Grid.Column="1" Classes="PanelCard" Padding="16" VerticalAlignment="Top">
+                <Border x:Name="FitPanel" Grid.Column="1" Classes="PanelCard" Padding="16" VerticalAlignment="Top">
                     <StackPanel Spacing="12">
             <StackPanel IsVisible="{Binding HasFile}"
                         Spacing="{DynamicResource SpaceXs}">
@@ -274,6 +299,14 @@
                 <TextBlock Text="Fit quality for the loaded data — histograms and chi-square goodness-of-fit. The fitting unit is set in Simulation → Model; changing it rescales the samples but not the verdict."
                            Classes="Caption"
                            TextWrapping="Wrap"/>
+                <Expander Header="How the distribution is selected" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="χ² = Σᵢ (Oᵢ − Eᵢ)² / Eᵢ" FontWeight="SemiBold"/>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Compare observed counts Oᵢ with expected counts Eᵢ. A p-value below α rejects the fit."/>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Automatic selection prefers the fewest parameters among non-rejected fits. Equal-complexity fits use the higher p-value as a tie-breaker. If none pass, no data fit is selected."/>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="AIC and BIC remain available as diagnostics. They do not select the model."/>
+                    </StackPanel>
+                </Expander>
             </StackPanel>
 
             <Border IsVisible="{Binding HasFile}">

@@ -61,7 +61,11 @@ public sealed record ChiSquareChartData(
     bool HasSeries,
     IReadOnlyList<string> Categories,
     IReadOnlyList<double> Observed,
-    IReadOnlyList<double> Expected) : IInputChartData;
+    IReadOnlyList<double> Expected) : IInputChartData
+{
+    internal bool Rejected { get; init; }
+    internal string Explanation { get; init; } = "";
+}
 
 /// <summary>
 /// The service family configured for ONE stage (Phase 8L).
@@ -299,7 +303,18 @@ public static class InputAnalysisService
             $"χ² = {chi.Statistic.ToString("0.###", CultureInfo.InvariantCulture)}, " +
             $"df = {chi.DegreesOfFreedom}, p = {chi.PValue.ToString("0.###", CultureInfo.InvariantCulture)} — {chi.Decision}";
 
-        return new ChiSquareChartData(title, caption, true, categories, observed, expected);
+        string p = chi.PValue < 0.0001 ? "< 0.0001" : $"= {chi.PValue:G4}";
+        var explanation = $"p {p}   •   α = {chi.Alpha:G4}   •   {chi.DegreesOfFreedom} degrees of freedom";
+        if (binCount > 0 && expected[0] > 0)
+        {
+            double difference = observed[0] - expected[0];
+            explanation += $"\nBin 1: ({observed[0]} − {expected[0]:0.###})² ÷ {expected[0]:0.###} = {difference*difference/expected[0]:0.###}. "
+                + $"Add all {binCount} bin contributions to get χ² = {chi.Statistic:0.###}.";
+        }
+        return new ChiSquareChartData(title, caption, true, categories, observed, expected)
+        {
+            Rejected = chi.RejectFit, Explanation = explanation
+        };
     }
 
     private static string TitleFor(string label, OpdSimulator.Data.Fitting.FittingTimeUnit unit)

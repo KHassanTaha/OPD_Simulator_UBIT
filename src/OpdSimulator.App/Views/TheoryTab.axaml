@@ -6,24 +6,27 @@
              x:Class="OpdSimulator.App.Views.TheoryTab"
              x:DataType="viewModels:TheoryTabViewModel">
 
-        <Grid ColumnDefinitions="360,12,*">
+        <Grid ColumnDefinitions="360,12,*" x:Name="TheorySplit">
 
-                <Border Grid.Column="0"
+                <Border Grid.Column="0" MinWidth="240"
                         Classes="PanelCard"
                         Padding="16">
-            <ScrollViewer VerticalScrollBarVisibility="Auto"
+            <ScrollViewer x:Name="TheoryResultsScroll" VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Spacing="{DynamicResource SpaceM}">
 
-                    <StackPanel Spacing="{DynamicResource SpaceXxs}">
-                        <TextBlock Text="Textbook theory — single server"
+                    <Border Background="{DynamicResource BrushSurfaceBrandTint}" CornerRadius="10" Padding="14">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="THEORY   /   01" Classes="Caption" Foreground="{DynamicResource BrushBrandGreenDark}"/>
+                        <TextBlock Text="Single-server model"
                                    FontSize="{DynamicResource FontSizeTitle}"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource BrushTextPrimary}"/>
-                        <TextBlock Text="M/M/1, M/G/1 and G/G/1. Answers update when a field loses focus or a dropdown changes."
+                        <TextBlock Text="Choose a model and unit. Enter rates or mean times, then press Tab to update the answer."
                                    Classes="Caption"
                                    TextWrapping="Wrap"/>
                     </StackPanel>
+                    </Border>
 
                     <controls:CollapsibleSection Title="1 · Model &amp; units"
                                                  HelpText="Pick the single-server model, how rates are entered, and one time unit for everything.">
@@ -123,7 +126,9 @@
                           HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Spacing="{DynamicResource SpaceM}">
 
-                    <StackPanel Spacing="{DynamicResource SpaceXxs}">
+                    <Border Classes="PanelCard" Padding="16">
+                    <StackPanel Spacing="7">
+                        <TextBlock Text="THEORY   /   02" Classes="Caption" Foreground="{DynamicResource BrushBrandGreenDark}"/>
                         <TextBlock Text="Answer key"
                                    FontSize="{DynamicResource FontSizeTitle}"
                                    FontWeight="SemiBold"
@@ -131,7 +136,9 @@
                         <TextBlock Text="{Binding Headline}"
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource BrushTextSecondary}"/>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="ρ = load   ·   Wq = mean wait   ·   W = time in system   ·   Lq = mean queue length   ·   L = mean number in system"/>
                     </StackPanel>
+                    </Border>
 
                     <controls:ErrorBanner Message="{Binding ErrorMessage}"
                                           Severity="Error"/>
@@ -159,10 +166,12 @@
                             Padding="{DynamicResource ThicknessCardPadding}"
                             IsVisible="{Binding HasSolution}">
                         <StackPanel Spacing="{DynamicResource SpaceXs}">
-                            <TextBlock Text="Worked substitutions"
+                            <TextBlock Text="Worked substitutions" TextWrapping="Wrap"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource BrushTextPrimary}"/>
-                                                        <Grid ColumnDefinitions="28,52,150,120,*,96" ColumnSpacing="8">
+                            <ScrollViewer x:Name="WorkedTableScroll" AllowAutoHide="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" MinWidth="660" MaxWidth="950">
+                                                        <Grid Background="{DynamicResource BrushSurfaceBrandTint}" ColumnDefinitions="28,52,150,120,*,96" ColumnSpacing="8" MinHeight="32">
                                 <TextBlock Text="#" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
                                 <TextBlock Grid.Column="1" Text="Metric" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}"/>
                                 <TextBlock Grid.Column="2" Text="Name" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}"/>
@@ -173,6 +182,7 @@
                             <ItemsControl ItemsSource="{Binding WorkedRows}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="services:TheoryWorkedRow">
+                                        <Border BorderBrush="{DynamicResource BrushBorderDefault}" BorderThickness="0,0,0,1" Padding="0,7">
                                         <Grid ColumnDefinitions="28,52,150,120,*,96" ColumnSpacing="8" Margin="0,3">
                                             <TextBlock Text="{Binding SerialNumber}"
                                                        FontSize="{DynamicResource FontSizeCaption}"
@@ -180,7 +190,7 @@
                                                        TextAlignment="Right"/>
                                             <TextBlock Grid.Column="1" Text="{Binding Symbol}"
                                                        FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource BrushTextPrimary}"/>
+                                                       Foreground="{DynamicResource BrushBrandGreenDark}"/>
                                             <TextBlock Grid.Column="2" Text="{Binding Name}"
                                                        FontSize="{DynamicResource FontSizeCaption}"
                                                        TextWrapping="Wrap"
@@ -202,9 +212,12 @@
                                                        TextAlignment="Right"
                                                        Foreground="{DynamicResource BrushTextPrimary}"/>
                                         </Grid>
+                                        </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                        </StackPanel>
+                        </ScrollViewer>
                         </StackPanel>
                     </Border>
 

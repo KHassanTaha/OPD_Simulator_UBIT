@@ -1,6 +1,8 @@
 namespace OpdSimulator.App.ViewModels;
 
 using System.Collections.Generic;
+using System.Linq;
+using OpdSimulator.Core.Queues;
 using System.Collections.ObjectModel;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -417,6 +419,7 @@ public partial class ResultsPanelViewModel : ObservableObject
         _lastResult = null;
         OnPropertyChanged(nameof(HasCalculations));
         OnPropertyChanged(nameof(ReportResult));
+        OnPropertyChanged(nameof(ModelSummary));
         OnPropertyChanged(nameof(PriorityResults));
         OnPropertyChanged(nameof(HasPriorityResults));
         OnPropertyChanged(nameof(StageInflowResults));
@@ -440,12 +443,12 @@ public partial class ResultsPanelViewModel : ObservableObject
             return;
         }
 
-        SystemMetrics.Add(new MetricRow("Patients served", $"{result.TotalPatientsServed}"));
-        SystemMetrics.Add(new MetricRow("Average wait (min)", N0(result.AverageWaitMinutes)));
-        SystemMetrics.Add(new MetricRow("Average queue length", N0(result.AverageQueueLength)));
-        SystemMetrics.Add(new MetricRow("Average system time (min)", N0(result.AverageSystemTimeMinutes)));
-        SystemMetrics.Add(new MetricRow("Throughput (per min)", N0(result.ThroughputPerMinute)));
-        SystemMetrics.Add(new MetricRow("Operating time (min)", N0(result.OperatingTimeMinutes)));
+        SystemMetrics.Add(new MetricRow("Patients served (N)", $"{result.TotalPatientsServed}"));
+        SystemMetrics.Add(new MetricRow("Average wait Wq (min)", N0(result.AverageWaitMinutes)));
+        SystemMetrics.Add(new MetricRow("Average queue length (Lq)", N0(result.AverageQueueLength)));
+        SystemMetrics.Add(new MetricRow("Average system time W (min)", N0(result.AverageSystemTimeMinutes)));
+        SystemMetrics.Add(new MetricRow("Throughput X (per min)", N0(result.ThroughputPerMinute)));
+        SystemMetrics.Add(new MetricRow("Operating time T (min)", N0(result.OperatingTimeMinutes)));
 
         StabilityRows.Clear();
         BottleneckText = string.Empty;
@@ -756,6 +759,28 @@ public partial class ResultsPanelViewModel : ObservableObject
         }
     }
 
+    /// <summary>Configured model and queue rule for each stage of the displayed run.</summary>
+    public string ModelSummary
+    {
+        get
+        {
+            if (_lastResult?.Topology is not { } network) return string.Empty;
+            var arrival = StageRow.ArrivalToken(network.EffectiveArrivalDistribution.Family);
+            var models = network.StageSpecs.Select(stage =>
+            {
+                var service = StageRow.ArrivalToken(stage.EffectiveServiceDistribution.Family);
+                var rule = stage.Discipline switch
+                {
+                    QueueDiscipline.Fifo => "FIFO",
+                    QueueDiscipline.Preemptive => "Preemptive priority",
+                    _ => "Non-preemptive priority"
+                };
+                return $"{stage.Name}  {arrival}/{service}/{stage.ServerCount} · {rule}";
+            });
+            return string.Join("     |     ", models);
+        }
+    }
+
     /// <summary>
     /// Feeds the waiting-time histogram widget (FR-UI-4 P2, Phase 6c.5): stores
     /// the finished result, resets the stage selector to the first stage (every
@@ -776,6 +801,7 @@ public partial class ResultsPanelViewModel : ObservableObject
         OnPropertyChanged(nameof(CalculationsRows));
             OnPropertyChanged(nameof(HasCalculations));
             OnPropertyChanged(nameof(ReportResult));
+            OnPropertyChanged(nameof(ModelSummary));
             OnPropertyChanged(nameof(PriorityResults));
             OnPropertyChanged(nameof(HasPriorityResults));
             OnPropertyChanged(nameof(StageInflowResults));
