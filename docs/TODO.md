@@ -588,3 +588,5 @@ delivered on `feat/wait-histogram-bins` (D-253/D-254); 9A and 9C follow in plan 
 - [x] DONE 2026-12-23 15:52 UI-288 Server Gantt chart
 
 - [x] DONE 2026-12-23 16:17 UI-289 Preview scrolling, presentation formulas and validation feedback
+- [x] DONE 2026-12-23 16:27 REL-290 Windows delivery, generated log cleanup and viva guide
+- [x] DONE 2026-12-23 16:39 VID-291 Narrated walkthrough

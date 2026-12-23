@@ -1,3 +1,92 @@
+2026-12-23 16:39 VID-291 completed. Local narrated MP4 and 40-page PDF, seed 42, 1/2/3 servers. Capture test passed and source restored. No push.
+
+Session Handoff — 2026-12-23 16:27
+Branch: feature/responsive-server-gantt
+Status: Clean (release artifacts)
+
+Done
+[x] REL-290 Windows delivery, generated log cleanup and viva guide
+
+In Progress
+None
+
+What is complete: Standalone launch, 10-page render and log cleanup.
+What remains: None for distribution.
+
+Next Session Should Start With
+Review presentation materials.
+
+Blocked
+None
+
+Git State
+Commits made this session: None for packaging
+Pushed to origin: No, local delivery
+Uncommitted changes: Project notes and pre-existing CODEX_HANDOFF.md
+
+Build & Test
+dotnet build: PASS via Release publish
+dotnet test: Prior suite and focused checks in UI-289. No rerun for packaging.
+Warnings: None observed during startup
+
+Files Touched
+src/: None
+docs/: Release verification and tracking
+tests/: None
+
+Decisions Made
+[Ignored delivery folder](DECISIONS.md#d-290-2026-12-23)
+
+Assumptions Added/Changed
+[VERIFIED] Windows x64 startup without companion files
+
+Notes for Next Session
+Preserve logs/OPD-Delivery during cleanup.
+
+Session Handoff — 2026-12-23 16:18
+Branch: feature/responsive-server-gantt
+Status: Clean
+
+Done
+[x] UI-289 Horizontal preview scrolling, clearer formulas and inline validation feedback.
+
+In Progress
+None
+
+What is complete: Results → Analytical Validation shows progress, then a stage comparison or a reason below the button.
+
+What remains: None
+
+Next Session Should Start With
+Review the feature branch.
+
+Blocked
+None
+
+Git State
+Commits made this session: 0a83c4c preview and validation fixes
+Pushed to origin: Yes
+Uncommitted changes: Local handoff files only
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1,212 passed, 0 failed before the final guard. Both focused tests passed after it.
+Warnings: 0
+
+Files Touched
+src/OpdSimulator.App: Modified preview, Input, Theory and validation views and view models
+docs/: Updated tracking and guides
+tests/: Updated ControlsSmokeTests and Phase8VGeneralArrivalTests
+
+Decisions Made
+Shared scrolling and Start eligibility [D-289](DECISIONS.md#d-289-2026-12-23)
+
+Assumptions Added/Changed
+[VERIFIED] Parameter construction alone can accept invalid manual input.
+
+Notes for Next Session
+Validation compares long-run simulated wait and queue length with theory.
+
 Session Handoff — 2026-12-23 15:52
 Branch: feature/priority-handling
 Status: Clean

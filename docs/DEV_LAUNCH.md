@@ -816,3 +816,14 @@ UI-288 Windows verified 2026-12-23 using the QA-284 publish command with output 
 
 ### Input and validation troubleshooting
 For a clipped preview, check the horizontal scrollbar below the rows. For missing validation output, check the inline reason below Run steady-state validation. Verified on Windows 2026-12-23 with headless tests.
+
+### REL-290 Windows delivery
+Verified on Windows 2026-12-23. Debug symbols can be omitted. Share the EXE alone. The separate viva guide is authored independently of the build.
+
+```powershell
+dotnet publish src/OpdSimulator.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:NuGetAudit=false -o ./logs/OPD-Delivery
+$d=(Resolve-Path logs/OPD-Delivery).Path
+$p=Start-Process -FilePath (Join-Path $d 'OpdSimulator.App.exe') -WorkingDirectory (Resolve-Path logs).Path -PassThru -WindowStyle Hidden
+```
+
+The last command is a startup probe. For normal use open the executable directly. Preserve OPD-Delivery when clearing logs.

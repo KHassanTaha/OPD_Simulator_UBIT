@@ -726,3 +726,6 @@ stop mode — not the fix for the histogram the owner saw.
 [VERIFIED] UI-288 Stage.cs assigns server IDs from zero independently within each stage. The chart matches ServiceInterval stage and server pairs.
 
 [VERIFIED] UI-289 Validation must check Start eligibility before building parameters. Invalid manual lambda can otherwise reach execution.
+
+[VERIFIED] REL-290 Windows x64 isolated executable responded without companion files. Delivery directory is ignored by Git.
+[VERIFIED] VID-291 Historical sample 109 records. Seed 42 generated 151, completed 85 and blocked 66. Gamma fit rejected by chi-square.

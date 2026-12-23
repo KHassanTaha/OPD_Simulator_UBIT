@@ -4045,3 +4045,7 @@ Reuse patient chart rendering for server lanes grouped by stage and zero-based s
 Use one horizontal viewport for headers and data while retaining vertical virtualization. Apply validation results together after background execution. Reveal the comparison or refusal inline instead of opening a second dialog.
 
 D-289 follow-up 2026-12-23. Reuse Start eligibility because parameter construction alone allowed invalid manual input. Validation now shares setup restrictions and reports the blocking reason.
+### D-290 2026-12-23
+Use ignored logs/OPD-Delivery for self-contained win-x64 and viva PDF to keep generated files outside source control. Unlike tracked binaries they need separate sharing. Remove generated .log files only to preserve evidence.
+### D-291 2026-12-23
+Use actual Avalonia captures and local speech for a low-cost narrated walkthrough. Edited views omit idle time and native picker interactions. Keep media ignored.
