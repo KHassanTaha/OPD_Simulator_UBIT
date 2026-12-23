@@ -1712,3 +1712,6 @@ The Simulation Setup title and Data, Model and Run buttons stay visible while th
 
 ### Server Gantt chart
 Open Server Gantt chart below Patient Gantt chart in Results. Compare servers on a common 30-minute timeline. The first number is the stage and S0 is its first server. Hover for the patient and service times. Grey shows idle time. Next and Previous skip empty windows. A service spanning two windows keeps its original start and end labels. The PDF includes the same chart.
+
+### Reading wide previews and comparisons
+Drag the bottom scrollbar under Data preview to move headers and cells together. Expand How the distribution is selected for AIC, BIC and chi-square notation. In Analytical validation, run the comparison to see progress and then the stage table or the reason it is unavailable directly beneath the button. Δ% measures the relative gap in waiting time using unrounded values.

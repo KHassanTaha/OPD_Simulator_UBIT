@@ -383,6 +383,15 @@ public class Phase8VGeneralArrivalTests
 
             BringAnalyticalWidgetIntoView(window);
             SaveFrame(window, "phase-8v-steady-state.png");
+            Assert.True(main.AnalyticalValidation.ShowComparison);
+            Assert.Contains("comparison complete", main.AnalyticalValidation.ValidationStatus);
+
+            main.Config.ManualLambda.Value = "invalid";
+            button.Command.Execute(button.CommandParameter);
+            Assert.True(main.AnalyticalValidation.ShowReason);
+            Assert.False(main.AnalyticalValidation.ShowComparison);
+            Assert.Equal("Comparison unavailable", main.AnalyticalValidation.ValidationStatus);
+            Assert.False(string.IsNullOrWhiteSpace(main.AnalyticalValidation.EmptyMessage));
         }
         finally
         {

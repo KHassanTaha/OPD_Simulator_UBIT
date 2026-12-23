@@ -25,14 +25,13 @@
                            Foreground="{DynamicResource BrushTextMuted}"
                            Padding="{DynamicResource ThicknessSpaceM}"/>
 
-                <ScrollViewer Grid.Row="0"
-                              x:Name="HeaderScroller"
-                              HorizontalScrollBarVisibility="Disabled"
+                <ScrollViewer Grid.Row="0" Grid.RowSpan="2" x:Name="PreviewScroll"
+                              HorizontalScrollBarVisibility="Auto" AllowAutoHide="False"
                               VerticalScrollBarVisibility="Disabled">
+                <Grid RowDefinitions="Auto,*">
                     <StackPanel x:Name="HeaderPanel"
                                 Orientation="Horizontal"
                                 Margin="0,0,0,4"/>
-                </ScrollViewer>
 
                 <Border Grid.Row="1"
                         BorderBrush="{DynamicResource BrushBorderDefault}"
@@ -45,6 +44,12 @@
                              Padding="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Auto">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem">
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Margin" Value="0"/>
+                            </Style>
+                        </ListBox.Styles>
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <VirtualizingStackPanel/>
@@ -107,6 +112,8 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </Border>
+                </Grid>
+                </ScrollViewer>
 
             </Grid>
         </ControlTemplate>

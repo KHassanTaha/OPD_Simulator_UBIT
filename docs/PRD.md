@@ -789,3 +789,5 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 [UPDATED] UI-287 2026-12-23 Keep the setup title and steps fixed while fields scroll. Explain analytical validation.
 
 [NEW] UI-288 2026-12-23 Add server timelines beside patient journeys in Results and PDF.
+
+[UPDATED] UI-289 2026-12-23 Provide horizontal preview scrolling, clear formula notation and visible outcomes for every validation attempt.

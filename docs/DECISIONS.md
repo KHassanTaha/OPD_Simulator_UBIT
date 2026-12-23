@@ -4040,3 +4040,8 @@ Keep setup navigation in an auto-sized row above the scrolling fields. Reset the
 
 ### D-288 2026-12-23
 Reuse patient chart rendering for server lanes grouped by stage and zero-based server ID. Use common 30-minute windows for direct comparison and preserve exact service bounds across page cuts. Tradeoff is additional report pages.
+
+### D-289 2026-12-23
+Use one horizontal viewport for headers and data while retaining vertical virtualization. Apply validation results together after background execution. Reveal the comparison or refusal inline instead of opening a second dialog.
+
+D-289 follow-up 2026-12-23. Reuse Start eligibility because parameter construction alone allowed invalid manual input. Validation now shares setup restrictions and reports the blocking reason.

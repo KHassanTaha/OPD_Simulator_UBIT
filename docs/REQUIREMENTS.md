@@ -363,3 +363,5 @@ UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, R
 [x] UI-287 D-287 ConfigPanel, ResultsPanel, AnalyticalValidationService. Phase3ShellTests.StartRemainsReachableAcrossWindowSizes and Phase8XTests.MainWindow_FreshLaunch_HidesTheBlockedBanner
 
 [x] UI-288 D-288 JourneyChart, JourneyView, SimulationPdfReport, ResultsPanel. PriorityReportTests.PatientGanttMatchesTransfersAndPaginates and PriorityConfigurationReachesCoordinatorAndResults
+
+[x] UI-289 D-289 WidePreviewScrollsHeadersAndRowsTogether and SteadyStateButton_RunsAndPopulatesTheWidget cover AnalyticalValidationViewModel, DataPreviewTable, TheoryWorkedSolutionBuilder, InputTab, ResultsPanel, MainViewModel

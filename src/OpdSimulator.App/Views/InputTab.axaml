@@ -274,6 +274,16 @@
                 <TextBlock Text="Fit quality for the loaded data — histograms and chi-square goodness-of-fit. The fitting unit is set in Simulation → Model; changing it rescales the samples but not the verdict."
                            Classes="Caption"
                            TextWrapping="Wrap"/>
+                <Expander Header="How the distribution is selected" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="AIC = 2k − 2 ln(L)" FontWeight="SemiBold"/>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="k is the number of fitted parameters and L is the maximized likelihood. The lowest eligible AIC wins. Ties use lower BIC, then higher p."/>
+                        <TextBlock Text="BIC = k ln(n) − 2 ln(L)" FontWeight="SemiBold"/>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="n is the sample size. Both criteria penalize extra parameters."/>
+                        <TextBlock Text="χ² = Σᵢ (Oᵢ − Eᵢ)² / Eᵢ" FontWeight="SemiBold"/>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="For each bin i, compare observed count Oᵢ with expected count Eᵢ. Sum across bins. A p-value below significance level α rejects the fit, even if it has the lowest AIC."/>
+                    </StackPanel>
+                </Expander>
             </StackPanel>
 
             <Border IsVisible="{Binding HasFile}">

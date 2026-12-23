@@ -724,3 +724,5 @@ stop mode — not the fix for the histogram the owner saw.
 [VERIFIED] UI-287 The network validation guard checks exponential external arrivals and each upstream service family. It cannot infer downstream Poisson arrivals from the external rate alone.
 
 [VERIFIED] UI-288 Stage.cs assigns server IDs from zero independently within each stage. The chart matches ServiceInterval stage and server pairs.
+
+[VERIFIED] UI-289 Validation must check Start eligibility before building parameters. Invalid manual lambda can otherwise reach execution.

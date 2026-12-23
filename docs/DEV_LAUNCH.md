@@ -813,3 +813,6 @@ On Windows 2026-12-23 the QA-284 publish command with output ./logs/responsive-r
 UI-287 uses the QA-284 Windows publish command with output ./logs/sticky-release.
 
 UI-288 Windows verified 2026-12-23 using the QA-284 publish command with output ./logs/server-gantt-release.
+
+### Input and validation troubleshooting
+For a clipped preview, check the horizontal scrollbar below the rows. For missing validation output, check the inline reason below Run steady-state validation. Verified on Windows 2026-12-23 with headless tests.

@@ -684,21 +684,27 @@
                          clinic-day run can never satisfy them. This runs the SAME
                          configuration for 100,000 simulated minutes without
                          replacing the clinic-day results on screen. -->
-                    <Button Content="Run steady-state validation (100,000 min)"
+                    <Button Content="Run steady-state validation (100,000 min)" Classes="PrimaryButton"
                             Command="{Binding AnalyticalValidation.RunSteadyStateValidationCommand}"
-                            IsVisible="{Binding AnalyticalValidation.IsEmpty}"
                             HorizontalAlignment="Left"
                             ToolTip.Tip="Runs the current configuration for 100,000 simulated minutes so the closed-form comparison is valid. The Results panel keeps the run you asked for."/>
+                    <StackPanel x:Name="ValidationOutput" Spacing="6">
+                    <ProgressBar IsIndeterminate="{Binding AnalyticalValidation.IsSteadyStateRunning}" Height="5" IsVisible="{Binding AnalyticalValidation.IsSteadyStateRunning}"/>
                     <TextBlock Text="Running 100,000 simulated minutes…"
                                IsVisible="{Binding AnalyticalValidation.IsSteadyStateRunning}"
                                FontSize="{DynamicResource FontSizeCaption}"
                                Foreground="{DynamicResource BrushTextSecondary}"/>
+                    <TextBlock Text="{Binding AnalyticalValidation.ValidationStatus}" TextWrapping="Wrap" FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrushBrandGreenDark}" IsVisible="{Binding !AnalyticalValidation.IsSteadyStateRunning}"/>
                     <TextBlock Text="{Binding AnalyticalValidation.EmptyMessage}"
-                               IsVisible="{Binding AnalyticalValidation.IsEmpty}"
+                               IsVisible="{Binding AnalyticalValidation.ShowReason}"
                                TextWrapping="Wrap"
                                FontSize="{DynamicResource FontSizeCaption}"
                                Foreground="{DynamicResource BrushTextMuted}"/>
-                    <StackPanel IsVisible="{Binding AnalyticalValidation.HasRows}"
+                    <TextBlock Text="Wq = total queue waiting time ÷ patients served (minutes). Lq = area under queue length ÷ observation time (patients)." TextWrapping="Wrap" Classes="Caption" IsVisible="{Binding AnalyticalValidation.ShowComparison}"/>
+                    <TextBlock Text="Δ% = 100 × |simulated Wq − theoretical Wq| ÷ max(theoretical Wq, 0.000001). Smaller gaps mean closer agreement. Uses unrounded values." TextWrapping="Wrap" Classes="Caption" IsVisible="{Binding AnalyticalValidation.ShowComparison}"/>
+                    </StackPanel>
+                    <StackPanel IsVisible="{Binding AnalyticalValidation.ShowComparison}"
                                 Spacing="{DynamicResource SpaceS}">
                         <!-- Phase 8Q.5 (FR-UI-36): serial column added, all five
                              numeric columns right-aligned so the two sides of each

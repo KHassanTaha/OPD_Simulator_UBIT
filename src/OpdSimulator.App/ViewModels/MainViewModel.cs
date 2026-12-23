@@ -578,29 +578,44 @@ public partial class MainViewModel : ObservableObject
     /// </remarks>
     private async Task RunSteadyStateValidationAsync()
     {
-        if (Config.TryBuildRunParameters() is not { } parameters)
-        {
-            return;
-        }
-
-        var validationParameters = parameters with
-        {
-            RunMode = RunMode.DiagnosticTrace,
-            HorizonMinutes = AnalyticalValidationService.MinimumSteadyStateMinutes,
-            GeneratorDays = 1,
-            DailyCap = null,
-        };
-
         AnalyticalValidation.IsSteadyStateRunning = true;
         try
         {
+            if (!Config.StartCalculationCommand.CanExecute(null) || Config.TryBuildRunParameters() is not { } parameters)
+            {
+                AnalyticalValidation.ApplyRows(Array.Empty<ComparisonRow>(),
+                    string.IsNullOrWhiteSpace(Config.StartBlockedMessage)
+                        ? "Check the marked fields in Simulation Setup, then try again."
+                        : Config.StartBlockedMessage);
+                return;
+            }
+
+            var validationParameters = parameters with
+            {
+                RunMode = RunMode.DiagnosticTrace,
+                HorizonMinutes = AnalyticalValidationService.MinimumSteadyStateMinutes,
+                GeneratorDays = 1,
+                DailyCap = null,
+            };
+
             RunOutcome outcome = await Task.Run(() => SimulationCoordinator.Run(
                 validationParameters,
                 Config.Binding,
                 _ => { },
                 Config.SignificanceLevelForRun));
 
-            ApplyAnalyticalValidation(outcome, validationParameters);
+            if (outcome.Result is not { } result)
+            {
+                AnalyticalValidation.ApplyRows(Array.Empty<ComparisonRow>(),
+                    outcome.Error ?? "No result returned. Check the simulation setup.");
+                return;
+            }
+
+            // Publish the small comparison before clearing the progress indicator.
+            AnalyticalValidation.Apply(result, validationParameters.InterArrivalDistribution,
+                validationParameters.ServiceFamilies.Select(spec => spec.Family.ToString()).ToArray(),
+                result.StageMetrics.Select(m => (m.ArrivalRate, m.ServiceRate, m.ServerCount)).ToArray(),
+                validationParameters.ServiceFamilies, validationParameters.ArrivalDistribution);
         }
         finally
         {

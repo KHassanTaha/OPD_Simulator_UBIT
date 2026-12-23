@@ -165,6 +165,7 @@ public partial class DataPreviewTable : TemplatedControl
             var header = new Button
             {
                 Content = column.Title,
+                Width = column.Width - 4,
                 DataContext = column,
                 Padding = new Thickness(8, 4),
                 Margin = new Thickness(0, 0, 4, 0),
@@ -194,7 +195,7 @@ public partial class DataPreviewTable : TemplatedControl
                 }
             }
 
-            widths[c] = Math.Clamp(longest * 7.2 + 24, 96, 320);
+            widths[c] = Math.Clamp(longest * 7.2 + 38, 96, 320);
         }
 
         return widths;
