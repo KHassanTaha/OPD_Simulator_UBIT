@@ -582,3 +582,5 @@ delivered on `feat/wait-histogram-bins` (D-253/D-254); 9A and 9C follow in plan 
 - [x] DONE 2026-12-23 00:04 UI-285 Journey Gantt and route order
 
 - [x] DONE 2026-12-23 15:32 UI-286 Responsive shell and execution overhead
+
+- [x] DONE 2026-12-23 15:45 UI-287 Pin setup steps

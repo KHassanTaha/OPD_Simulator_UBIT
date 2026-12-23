@@ -1707,3 +1707,5 @@ Expand Patient Gantt chart on Results and page through 20 patients at a time. Ea
 ### Compact windows
 On small desktops, the navigation rail collapses. When the two panes no longer fit, use Simulation setup and Overview & results to switch views. Start Calculation stays below the scrolling setup. Starting a run opens results. Switch back to edit without losing entries.
 Input stacks the preview and fit panels on narrow windows. In Theory, scroll the worked substitutions horizontally to see the remaining columns.
+
+The Simulation Setup title and Data, Model and Run buttons stay visible while the fields scroll. Switching steps starts at the top of the new step.

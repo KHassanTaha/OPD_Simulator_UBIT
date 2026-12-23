@@ -53,6 +53,22 @@ public class Phase3ShellTests
                         window.UpdateLayout();
                     }
                     Assert.True(start.IsEffectivelyVisible);
+                    var config = window.FindControl<ConfigPanel>("ConfigView")!;
+                    var fields = config.FindControl<ScrollViewer>("SetupFields")!;
+                    var header = config.FindControl<StackPanel>("SetupHeader")!;
+                    vm.Config.CurrentSetupStep = 1;
+                    window.UpdateLayout();
+                    var top = header.TranslatePoint(default, window)!.Value;
+                    fields.ScrollToEnd();
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+                    Assert.True(fields.Offset.Y > 0);
+                    Assert.Equal(top, header.TranslatePoint(default, window)!.Value);
+                    Assert.True(top.Y + header.Bounds.Height <= fields.TranslatePoint(default, window)!.Value.Y);
+                    vm.Config.CurrentSetupStep = 2;
+                    window.UpdateLayout();
+                    Assert.Equal(0d, fields.Offset.Y);
+                    Assert.Equal(top, header.TranslatePoint(default, window)!.Value);
                     vm.Results.StartRun();
                     window.UpdateLayout();
                     Assert.False(start.IsEffectivelyVisible);

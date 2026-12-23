@@ -665,7 +665,7 @@
                     <TextBlock Text="Analytical validation"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource BrushTextPrimary}"/>
-                    <TextBlock Text="Simulated per-stage wait and queue length against the closed-form steady-state model you choose; valid only for ρ &lt; 1 over a long run."
+                    <TextBlock Text="Compare average wait and queue length with queueing theory. This separate long run keeps your clinic results unchanged. Each stage needs ρ &lt; 1. General models may use approximations."
                                TextWrapping="Wrap"
                                FontSize="{DynamicResource FontSizeCaption}"
                                Foreground="{DynamicResource BrushTextSecondary}"/>

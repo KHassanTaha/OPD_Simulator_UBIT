@@ -359,3 +359,5 @@ UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, R
 [x] UI-285 D-285 Engine.cs, ResultsPanel, ResultsPanelViewModel, JourneyChart, JourneyView, MinuteDisplay, SimulationPdfReport, RunVisuals, ChartControlBuilder, RunPanels, CalculationsDialog. PriorityReportTests.PatientGanttMatchesTransfersAndPaginates, Phase8RTests, Phase8T2SessionTotalsTests, ResultsPanelBufferTraceTests.
 
 [x] UI-286 D-286 MainWindow, ConfigPanel, InputTab, GuidePanel, TheoryTab, Engine, ITraceSink, JourneyView, ResultsPanel and CollectionTraceSink. Phase3ShellTests.StartRemainsReachableAcrossWindowSizes, Phase9QTheoryTests.View_ResizingTheWindow_MovesTheWorkedTableWithoutClippingIt, PriorityReportTests.PriorityConfigurationReachesCoordinatorAndResults.
+
+[x] UI-287 D-287 ConfigPanel, ResultsPanel, AnalyticalValidationService. Phase3ShellTests.StartRemainsReachableAcrossWindowSizes and Phase8XTests.MainWindow_FreshLaunch_HidesTheBlockedBanner

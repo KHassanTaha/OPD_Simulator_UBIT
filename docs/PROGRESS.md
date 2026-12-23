@@ -1,3 +1,43 @@
+Session Handoff — 2026-12-23 15:45
+Branch: feature/priority-handling
+Status: Clean
+
+Done
+[x] UI-287 Pin setup steps
+
+In Progress
+None
+What is complete: Sticky setup title and navigation, reset on step switch and clearer analytical validation explanation.
+What remains: None.
+
+Next Session Should Start With
+None
+Blocked
+None for UI-287.
+
+Git State
+Commits made this session: Local UI-287 commit containing this entry.
+Pushed to origin: No, owner manages push.
+Uncommitted changes: Existing local CODEX_HANDOFF.md.
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1211 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src: ConfigPanel, ResultsPanel, AnalyticalValidationService
+docs: PRD, TODO, REQUIREMENTS, DECISIONS, CONTEXT, PROGRESS, USER_MANUAL and DEV_LAUNCH
+tests: Phase3ShellTests
+
+Decisions Made
+Fixed setup row — DECISIONS.md#d-287-2026-12-23
+
+Assumptions Added/Changed
+[VERIFIED] Network comparison conditions in CONTEXT.md
+
+Notes for Next Session
+Windows executable in logs/sticky-release.
 Session Handoff — 2026-12-23 15:32
 Branch: feature/priority-handling
 Status: Clean
@@ -6469,3 +6509,5 @@ Not done, deliberately: no change to the D-137 steady-state gate, so the widget 
 2026-12-23 UI-285 Codex verified the 123-patient UI page, route sequence, early exits and PDF layout. Standalone package published. Rechecking integer display assertions.
 
 2026-12-23 UI-286 Codex tested window bounds and Gantt deferral and published a separate Windows executable. Benchmarked original and updated Release engines with matching patient records.
+
+2026-12-23 UI-287 Codex moved setup navigation above scrolling fields, reset the offset on step changes and clarified validation guidance. A transparent hit surface preserves panel interaction in the header margins.

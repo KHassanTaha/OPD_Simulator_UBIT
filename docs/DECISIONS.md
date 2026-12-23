@@ -4034,3 +4034,6 @@ Emit the transfer before dispatch. Predict queue size from server availability w
 
 ### D-286 2026-12-23
 Use full-width setup and results on narrow windows, keeping both controls alive to preserve edits. Limit banner height. Skip unused debug formatting and defer rendering instead of changing event scheduling. Tradeoff is one extra tap to switch panes on compact layouts.
+
+### D-287 2026-12-23
+Keep setup navigation in an auto-sized row above the scrolling fields. Reset the field offset on step changes. This reduces field height but keeps navigation and Start accessible. Clarify the Poisson guard without changing model eligibility.
