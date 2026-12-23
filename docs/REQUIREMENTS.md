@@ -369,3 +369,5 @@ UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, R
 [x] VID-291 D-291 logs/OPD-Delivery/OPD-Walkthrough.mp4 | VivaCapture temporary harness, FFmpeg audio and 22 section sync checks
 
 [x] UI-292 D-292 ResultsPanel.axaml, ResultsPanelViewModel.cs, StageRow.cs | SteadyStateButton_RunsAndPopulatesTheWidget, TableSerialAlignmentTests
+
+[x] UI-293 D-293 MainViewModel, ConfigPanelViewModel | SteadyStateButton_RunsAndPopulatesTheWidget, VerificationWidget_ClearedByClearAll

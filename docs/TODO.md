@@ -592,3 +592,5 @@ delivered on `feat/wait-histogram-bins` (D-253/D-254); 9A and 9C follow in plan 
 - [x] DONE 2026-12-23 16:39 VID-291 Narrated walkthrough
 
 - [x] DONE 2026-12-23 20:35 UI-292 Run models, disciplines and queue symbols
+
+- [x] DONE 2026-12-23 20:43 UI-293 Clear stale results

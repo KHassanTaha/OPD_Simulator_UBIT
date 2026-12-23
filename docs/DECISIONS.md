@@ -4054,3 +4054,6 @@ Use actual Avalonia captures and local speech for a low-cost narrated walkthroug
 Reuse setup notation from the saved topology to avoid stale labels after edits. Wrap the summary rather than adding fixed columns. Clarify that the first letter describes external input. Keep existing metric keys for formatting and icons.
 
 D-292 refinement 2026-12-23. Use one label per system metric with the minute suffix preserved. Keep Wait (min) and place Wq in the stage key to fit narrow columns and avoid ambiguous table selection.
+
+### D-293 2026-12-23
+Use explicit input notifications and a run generation counter. Keep navigation separate from edits. Ignore superseded workers rather than changing engine cancellation rules. Old work may still consume CPU.

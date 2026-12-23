@@ -391,7 +391,21 @@ public class Phase8VGeneralArrivalTests
             Assert.True(main.AnalyticalValidation.ShowComparison);
             Assert.Contains("comparison complete", main.AnalyticalValidation.ValidationStatus);
 
+            main.Config.CurrentSetupStep = 1;
+            Assert.NotNull(main.Results.ReportResult);
+            main.Config.StartCalculationCommand.Execute(null);
+            Assert.True(main.Results.IsBusy);
+            Assert.Empty(main.Results.SystemMetrics);
+            Assert.Null(main.Results.ReportResult);
+            await WaitUntilAsync(() => !main.Results.IsBusy, TimeSpan.FromSeconds(120));
+            Assert.NotNull(main.Results.ReportResult);
+
             main.Config.ManualLambda.Value = "invalid";
+            Assert.False(main.Results.HasRun);
+            Assert.Null(main.Results.ReportResult);
+            Assert.Empty(main.Results.SystemMetrics);
+            Assert.Empty(main.Results.TraceRows);
+            Assert.Empty(main.AnalyticalValidation.Rows);
             button.Command.Execute(button.CommandParameter);
             Assert.True(main.AnalyticalValidation.ShowReason);
             Assert.False(main.AnalyticalValidation.ShowComparison);

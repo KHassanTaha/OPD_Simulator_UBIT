@@ -1718,3 +1718,6 @@ Drag the bottom scrollbar under Data preview to move headers and cells together.
 
 ### Reading the run header
 The model labels follow setup notation (external arrival family / service family / servers). M means exponential, D fixed and G general. Transfers follow upstream completions. FIFO serves in arrival order. Wq is mean waiting time, Lq mean queue length, W mean system time, X throughput, N served and T operating time. Compare expected load ρ with observed utilization U.
+
+### Changing a completed run
+Export results before editing the setup. Changing the data or simulation inputs clears previous results. Starting again replaces the previous output immediately. Switching setup steps preserves results.

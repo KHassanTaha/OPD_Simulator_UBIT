@@ -795,3 +795,5 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 [NEW] VID-291 2026-12-23 Add a local narrated 5-7 minute demonstration of CSV import through export with 1/2/3 servers.
 
 [UPDATED] UI-292 2026-12-23 Show model and discipline in the results header and add notation to plain metric labels.
+
+[UPDATED] UI-293 2026-12-23 Replace retained results with a cleared dashboard on input edits or reruns. Ignore obsolete background completions.

@@ -140,6 +140,12 @@ public partial class ConfigPanelViewModel : ObservableObject
     {
         PresetStore = presetStore ?? new PresetStore();
         StageCount.Value = DefaultStages.ToString();
+        foreach (var field in new[] { DailyCap, ManualLambda, ManualMuPerStage, PExit, PBypass,
+                     StageCount, SignificanceLevel, Days, Seed, ArrivalSpread, CustomMinutes })
+        {
+            field.ValueChanged += (_, _) => RunInputChanged?.Invoke();
+        }
+
         DailyCap.ValueChanged += (_, _) => RecomputeRho();
         ManualLambda.ValueChanged += (_, _) => RecomputeRho();
         ManualMuPerStage.ValueChanged += (_, _) =>
@@ -1604,6 +1610,8 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// </summary>
     public event EventHandler? DataBindingChanged;
 
+    internal event Action? RunInputChanged;
+
     /// <summary>
     /// Raised when any stage row's <see cref="StageRow.ServiceFamily"/> changes
     /// (Phase 8L). The Input tab's per-stage chi-square is computed against each
@@ -2061,6 +2069,7 @@ public partial class ConfigPanelViewModel : ObservableObject
             };
             row.Servers.ValueChanged += (_, _) =>
             {
+                RunInputChanged?.Invoke();
                 OnPropertyChanged(nameof(StagesSectionSummary));
                 RecomputeRho();
             };
@@ -2095,6 +2104,13 @@ public partial class ConfigPanelViewModel : ObservableObject
             // reclaims together — the same shape as the ValueChanged subscriptions above.
             row.PropertyChanged += (_, args) =>
             {
+                if (args.PropertyName is nameof(StageRow.StageName) or nameof(StageRow.ServiceFamily)
+                    or nameof(StageRow.ServiceStdDev) or nameof(StageRow.ServiceShape) or nameof(StageRow.ServiceSpread)
+                    or nameof(StageRow.MuValue) or nameof(StageRow.Discipline))
+                {
+                    RunInputChanged?.Invoke();
+                }
+
                 if (args.PropertyName is nameof(StageRow.StageName) or nameof(StageRow.ServiceFamily)
                     or nameof(StageRow.ServiceStdDev) or nameof(StageRow.ServiceShape) or nameof(StageRow.ServiceSpread))
                 {

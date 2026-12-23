@@ -94,7 +94,10 @@ public partial class MainViewModel : ObservableObject
     /// which is the failure this separation of ownership was built to prevent.
     /// </remarks>
     partial void OnSelectedLambdaSourceChanged(LambdaSource value)
-        => InputTab.RefreshLambdaSource();
+    {
+        ClearRunOutput();
+        InputTab.RefreshLambdaSource();
+    }
 
     /// <summary>
     /// Set by the root view to open the OS file picker. The single load path
@@ -152,6 +155,7 @@ public partial class MainViewModel : ObservableObject
 
         Config.RunRequested += OnRunRequested;
         AnalyticalValidation.SteadyStateValidationRequested += OnSteadyStateValidationRequested;
+        Config.RunInputChanged += ClearRunOutput;
         Config.PropertyChanged += OnConfigPropertyChanged;
         Config.DataBindingChanged += OnConfigDataBindingChanged;
         Config.SignificanceLevel.PropertyChanged += OnSignificanceLevelChanged;
@@ -187,6 +191,25 @@ public partial class MainViewModel : ObservableObject
     /// </remarks>
     private void OnConfigPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(ConfigPanelViewModel.SourceMode)
+            or nameof(ConfigPanelViewModel.InterArrivalDistribution)
+            or nameof(ConfigPanelViewModel.TimeUnit)
+            or nameof(ConfigPanelViewModel.ParameterMode)
+            or nameof(ConfigPanelViewModel.PriorityEnabled)
+            or nameof(ConfigPanelViewModel.PriorityWeights)
+            or nameof(ConfigPanelViewModel.ImportPriorityWeights)
+            or nameof(ConfigPanelViewModel.IsSingleDay)
+            or nameof(ConfigPanelViewModel.IsMultiDay)
+            or nameof(ConfigPanelViewModel.IsDiagnosticTrace)
+            or nameof(ConfigPanelViewModel.Duration)
+            or nameof(ConfigPanelViewModel.StartDay)
+            or nameof(ConfigPanelViewModel.TraceLevel)
+            or nameof(ConfigPanelViewModel.ParametersIsOptionalEnabled)
+            or nameof(ConfigPanelViewModel.AdvancedIsOptionalEnabled))
+        {
+            ClearRunOutput();
+        }
+
         if (e.PropertyName is nameof(ConfigPanelViewModel.InterArrivalDistribution))
         {
             SyncInputAnalysis();
@@ -231,6 +254,7 @@ public partial class MainViewModel : ObservableObject
     /// <summary>Refreshes the Input Analysis charts when a data file is loaded or cleared.</summary>
     private void OnConfigDataBindingChanged(object? sender, EventArgs e)
     {
+        ClearRunOutput();
         SyncInputAnalysis();
 
         if (Config.Binding is { } binding)
@@ -426,10 +450,29 @@ public partial class MainViewModel : ObservableObject
     public void ResetAll()
     {
         Config.ResetToDefaults();
+        ResetRunOutput();
+        Log.Information("Clear All requested: config, uploaded data and results reset to the launch state");
+    }
+
+    private int _runGeneration;
+
+    private void ClearRunOutput()
+    {
+        if (Results.HasRun || SimulationVerification.HasCharts ||
+            AnalyticalValidation.IsSteadyStateRunning || !AnalyticalValidation.IsEmpty)
+        {
+            ResetRunOutput();
+        }
+    }
+
+    private void ResetRunOutput()
+    {
+        // A queued worker callback can outlive the input set that launched it.
+        ++_runGeneration;
         Results.Reset();
+        AnalyticalValidation.IsSteadyStateRunning = false;
         SimulationVerification.Clear();
         AnalyticalValidation.Clear();
-        Log.Information("Clear All requested: config, uploaded data and results reset to the launch state");
     }
 
     /// <summary>
@@ -451,6 +494,7 @@ public partial class MainViewModel : ObservableObject
 
     private void OnRunRequested(object? sender, EventArgs e)
     {
+        ClearRunOutput();
         if (Config.TryBuildRunParameters() is not { } parameters)
         {
             // Defence in depth: Start is gated on the config, so this should be
@@ -463,16 +507,22 @@ public partial class MainViewModel : ObservableObject
         }
 
         Results.StartRun();
-        Results.SetChiSquareAlpha(Config.SignificanceLevelForRun);
+        int generation = _runGeneration;
+        var binding = Config.Binding;
+        var alpha = Config.SignificanceLevelForRun;
+        var source = DescribeParameterSource();
+        Results.SetChiSquareAlpha(alpha);
 
         Task.Run(() =>
         {
             RunOutcome outcome;
             try
             {
-                outcome = SimulationCoordinator.Run(parameters, Config.Binding,
-                    status => Dispatcher.UIThread.Post(() => Results.StatusText = status),
-                    Config.SignificanceLevelForRun);
+                outcome = SimulationCoordinator.Run(parameters, binding,
+                    status => Dispatcher.UIThread.Post(() =>
+                    {
+                        if (generation == _runGeneration && Results.IsBusy) Results.StatusText = status;
+                    }), alpha);
             }
             catch (Exception ex)
             {
@@ -487,7 +537,8 @@ public partial class MainViewModel : ObservableObject
 
             Dispatcher.UIThread.Post(() =>
             {
-                Results.CompleteRun(outcome, parameters, DescribeParameterSource(), Config.Binding);
+                if (generation != _runGeneration) return;
+                Results.CompleteRun(outcome, parameters, source, binding);
                 ApplyVerification(outcome, parameters);
                 ApplyAnalyticalValidation(outcome, parameters);
             });
@@ -578,6 +629,7 @@ public partial class MainViewModel : ObservableObject
     /// </remarks>
     private async Task RunSteadyStateValidationAsync()
     {
+        int generation = _runGeneration;
         AnalyticalValidation.IsSteadyStateRunning = true;
         try
         {
@@ -598,11 +650,11 @@ public partial class MainViewModel : ObservableObject
                 DailyCap = null,
             };
 
+            var binding = Config.Binding;
+            var alpha = Config.SignificanceLevelForRun;
             RunOutcome outcome = await Task.Run(() => SimulationCoordinator.Run(
-                validationParameters,
-                Config.Binding,
-                _ => { },
-                Config.SignificanceLevelForRun));
+                validationParameters, binding, _ => { }, alpha));
+            if (generation != _runGeneration) return;
 
             if (outcome.Result is not { } result)
             {
@@ -619,7 +671,7 @@ public partial class MainViewModel : ObservableObject
         }
         finally
         {
-            AnalyticalValidation.IsSteadyStateRunning = false;
+            if (generation == _runGeneration) AnalyticalValidation.IsSteadyStateRunning = false;
         }
     }
 
@@ -634,6 +686,7 @@ public partial class MainViewModel : ObservableObject
     /// </remarks>
     private async void OnSteadyStateValidationRequested(object? sender, EventArgs e)
     {
+        int generation = _runGeneration;
         try
         {
             await RunSteadyStateValidationAsync();
@@ -641,6 +694,7 @@ public partial class MainViewModel : ObservableObject
         catch (Exception ex)
         {
             Log.Error(ex, "Steady-state validation run failed");
+            if (generation != _runGeneration) return;
             AnalyticalValidation.IsSteadyStateRunning = false;
             AnalyticalValidation.ApplyRows(
                 Array.Empty<ComparisonRow>(),
