@@ -220,8 +220,7 @@ public sealed class PriorityReportTests
             new StageSpec("Reception", 1, .6) { Discipline = QueueDiscipline.NonPreemptive },
             new StageSpec("Screening", 1, .5) { Discipline = QueueDiscipline.Preemptive },
             new StageSpec("Doctor", 1, .4) { Discipline = QueueDiscipline.Preemptive }
-        }, exitStageIndex: 1, exitProbability: .4, bypassProbability: .2,
-            bypassStageIndex: 1, bypassDestinationIndex: 2) { PriorityWeights = new[] { .2, .3, .5 } };
+        }, exitStageIndex: 1, exitProbability: .4) { PriorityWeights = new[] { .2, .3, .5 } };
         var sink = new CollectionTraceSink(OpdSimulator.Core.Trace.TraceLevel.Detailed, retainFullTrace: true);
         var result = new SimulatorEngine(new SeededRandomSource(), Log.Logger).Run(topology, horizonMinutes: 100, traceSink: sink);
         var rows = CalculationsTextBuilder.BuildRows(result, null, "Manual", null);

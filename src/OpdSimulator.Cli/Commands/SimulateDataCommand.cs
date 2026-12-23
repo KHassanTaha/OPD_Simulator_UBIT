@@ -174,8 +174,7 @@ internal static class SimulateDataCommand
             exitStageIndex = screeningIndex;
             exitProbability = pExit.ExitProbability;
             stdout.WriteLine($"Fitted from data: λ = {RateText(lambda, fitUnit)} (mean inter-arrival {DurationText(1 / lambda, fitUnit)}); "
-                             + $"p_exit = {pExit.ExitProbability:0.###} (screened {pExit.ScreenedPatients}, Screening exits {pExit.ScreeningExits}; Reception excluded {pExit.ReceptionExited}), "
-                             + $"p_bypass = {PExitCalculator.ComputeBypassProbability(dataSet, pExit):0.###} (direct-to-doctor {pExit.BypassExits} of {dataSet.Rows.Count})");
+                             + $"p_exit = {pExit.ExitProbability:0.###} (screened {pExit.ScreenedPatients}, Screening exits {pExit.ScreeningExits}; Reception excluded {pExit.ReceptionExited})");
             foreach (int i in Enumerable.Range(0, orderedNames.Count))
                 stdout.WriteLine($"  Stage '{orderedNames[i]}': μ = {RateText(mu[i], fitUnit)} (mean service {DurationText(1 / mu[i], fitUnit)})");
         }

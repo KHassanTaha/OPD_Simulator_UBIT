@@ -55,7 +55,6 @@ public sealed class StaleAlertClearingTests
                 Array.Empty<Models.FitReport>(),
                 Array.Empty<string>(),
                 SimulationCoordinator.DefaultExitProbability,
-                0.0,
                 "The previous configuration was refused."));
             Assert.True(main.Results.HasError);
 
@@ -177,7 +176,6 @@ public sealed class StaleAlertClearingTests
                 Array.Empty<Models.FitReport>(),
                 Array.Empty<string>(),
                 SimulationCoordinator.DefaultExitProbability,
-                0.0,
                 "The previous configuration was refused."));
             Assert.True(main.Results.HasError);
 
@@ -205,7 +203,6 @@ public sealed class StaleAlertClearingTests
                 Array.Empty<Models.FitReport>(),
                 Array.Empty<string>(),
                 SimulationCoordinator.DefaultExitProbability,
-                0.0,
                 "The previous shape was refused."));
             Assert.True(main.Results.HasError);
 

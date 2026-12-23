@@ -127,7 +127,7 @@
             <TextBlock Text="{Binding InflowLabel}"
                        Classes="Caption"
                        TextWrapping="Wrap"
-                       ToolTip.Tip="ρᵢ = λᵢ / (cᵢ·μᵢ), where λᵢ is this stage's inflow after p_exit and p_bypass routing — not the front-door λ. The same patients move through the stages."
+                       ToolTip.Tip="ρᵢ = λᵢ / (cᵢ·μᵢ), where λᵢ is this stage's inflow after p_exit routing — not the front-door λ. The same patients move through the stages."
                        Foreground="{DynamicResource BrushTextSecondary}"/>
 
             <!-- Phase 9P (D-242): the editable per-stage μ is shown in both modes.

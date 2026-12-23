@@ -92,6 +92,7 @@ public sealed class Engine
     private List<WaitSample>[]? _stageWaitSamples;
     private List<WaitSample>[]? _stageUnfinishedWaitSamples;
     private List<QueueSample>[]? _stageQueueSeries;
+    private List<BusySample>[]? _stageBusySeries;
 
     // Per-session serving and queue-area accumulators (FR-STAT-9, D-201). The
     // whole-run sums of these are the figures StageMetrics already reported, so
@@ -368,6 +369,7 @@ public sealed class Engine
         // wait; only the histogram consumes this buffer.
         _stageUnfinishedWaitSamples = Enumerable.Range(0, stages.Length).Select(_ => new List<WaitSample>()).ToArray();
         _stageQueueSeries = Enumerable.Range(0, stages.Length).Select(_ => new List<QueueSample>()).ToArray();
+        _stageBusySeries = Enumerable.Range(0, stages.Length).Select(_ => new List<BusySample>()).ToArray();
 
         // Per-session serving and queue-area buffers (FR-STAT-9). A horizon run has a
         // single implicit session, so the per-session series then carry the whole-run
@@ -459,9 +461,6 @@ public sealed class Engine
                 areaUnderQueue[i] += stages[i].Queue.Count * elapsed;
                 _areaUnderQueueBySession![intervalSession][i] += stages[i].Queue.Count * elapsed;
                 lastMetricTime[i] = clock;
-
-                // One (time, length) point per event per stage — the P2 line series.
-                _stageQueueSeries![i].Add(new QueueSample(clock, stages[i].Queue.Count));
             }
 
             if (_log.IsEnabled(Serilog.Events.LogEventLevel.Debug))
@@ -471,10 +470,11 @@ public sealed class Engine
                     string.Join(",", stages.Select(s => s.Queue.Count)), ServerStateString(stages));
             }
 
+            bool admittedArrival = false;
             switch (evt.Type)
             {
                 case EventType.Arrival:
-                    HandleArrival(evt, clock, topology, stages, topology.ArrivalRate, fel,
+                    admittedArrival = HandleArrival(evt, clock, topology, stages, topology.ArrivalRate, fel,
                         inService, patientServer, ref nextPatientId, stageWaitMinutes,
                         gate, horizonMinutes);
                     break;
@@ -490,6 +490,21 @@ public sealed class Engine
                     // The five event types above are the only ones the engine can
                     // schedule; anything else indicates an internal bug.
                     throw new InvalidOperationException($"Event type {evt.Type} is not supported by the engine.");
+            }
+
+            // One (time, length) and one busy-server point per state-changing
+            // event per stage. Gated arrivals (outside the opening window or over
+            // the daily cap) change nothing: they are counted as not admitted, but
+            // sampling them would scatter flat zero points across closed nights
+            // and days and stretch the charts' operating axis with dead time.
+            if (evt.Type != EventType.Arrival || admittedArrival)
+            {
+                for (int i = 0; i < stages.Length; i++)
+                {
+                    _stageQueueSeries![i].Add(new QueueSample(clock, stages[i].Queue.Count));
+                    _stageBusySeries![i].Add(new BusySample(
+                        clock, stages[i].Servers.Count(server => server.IsBusy)));
+                }
             }
 
             // Optional early stop (trace runs): once the requested number of
@@ -592,6 +607,7 @@ public sealed class Engine
                 WaitingTimeSamples = _stageWaitSamples![i],
                 UnfinishedWaitSamples = _stageUnfinishedWaitSamples![i],
                 QueueLengthSeries = _stageQueueSeries![i],
+                BusyServersSeries = _stageBusySeries![i],
                 // The scalars keep their original meaning: the state at the FINAL
                 // close of the run (D-193). The series carries one entry per
                 // operating session, so a multi-day average can be computed from
@@ -639,6 +655,7 @@ public sealed class Engine
         _stageWaitSamples = null;
         _stageUnfinishedWaitSamples = null;
         _stageQueueSeries = null;
+        _stageBusySeries = null;
         _patientsServedBySession = null;
         _areaUnderQueueBySession = null;
         _stageLastServiceEnd = null;
@@ -704,7 +721,7 @@ public sealed class Engine
         };
     }
 
-    private void HandleArrival(
+    private bool HandleArrival(
         Event evt,
         double clock,
         NetworkTopology topology,
@@ -721,37 +738,14 @@ public sealed class Engine
         // A calendar run admits only arrivals that land inside an open-day
         // window; everything else is gated out but the Poisson stream still
         // advances (the demand exists, the calendar is the admission gate).
-        //
-        // The window is checked FIRST and on its own, before any routing draw. A
-        // patient who cannot be admitted never reaches a routing decision, and a
-        // bypass arrival is subject to the opening hours exactly like a
-        // Screening-bound one (D-190).
         bool inWindow = gate is null || gate.IsInWindow(clock);
 
-        // When the skipped stage is the first one, the bypass draw happens HERE at
-        // the arrival event rather than at a service completion (D-189). This is the
-        // 2-stage clinic topology: a bypassed patient never enters Screening at all,
-        // which is what makes λ_screening = λ₀(1 − p_bypass) in the first place.
-        bool bypassed = false;
-        if (inWindow && topology.BypassAtArrival)
-        {
-            double u = _random.NextDouble();
-            bypassed = u < topology.BypassProbability;
-            string outcome = bypassed
-                ? $"skip stage {topology.BypassStageIndex} ({stages[topology.BypassStageIndex].Name})"
-                : $"enter stage {topology.BypassStageIndex} ({stages[topology.BypassStageIndex].Name})";
-            if (_recordDraws) EmitRngDraw(clock, FormattableString.Invariant(
-                $"arrival-time bypass draw U={u:0.####} vs p_bypass={topology.BypassProbability:0.####} → {outcome}"));
-            _log.Debug("    -> arrival bypass draw={Draw:0.####} p_bypass={PBypass:0.####}", u, topology.BypassProbability);
-        }
-
-        int destinationIndex = bypassed ? topology.BypassDestinationIndex : 0;
-        var stage = stages[destinationIndex];
+        var stage = stages[0];
 
         int priority = DrawPriority(topology.PriorityWeights);
 
-        // Only a Screening-bound arrival consumes a place under the daily cap.
-        if (!inWindow || !(gate is null || gate.TryAdmit(clock, screeningBound: destinationIndex == 0)))
+        bool admitted = inWindow && (gate is null || gate.TryAdmit(clock));
+        if (!admitted)
         {
             // FR-STAT-10: the generator produced this arrival and the calendar
             // gate refused it. One total covers both reasons (outside the
@@ -762,9 +756,9 @@ public sealed class Engine
         }
         else
         {
-            var patient = new Patient(evt.PatientId, clock, stageIndex: destinationIndex) { Priority = priority };
+            var patient = new Patient(evt.PatientId, clock, stageIndex: 0) { Priority = priority };
             _admitted.Add(patient);
-            patient.StageArrivalOrder = ++_observedArrivals[destinationIndex];
+            patient.StageArrivalOrder = ++_observedArrivals[0];
 
             // Arrival row: the arriving patient is present in the stage whether
             // they are queued or served at once, so q = queue + 1.
@@ -810,6 +804,8 @@ public sealed class Engine
             nextPatientId++;
             fel.Enqueue(new Event(nextArrivalTime, EventType.Arrival, nextPatientId));
         }
+
+        return admitted;
     }
 
     private void StartService(
@@ -930,42 +926,10 @@ public sealed class Engine
             exits = leaves;
         }
 
-        // Bypass (D-179, reshaped by D-189): the same shape as the exit draw, but
-        // instead of leaving the system the patient jumps over the stage in
-        // between. S is the stage being SKIPPED, so the draw rides on the
-        // completion of stage S − 1 — the completion on which the patient would
-        // otherwise have been routed into S. S == 0 has no such completion and is
-        // drawn at the arrival event instead (HandleArrival).
-        //
-        // Because S is the skipped stage, drawing at S (the old behaviour) would
-        // mean the patient was served at S before jumping over it — the coin would
-        // fire once per stage rather than once per patient.
-        //
-        // The constructor refuses BypassTriggerStageIndex == ExitStageIndex, so the
-        // two draws can never both fire on one completion and the order between
-        // them cannot matter.
-        if (!exits && topology.BypassEnabled && patient.StageIndex == topology.BypassTriggerStageIndex)
-        {
-            double u = _random.NextDouble();
-            bool bypasses = u < topology.BypassProbability;
-            string outcome = bypasses
-                ? "bypass to " + stages[topology.BypassDestinationIndex].Name
-                : "continue to " + stages[nextIndex].Name;
-            if (_recordDraws) EmitRngDraw(clock, FormattableString.Invariant(
-                $"bypass draw U={u:0.####} vs p_bypass={topology.BypassProbability:0.####} → {outcome}"));
-            _log.Debug("    -> bypass draw={Draw:0.####} p_bypass={PBypass:0.####}", u, topology.BypassProbability);
-
-            if (bypasses)
-            {
-                nextIndex = topology.BypassDestinationIndex;
-                exits = nextIndex >= stages.Length; // defensive: the destination is validated inside the topology
-            }
-        }
-
-        // End row is emitted AFTER both decisions (D-179), so a patient who exits at
-        // Screening is not first recorded as going to the next stage and then as an
-        // exit. q is still the queue the freed server is about to draw from, because
-        // routing only ever touches the destination's queue, never this one.
+        // End row is emitted after the routing decision, so a patient who exits
+        // at a stage is not first recorded as going to the next stage and then as
+        // an exit. q is still the queue the freed server is about to draw from,
+        // because routing only ever touches the destination's queue, never this one.
         EmitTrace(TraceEventType.EndService, clock, patient.Id, stage.Name, serverId: null,
             stage.Queue.Count, exits ? "→ exit" : $"→ {stages[nextIndex].Name}");
 
@@ -993,15 +957,8 @@ public sealed class Engine
     }
 
     /// <summary>
-    /// Routes a patient to an arbitrary stage index: the next stage normally, or
-    /// the bypass destination when the patient skipped the stages in between.
+    /// Routes a patient to the given next stage index.
     /// </summary>
-    /// <remarks>
-    /// Renamed from <c>RouteToNextStage</c> in D-179. The name was wrong once
-    /// bypass existed: "next" implied index + 1, which is precisely what a
-    /// bypassed patient does <i>not</i> do. The body already accepted any index,
-    /// so this is a rename only — no behavioural change.
-    /// </remarks>
     /// <param name="patient">The patient that has just finished service.</param>
     /// <param name="nextStageIndex">Destination stage index.</param>
     /// <param name="clock">Current simulation time in minutes.</param>
@@ -1216,8 +1173,7 @@ public sealed class Engine
         /// <param name="sessionCount">Number of operating sessions to generate arrivals for.
         /// Closed weekdays between them are stepped over and not counted (FR-SIM-12).</param>
         /// <param name="dailyCap">Maximum <b>Screening-bound</b> admissions per session;
-        /// null = unlimited. A patient routed past Screening by the arrival-time bypass
-        /// does not consume a place (D-190).</param>
+        /// null = unlimited (D-190).</param>
         public CalendarGate(ClinicCalendar calendar, int sessionCount, int? dailyCap, int stageCount)
         {
             _calendar = calendar;
@@ -1267,8 +1223,7 @@ public sealed class Engine
         public int CurrentSessionIndex { get; private set; }
 
         /// <summary>
-        /// Every admitted arrival so far in the current operating session, including
-        /// arrivals routed past Screening by the bypass.
+        /// Every admitted arrival so far in the current operating session.
         /// </summary>
         /// <remarks>
         /// This is the counter the admission metrics report, and it deliberately
@@ -1350,10 +1305,7 @@ public sealed class Engine
         /// window.
         /// </summary>
         /// <remarks>
-        /// Checked before any routing draw, because a patient who cannot be
-        /// admitted at all never reaches a routing decision — and because the
-        /// window applies to bypass arrivals too: nobody walks in when the clinic
-        /// is shut, whether or not they are going to be screened (D-190).
+        /// Nobody walks in when the clinic is shut (D-190).
         /// </remarks>
         /// <param name="clock">The arrival's simulation time.</param>
         /// <returns>True when the clinic is taking arrivals at that time.</returns>
@@ -1364,10 +1316,7 @@ public sealed class Engine
         /// </summary>
         /// <param name="clock">The arrival's simulation time.</param>
         /// <param name="screeningBound">Whether the patient is routed into Screening.
-        /// Only these arrivals consume a place under the daily cap: a patient who
-        /// jumps straight to a later stage is admitted regardless of how full the
-        /// Screening list is, because the cap models the screening session's
-        /// admitted load, not the building's head count (D-190).</param>
+        /// Only these arrivals consume a place under the daily cap (D-190).</param>
         /// <returns>True if the arrival is inside an open-day window and, when it is
         /// Screening-bound, under the daily cap; false (gated out) otherwise.</returns>
         public bool TryAdmit(double clock, bool screeningBound = true)

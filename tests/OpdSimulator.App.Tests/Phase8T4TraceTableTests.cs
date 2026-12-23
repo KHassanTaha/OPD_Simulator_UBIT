@@ -46,7 +46,6 @@ public class Phase8T4TraceTableTests
         Array.Empty<FitReport>(),
         lines,
         0.3,
-        0.1,
         null)
         {
             TraceEvents = events,

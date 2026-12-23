@@ -140,7 +140,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     {
         PresetStore = presetStore ?? new PresetStore();
         StageCount.Value = DefaultStages.ToString();
-        foreach (var field in new[] { DailyCap, ManualLambda, ManualMuPerStage, PExit, PBypass,
+        foreach (var field in new[] { DailyCap, ManualLambda, ManualMuPerStage, PExit,
                      StageCount, SignificanceLevel, Days, Seed, ArrivalSpread, CustomMinutes })
         {
             field.ValueChanged += (_, _) => RunInputChanged?.Invoke();
@@ -166,16 +166,6 @@ public partial class ConfigPanelViewModel : ObservableObject
             if (!_isRoutingAutoFill)
             {
                 _pExitProvenance = FieldProvenance.UserSet;
-            }
-            RecomputeRoutingWarnings();
-            RecomputeRho();
-            OnSimulationInputChanged();
-        };
-        PBypass.ValueChanged += (_, _) =>
-        {
-            if (!_isRoutingAutoFill)
-            {
-                _pBypassProvenance = FieldProvenance.UserSet;
             }
             RecomputeRoutingWarnings();
             RecomputeRho();
@@ -670,17 +660,8 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <summary>Exit probability override; only meaningful for 2+ stages (Core contract: 0 ≤ p &lt; 1).</summary>
     public ConfigFieldViewModel PExit { get; } = new();
 
-    /// <summary>
-    /// Direct-to-Doctor probability override (D-179); only meaningful for 3+
-    /// stages, because bypass skips a stage and needs one to skip.
-    /// </summary>
-    public ConfigFieldViewModel PBypass { get; } = new();
-
     /// <summary>Provenance of the p_exit override field (Phase 9C, D-233).</summary>
     private FieldProvenance _pExitProvenance = FieldProvenance.Default;
-
-    /// <summary>Provenance of the p_bypass override field (Phase 9C, D-233).</summary>
-    private FieldProvenance _pBypassProvenance = FieldProvenance.Default;
 
     /// <summary>Whether the stage list still belongs to the data (Phase 9C, D-236).</summary>
     private StageListProvenance _stageListProvenance = StageListProvenance.Default;
@@ -698,14 +679,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <summary>Deviation sentence when the owner's p_exit differs from the data's fit.</summary>
     [ObservableProperty]
     private string? _pExitOverrideWarning;
-
-    /// <summary>Effective p_bypass and which input won, shown always (Phase 9C, D-233).</summary>
-    [ObservableProperty]
-    private string? _pBypassFitText;
-
-    /// <summary>Deviation sentence when the owner's p_bypass differs from the data's fit.</summary>
-    [ObservableProperty]
-    private string? _pBypassOverrideWarning;
 
     /// <summary>
     /// Read-only utilisation per stage, computed live from the current field
@@ -744,15 +717,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// stages are configured (an early-exit route needs at least one downstream stage).
     /// </summary>
     public bool PExitVisible => TryStageCount(out var n) && n >= 2;
-
-    /// <summary>
-    /// Whether the p_bypass override is shown. Two stages is the floor since 8R:
-    /// with two stages the skipped stage is the front door, so the draw happens at
-    /// the arrival event and a real fraction of patients reach the doctor without a
-    /// screening record (D-189). That is the shape of the clinic capture, and the
-    /// 8Q engine refused to run it at all.
-    /// </summary>
-    public bool PBypassVisible => TryStageCount(out var n) && n >= 2;
 
     /// <summary>
     /// Whether the daily admitted-load cap is shown (D-190).
@@ -1007,7 +971,6 @@ public partial class ConfigPanelViewModel : ObservableObject
             ManualLambda.ClearError();
             ManualMuPerStage.ClearError();
             PExit.ClearError();
-            PBypass.ClearError();
         }
 
         OnPropertyChanged(nameof(ParametersSupplied));
@@ -1045,7 +1008,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <summary>
     /// When Parameters is OFF (and we are not in manual mode), its entries are
     /// "not supplied" — the µ comes from data only. Manual mode (7C) always
-    /// supplies its λ / μ / p_exit, so the toggle is bypassed there.
+    /// supplies its λ / μ / p_exit, so the toggle is skipped there.
     /// </summary>
     public bool ParametersSupplied =>
         ParametersIsOptionalEnabled || SourceMode == DataSourceMode.EnterManually;
@@ -1483,34 +1446,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         else
         {
             PExit.ClearError();
-        }
-
-        RecomputeBlockingState();
-    }
-
-    /// <summary>
-    /// Blur validation for p_bypass. Same [0, 1) contract as p_exit — the engine
-    /// draws U once per completion and bypasses when U &lt; p, so a probability of
-    /// exactly 1 is a configuration mistake rather than a routing rule (D-179).
-    /// </summary>
-    public void ValidatePBypass()
-    {
-        var value = PBypass.Value;
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            PBypass.ClearError();
-        }
-        else if (!double.TryParse(value, out var pBypass) || pBypass < 0)
-        {
-            PBypass.SetError("Enter a number between 0 and 1 (exclusive).");
-        }
-        else if (pBypass >= 1)
-        {
-            PBypass.SetError($"Bypass probability must be less than 1. You entered {pBypass}.");
-        }
-        else
-        {
-            PBypass.ClearError();
         }
 
         RecomputeBlockingState();
@@ -1988,18 +1923,14 @@ public partial class ConfigPanelViewModel : ObservableObject
         try
         {
             PExit.Value = "";
-            PBypass.Value = "";
         }
         finally
         {
             _isRoutingAutoFill = false;
         }
         _pExitProvenance = FieldProvenance.Default;
-        _pBypassProvenance = FieldProvenance.Default;
         PExitFitText = null;
-        PBypassFitText = null;
         PExitOverrideWarning = null;
-        PBypassOverrideWarning = null;
         IsStageMismatchWarningVisible = false;
         StageMismatchMessage = "";
         ParametersIsOptionalEnabled = false;
@@ -2043,10 +1974,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         yield return ManualLambda;
         yield return ManualMuPerStage;
         yield return PExit;
-        // Phase 9P (D-244): p_bypass had an inline error channel and a blur
-        // validator but was missing here, so an invalid p_bypass could disable
-        // Start without being cleared on reset or named in the banner.
-        yield return PBypass;
         yield return SignificanceLevel;
         yield return ArrivalSpread;
         yield return StageCount;
@@ -2068,7 +1995,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     private void RaiseStageCountDependents()
     {
         OnPropertyChanged(nameof(PExitVisible));
-        OnPropertyChanged(nameof(PBypassVisible));
     }
 
     private void OnSimulationInputChanged()
@@ -2263,10 +2189,7 @@ public partial class ConfigPanelViewModel : ObservableObject
             {
                 topology.ExitStageIndex >= 0
                     ? $"Early exit after {topology.StageSpecs[topology.ExitStageIndex].Name}: {topology.ExitProbability:P1}"
-                    : "No probabilistic early exit",
-                topology.BypassEnabled
-                    ? $"Skip {topology.StageSpecs[topology.BypassStageIndex].Name} → {topology.StageSpecs[topology.BypassDestinationIndex].Name}: {topology.BypassProbability:P1}"
-                    : "No bypass"
+                    : "No probabilistic early exit"
             });
         NetworkPreview = new(nodes, routing);
     }
@@ -2277,7 +2200,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         // NetworkTopology the run builds, so the number beside "Utilisation ρ" cannot
         // disagree with the number in the results table. Before 9P this method
         // recomputed λ / (c·μ) per stage from the front-door λ, which ignored p_exit
-        // and p_bypass and showed Screening and Doctor as busier than they are.
+        // and showed Screening and Doctor as busier than they are.
         bool hasTopology = TryBuildPreviewTopology(out var topology);
         RefreshNetworkPreview(topology);
         if (!hasTopology)
@@ -2389,12 +2312,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         }
 
         double routingExitProbability = hasDownstreamStage ? exitProbability : 0.0;
-        double bypassProbability = ResolvePreviewBypassProbability();
-        double routingBypassProbability = hasDownstreamStage ? bypassProbability : 0.0;
-
         int exitStageIndex = SimulationParameters.ExitStageIndexFor(stageCount, routingExitProbability);
-        int bypassStageIndex = SimulationParameters.BypassStageIndexFor(stageCount, routingBypassProbability);
-        int bypassDestinationIndex = SimulationParameters.BypassDestinationIndexFor(stageCount, routingBypassProbability);
 
         // The cap is admitted load (D-190), so the preview has to apply it or it
         // would show uncapped ρ while the run caps. DiagnosticTrace has no session
@@ -2406,16 +2324,13 @@ public partial class ConfigPanelViewModel : ObservableObject
         double? capRate = dailyCap is { } admitted && sessionMinutes > 0
             ? admitted / sessionMinutes
             : null;
-        int capStageIndex = capRate is null
-            ? -1
-            : routingBypassProbability > 0 ? bypassStageIndex : 0;
+        int capStageIndex = capRate is null ? -1 : 0;
 
         try
         {
             topology = new NetworkTopology(
                 arrivalRate.Value, specs,
                 exitStageIndex, routingExitProbability,
-                routingBypassProbability, bypassStageIndex, bypassDestinationIndex,
                 capRate, capStageIndex,
                 arrivalDistribution: null);
             return true;
@@ -2453,23 +2368,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The bypass probability the run would use, resolved in the coordinator's order
-    /// for the preview (Phase 9P, D-243).
-    /// </summary>
-    /// <returns>Override, else fitted p_bypass, else off.</returns>
-    private double ResolvePreviewBypassProbability()
-    {
-        if (ParametersSupplied
-            && double.TryParse(PBypass.Value, out var manual)
-            && manual >= 0 && manual < 1)
-        {
-            return manual;
-        }
-
-        return Binding?.FittedBypassProbability ?? 0.0;
-    }
-
-    /// <summary>
     /// Always-on disclosures for the two routing overrides (Phase 9C, D-233).
     /// Both sentences read the same preview resolvers the ρ summary uses, so they
     /// cannot describe a routing the run will not use.
@@ -2485,14 +2383,6 @@ public partial class ConfigPanelViewModel : ObservableObject
             text => PExitFitText = text,
             warning => PExitOverrideWarning = warning);
 
-        RecomputeOneRouting(
-            Binding?.FittedBypassProbability,
-            0.0,
-            _pBypassProvenance,
-            PBypass.Value,
-            "p_bypass",
-            text => PBypassFitText = text,
-            warning => PBypassOverrideWarning = warning);
     }
 
     /// <summary>Builds one field's effective-value sentence and deviation sentence.</summary>
@@ -2547,11 +2437,6 @@ public partial class ConfigPanelViewModel : ObservableObject
                 _pExitProvenance = FieldProvenance.AutoFitted;
             }
 
-            if (_pBypassProvenance != FieldProvenance.UserSet && Binding?.FittedBypassProbability is { } bypass)
-            {
-                PBypass.Value = bypass.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
-                _pBypassProvenance = FieldProvenance.AutoFitted;
-            }
         }
         finally
         {
@@ -3249,8 +3134,8 @@ public partial class ConfigPanelViewModel : ObservableObject
         // A disabled Start must always say why (D-244). Field-level errors are
         // named by their inline messages, which can leave the banner empty, so a
         // fallback names the section AND the field that still needs attention —
-        // "Parameters … (p_bypass)" is something the user can go and fix, where a
-        // bare section name leaves them hunting for the red border.
+        // the field name is something the user can go and fix, where a bare
+        // section name leaves them hunting for the red border.
         if (blocked && missing.Count == 0)
         {
             string fields = string.Join(
@@ -3307,10 +3192,6 @@ public partial class ConfigPanelViewModel : ObservableObject
                 yield return (ParametersSection, "p_exit", PExit);
             }
 
-            if (PBypassVisible)
-            {
-                yield return (ParametersSection, "p_bypass", PBypass);
-            }
         }
 
         if (IsMultiDay)
@@ -3591,13 +3472,6 @@ public partial class ConfigPanelViewModel : ObservableObject
                 ? pExit
                 : null;
 
-        // Same shape as p_exit. Blank means "not overridden", which lets the
-        // coordinator fall back to the value fitted from the file.
-        double? pBypassOverride = ParametersSupplied && !string.IsNullOrWhiteSpace(PBypass.Value)
-            && double.TryParse(PBypass.Value, out var pBypass) && pBypass >= 0 && pBypass < 1
-                ? pBypass
-                : null;
-
         var runMode = ActiveRunMode;
         int generatorDays = runMode == RunMode.MultiDay && int.TryParse(Days.Value, out var days)
             ? days
@@ -3668,7 +3542,6 @@ public partial class ConfigPanelViewModel : ObservableObject
             PriorityWeights = PriorityEnabled ? ParsePriorityWeights() ?? Array.Empty<double>() : Array.Empty<double>(),
             ImportPriorityWeights = PriorityEnabled && ImportPriorityWeights,
             StageDisciplines = StageRows.Select(row => PriorityEnabled ? row.Discipline : QueueDiscipline.Fifo).ToArray(),
-            PBypassOverride = pBypassOverride,
             ArrivalDistribution = arrivalSpec,
             ServiceFamilies = serviceFamilies,
             ServiceRates = serviceRates,

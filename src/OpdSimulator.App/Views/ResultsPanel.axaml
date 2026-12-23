@@ -117,9 +117,6 @@
                     <TextBlock TextWrapping="Wrap" Text="{Binding EffectiveExitText}"
                                FontSize="{DynamicResource FontSizeCaption}"
                                Foreground="{DynamicResource BrushTextSecondary}"/>
-                    <TextBlock TextWrapping="Wrap" Text="{Binding EffectiveBypassText}"
-                               FontSize="{DynamicResource FontSizeCaption}"
-                               Foreground="{DynamicResource BrushTextSecondary}"/>
                     <!-- Which weekdays the requested days resolved to (FR-SIM-12).
                          Hidden for a horizon run, which has no sessions. -->
                     <TextBlock x:Name="SessionSummaryText" TextWrapping="Wrap"
@@ -156,6 +153,7 @@
                         <CheckBox IsChecked="{Binding ShowChiSquare, Mode=TwoWay}" Content="Chi-square"/>
                         <CheckBox IsChecked="{Binding ShowUtilisation, Mode=TwoWay}" Content="Utilisation"/>
                         <CheckBox IsChecked="{Binding ShowQueueLength, Mode=TwoWay}" Content="Queue length"/>
+                        <CheckBox IsChecked="{Binding ShowBusyStatus, Mode=TwoWay}" Content="Stage busy status"/>
                         <CheckBox IsChecked="{Binding ShowWaitHistogram, Mode=TwoWay}" Content="Wait histogram"/>
                         <CheckBox IsChecked="{Binding ShowSimulationVerification, Mode=TwoWay}" Content="Simulation verification"/>
                         <CheckBox IsChecked="{Binding ShowAnalyticalValidation, Mode=TwoWay}" Content="Analytical validation"/>
@@ -533,6 +531,38 @@
                 </StackPanel>
             </Border>
 
+            <!-- Stage busy-status over time: one step-line per stage coloured by
+                 the shared palette; compressed operating-session axis on multi-day runs. -->
+            <Border IsVisible="{Binding ShowBusyStatus}"
+                    Classes="PanelCard">
+                <StackPanel Spacing="{DynamicResource SpaceS}">
+                    <TextBlock Text="Stage busy status over time"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <TextBlock Text="{Binding BusyStatusCaption}"
+                               FontSize="{DynamicResource FontSizeCaption}"
+                               Foreground="{DynamicResource BrushTextSecondary}"/>
+                    <controls:DropdownField Label="Operating session"
+                                                 Placeholder="Choose a session…"
+                                                 Tooltip="Plot one operating session on a 0–165 minute axis, or every session with closed time removed"
+                                                 Items="{Binding BusySessionNames}"
+                                                 SelectedItem="{Binding SelectedBusySession, Mode=TwoWay}"
+                                                 IsVisible="{Binding ShowBusySessionSelector}"/>
+                    <controls:DropdownField Label="Stage filter"
+                                                 Placeholder="Choose a stage…"
+                                                 Tooltip="Show every stage or focus on one stage; each stage keeps its own colour"
+                                                 Items="{Binding BusyStageNames}"
+                                                 SelectedItem="{Binding SelectedBusyStage, Mode=TwoWay}"
+                                                 IsVisible="{Binding ShowBusyStageSelector}"/>
+                    <TextBlock Text="Run a simulation to see stage busy status over time."
+                               IsVisible="{Binding ShowBusyStatusEmptyState}"
+                               FontSize="{DynamicResource FontSizeCaption}"
+                               Foreground="{DynamicResource BrushTextMuted}"/>
+                    <ContentControl IsVisible="{Binding HasBusyStatusChart}"
+                                    Content="{Binding BusyStatusChart}"/>
+                </StackPanel>
+            </Border>
+
             <!-- Waiting-time histogram widget (FR-UI-4 P2, Phase 6c.5): one stage
                  at a time via the shared dropdown; optional log-scale Y axis. -->
             <Border IsVisible="{Binding ShowWaitHistogram}"
@@ -794,13 +824,13 @@
                         <Grid x:Name="TraceHeaderGrid" Background="{DynamicResource BrushSurfaceBrandTint}" ColumnDefinitions="0.65*,1.2*,1.2*,1.4*,0.85*,1.4*,0.85*,0.85*,2.4*">
                             <TextBlock Grid.Column="0" Text="#" Classes="TraceHeader" TextAlignment="Right"/>
                             <TextBlock Grid.Column="1" Text="Time (min)" Classes="TraceHeader" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="2" Text="Clock" Classes="TraceHeader"/>
+                            <TextBlock Grid.Column="2" Text="Clock" Classes="TraceHeader" Margin="4,0,0,0"/>
                             <TextBlock Grid.Column="3" Text="Type" Classes="TraceHeader"/>
                             <TextBlock Grid.Column="4" Text="Patient" Classes="TraceHeader"/>
                             <TextBlock Grid.Column="5" Text="Stage" Classes="TraceHeader"/>
                             <TextBlock Grid.Column="6" Text="Server" Classes="TraceHeader" TextAlignment="Right"/>
                             <TextBlock Grid.Column="7" Text="Queue" Classes="TraceHeader" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="8" Text="Detail" Classes="TraceHeader"/>
+                            <TextBlock Grid.Column="8" Text="Detail" Classes="TraceHeader" Margin="4,0,0,0"/>
                         </Grid>
                     </Border>
 
@@ -836,7 +866,7 @@
                                             <SelectableTextBlock Grid.Column="1" Text="{Binding MinuteLabel}"
                                                                  Classes="TraceCell" TextAlignment="Right"/>
                                             <SelectableTextBlock Grid.Column="2" Text="{Binding ClockLabel}"
-                                                                 Classes="TraceCell"/>
+                                                                 Classes="TraceCell" Margin="4,0,0,0"/>
                                             <SelectableTextBlock Grid.Column="3" Text="{Binding Type}"
                                                                  Classes="TraceCell"/>
                                             <SelectableTextBlock Grid.Column="4" Text="{Binding Patient}"
@@ -848,7 +878,7 @@
                                             <SelectableTextBlock Grid.Column="7" Text="{Binding Queue}"
                                                                  Classes="TraceCell" TextAlignment="Right"/>
                                             <SelectableTextBlock Grid.Column="8" Text="{Binding Detail}"
-                                                                 Classes="TraceCell" TextWrapping="Wrap"/>
+                                                                 Classes="TraceCell" TextWrapping="Wrap" Margin="4,0,0,0"/>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

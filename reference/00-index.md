@@ -27,8 +27,8 @@ No `.md` file was used as a source. Where a fact is not present in code the set 
 | `11-glossary.md` | 12 | Domain and code glossary |
 | `12-decisions.md` | 13 | Technical decisions visible in code |
 | `13-tests.md` | 14 | Test map and coverage gaps |
-| `14-appendices.md` | 15 | Method, inventory, 204-type public index, `UNDERIVED` register, inconsistencies, self-assessment |
-| `COVERAGE.md` | — | File × section matrix for all 291 tracked `.cs` files, plus section completeness and depth caveats |
+| `14-appendices.md` | 15 | Method, inventory, public type index, `UNDERIVED` register, inconsistencies, self-assessment |
+| `COVERAGE.md` | — | File × section matrix for all 330 tracked `.cs` files, plus section completeness and depth caveats |
 
 ## 2. Section map
 
@@ -52,17 +52,17 @@ Section 15 — Appendices.
 
 | Group | Files | Lines |
 |---|---|---|
-| `src/OpdSimulator.Core/**/*.cs` | 45 | 4,956 |
-| `src/OpdSimulator.Data/**/*.cs` | 34 | 2,536 |
-| `src/OpdSimulator.Cli/**/*.cs` | 10 | 1,967 |
-| `src/OpdSimulator.App/**/*.cs` | 69 | 16,148 |
-| `tests/**/*.cs` | 132 | 29,646 |
+| `src/OpdSimulator.Core/**/*.cs` | 47 | 5,085 |
+| `src/OpdSimulator.Data/**/*.cs` | 34 | 2,452 |
+| `src/OpdSimulator.Cli/**/*.cs` | 10 | 1,978 |
+| `src/OpdSimulator.App/**/*.cs` | 91 | 22,260 |
+| `tests/**/*.cs` | 147 | 33,044 |
 | `scripts/sample-data-generator/Program.cs` | 1 | 153 |
-| **Total tracked `.cs`** | **291** | **55,406** |
+| **Total tracked `.cs`** | **330** | **64,972** |
 
 Line counts from `wc -l` over `git ls-files '*.cs'` at the time of writing.
-Production code (`src/` + `scripts/`) is 159 files and 25,760 lines; tests are
-132 files and 29,646 lines.
+Production code (`src/` + `scripts/`) is 183 files and 31,928 lines; tests are
+147 files and 33,044 lines.
 
 ## 4. RESUME FROM
 
@@ -73,20 +73,20 @@ Two things a returning reader should know before extending this set:
 
 1. **Depth is uneven by design.** §6 documents every non-test file at
    declaration level and the engine/coordinator at method level, but the three
-   largest App view models (`src/OpdSimulator.App/ViewModels/ConfigPanelViewModel.cs`, 3,570 lines;
-   `src/OpdSimulator.App/ViewModels/ResultsPanelViewModel.cs`, 1,326; `src/OpdSimulator.App/ViewModels/StageRow.cs`, 990) are documented by
+   largest App view models (`src/OpdSimulator.App/ViewModels/ConfigPanelViewModel.cs`, 3,789 lines;
+   `src/OpdSimulator.App/ViewModels/ResultsPanelViewModel.cs`, 1,541; `src/OpdSimulator.App/ViewModels/StageRow.cs`, 1,056) are documented by
    public surface and driving flow rather than member by member. `COVERAGE.md`
    §"Depth caveats" states exactly where.
-2. **§13 is a register of enforced decisions, not of intent.** 90 `D-`
+2. **§13 is a register of enforced decisions, not of intent.** 91 `D-`
    identifiers appear in the scanned C# and XAML (`src/` plus the C# script
-   generator); 68 are expanded, 22 are named without a claimed rationale.
-   Two Python-only identifiers (`D-152`, `D-156`) are noted but not expanded.
-   Rationale lives outside the allowed sources.
+   generator); the expanded count and named-only list are recorded in §13's
+   scope note. Two Python-only identifiers (`D-152`, `D-156`) are noted but not
+   expanded. Rationale lives outside the allowed sources.
 
 If a future session must resume: re-read `COVERAGE.md` first — its matrix says
-which section owns which file, and its summary says 159/159 non-test files and
-204/204 public types are accounted for. Re-running the two census commands
-(`git ls-files '*.cs' | wc -l`, `grep -rhcE '^\s*\[(Fact|Theory|AvaloniaFact|AvaloniaTheory)\]' tests`)
+which section owns which file, and its summary says 183/183 non-test files are
+accounted for. Re-running the two census commands
+(`git ls-files '*.cs' | wc -l`, `grep -rhcE '^\s*\[(Fact|Theory|AvaloniaFact|AvaloniaTheory)(\(|\])' tests`)
 will show whether the counts have drifted.
 
 ## 5. Citation convention
@@ -108,7 +108,7 @@ physical lines.
 - All projects target `net8.0`:
   `src/OpdSimulator.Core/OpdSimulator.Core.csproj:4`,
   `src/OpdSimulator.Data/OpdSimulator.Data.csproj:4`,
-  `src/OpdSimulator.App/OpdSimulator.App.csproj:5`,
+  `src/OpdSimulator.App/OpdSimulator.App.csproj:6`,
   `src/OpdSimulator.Cli/OpdSimulator.Cli.csproj:5`,
   `tests/OpdSimulator.Core.Tests/OpdSimulator.Core.Tests.csproj:4`,
   `tests/OpdSimulator.Data.Tests/OpdSimulator.Data.Tests.csproj:4`,

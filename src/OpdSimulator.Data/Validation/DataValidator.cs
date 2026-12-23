@@ -250,16 +250,6 @@ public static class DataValidator
         if (ClinicStageOrder.FlowIndex(stage) > ClinicStageOrder.FlowIndex(dep))
             return true;
 
-        // Direct-to-Doctor (FR-DATA-7, D-179): Screening is blank because the
-        // patient skipped it. The populated doctor columns are what distinguishes
-        // a real bypass from a row that simply recorded nothing — a patient with
-        // no Screening and no Doctor either was neither screened nor seen, which
-        // is a dirty row, not a routing outcome.
-        if (dep.Equals("Doctor", StringComparison.OrdinalIgnoreCase)
-            && stage.Equals("Screening", StringComparison.OrdinalIgnoreCase)
-            && HasDoctorRecord(row))
-            return true;
-
         return false;
     }
 
@@ -268,11 +258,6 @@ public static class DataValidator
         => column.EndsWith("_end", StringComparison.OrdinalIgnoreCase)
             ? column[..^"_end".Length]
             : column[..^"_start".Length];
-
-    /// <summary>Whether the row carries any doctor-visit timestamp at all.</summary>
-    private static bool HasDoctorRecord(IReadOnlyDictionary<string, string> row)
-        => (row.TryGetValue("doctor_start", out string? start) && !string.IsNullOrWhiteSpace(start))
-        || (row.TryGetValue("doctor_end", out string? end) && !string.IsNullOrWhiteSpace(end));
 
     private static bool IsValidDepartureStage(string stage)
         => stage.Equals("Screening", StringComparison.OrdinalIgnoreCase)

@@ -77,7 +77,6 @@ public class Phase8T3QueueSessionTests
         Array.Empty<FitReport>(),
         Array.Empty<string>(),
         0.3,
-        0.1,
         null);
 
     // --------------------------------------------------------------- selector

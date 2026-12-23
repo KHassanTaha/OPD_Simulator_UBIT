@@ -39,7 +39,6 @@ public class Phase8T1CaptionTests
             Array.Empty<OpdSimulator.App.Models.FitReport>(),
             Array.Empty<string>(),
             0.3,
-            0.1,
             null);
 
     private static ClinicSession Session(int ordinal, int block, DayOfWeek day)
@@ -110,7 +109,7 @@ public class Phase8T1CaptionTests
         var results = new ResultsPanelViewModel();
 
         results.CompleteRun(new RunOutcome(null, Array.Empty<OpdSimulator.App.Models.FitReport>(),
-            Array.Empty<string>(), SimulationCoordinator.DefaultExitProbability, 0.0,
+            Array.Empty<string>(), SimulationCoordinator.DefaultExitProbability,
             SimulationCoordinator.MissingArrivalRateMessage));
 
         Assert.False(results.HasSessionSummary);

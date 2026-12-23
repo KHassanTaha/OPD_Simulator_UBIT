@@ -284,7 +284,7 @@ public class HistoricalMetricsTests
         // fields, not three. This is the test that would fail if the fields were
         // built from a fixed stage list.
         var tab = new InputTabViewModel();
-        tab.SetLoadedFile(DataAnalyzerBridge.Analyze(Sample("sample_bypass.csv")));
+        tab.SetLoadedFile(DataAnalyzerBridge.Analyze(Sample("sample_3stage_variable.csv")));
 
         Assert.Equal(
             new[] { "Reception", "Screening", "Doctor" },
@@ -479,47 +479,6 @@ public class HistoricalMetricsTests
         Assert.Equal("2", config.StageRows.Single(r => r.StageName == "Doctor").Servers.Value);
     }
 
-    [Fact]
-    public void SampleBypassFixture_CarriesBypassRowsAndKeepsTheRestValid()
-    {
-        // sample_bypass.csv is committed for CI (the real clinic capture is not),
-        // so the shape 8Q.2 will detect is locked here.
-        var binding = DataAnalyzerBridge.Analyze(Sample("sample_bypass.csv"));
-
-        Assert.Null(binding.ErrorMessage);
-
-        // 8Q.2 closed this gap. The validator now reads a blank screening cell on
-        // a Doctor-departure row as a BYPASS, not a missing value, because the
-        // filled doctor pair is the evidence that the patient really did reach a
-        // doctor. Before 8Q.2 these four rows were reported as 8 errors and the
-        // whole file was unusable — which meant the clinic's direct-to-doctor
-        // traffic could not be loaded at all.
-        Assert.Empty(binding.Issues);
-        Assert.True(binding.IsUsable);
-
-        // The measurement must agree with the rows it counted.
-        Assert.Equal(4, binding.BypassExits);
-        Assert.Equal(20 - 4, binding.ScreenedPatients);
-        Assert.Equal(0.20, binding.FittedBypassProbability!.Value, 6); // 4 of 20 arrivals
-
-        var rows = binding.DataSet!.Rows;
-        Assert.Equal(20, rows.Count);
-
-        // A bypass row is the shape 8Q.2 will detect: no screening_start, a
-        // filled doctor pair, and departure_stage = Doctor.
-        int bypass = rows.Count(r =>
-            !(r.TryGetValue("screening_start", out string? s) && !string.IsNullOrWhiteSpace(s))
-            && r.TryGetValue("doctor_start", out string? d) && !string.IsNullOrWhiteSpace(d)
-            && r.TryGetValue("departure_stage", out string? stage)
-            && string.Equals(stage?.Trim(), "Doctor", StringComparison.OrdinalIgnoreCase));
-
-        Assert.Equal(4, bypass);
-
-        // The rest of the file still carries screening times, so the fixture does
-        // not degenerate into an all-bypass file.
-        Assert.Equal(16, rows.Count(r =>
-            r.TryGetValue("screening_start", out string? s) && !string.IsNullOrWhiteSpace(s)));
-    }
 
 
     /// <summary>

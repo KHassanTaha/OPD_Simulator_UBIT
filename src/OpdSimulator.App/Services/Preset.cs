@@ -99,10 +99,6 @@ public sealed class PresetConfig
     [JsonPropertyName("pExit")]
     public string? PExit { get; set; }
 
-    /// <summary>Raw p_bypass text, or null to derive it.</summary>
-    [JsonPropertyName("pBypass")]
-    public string? PBypass { get; set; }
-
     /// <summary>Raw significance-level text.</summary>
     [JsonPropertyName("significanceLevel")]
     public string? SignificanceLevel { get; set; }

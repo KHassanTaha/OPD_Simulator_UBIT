@@ -47,8 +47,8 @@ public class Phase6c6WidgetSelectorTests
             window.UpdateLayout();
 
             string[] expected = { "Metrics", "Chi-square",
-                "Utilisation", "Queue length", "Wait histogram", "Simulation verification",
-                "Analytical validation" };
+                "Utilisation", "Queue length", "Stage busy status", "Wait histogram",
+                "Simulation verification", "Analytical validation" };
             string[] actual = picker.GetVisualDescendants().OfType<CheckBox>()
                 .Select(c => c.Content?.ToString() ?? string.Empty)
                 .ToArray();
@@ -61,19 +61,19 @@ public class Phase6c6WidgetSelectorTests
             // "dataPreview" widget; Phase 8B added "simulationVerification";
             // Phase 8C added "analyticalValidation".
             var results = new ResultsPanelViewModel();
-            Assert.Equal(7, expected.Length);
+            Assert.Equal(8, expected.Length);
             // 8→7 in Phase 8Q.4 (D-184): the trace is pinned, not toggleable (FR-UI-35).
             Assert.Equal(new[] { "metrics", "chiSquare",
-                "utilisation", "queueLength", "waitHistogram", "simulationVerification",
-                "analyticalValidation" }, results.VisibleWidgets);
+                "utilisation", "queueLength", "busyStatus", "waitHistogram",
+                "simulationVerification", "analyticalValidation" }, results.VisibleWidgets);
 
             // An unknown key must not introduce an eighth widget or throw.
             results.ToggleWidget("bogus-widget");
-            Assert.Equal(7, results.VisibleWidgets.Count);
+            Assert.Equal(8, results.VisibleWidgets.Count);
 
             // The removed key is inert: toggling it changes nothing.
             results.ToggleWidget("dataPreview");
-            Assert.Equal(7, results.VisibleWidgets.Count);
+            Assert.Equal(8, results.VisibleWidgets.Count);
         }
         finally
         {

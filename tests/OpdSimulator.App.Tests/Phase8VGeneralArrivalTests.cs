@@ -205,7 +205,6 @@ public class Phase8VGeneralArrivalTests
         var vm = ManualClinic();
         vm.HasInteracted = true;
         vm.ManualLambda.Value = "0.37125";
-        vm.PBypass.Value = "0";
         var screening = vm.StageRows[1];
         screening.MuValue = "0.25";
         Assert.Contains("ρ = 1.485", vm.StartBlockedBannerMessage);

@@ -131,7 +131,7 @@ public class Phase9PResolutionTests
         vm.PExit.Value = "0.4";
         vm.DailyCap.Value = ""; // unlimited: the 85 default would cap offered load
 
-        var topology = ExpectedTopology(vm, exitProbability: 0.4, bypassProbability: 0.0);
+        var topology = ExpectedTopology(vm, exitProbability: 0.4);
 
         Assert.NotEqual("—", vm.RhoSummary);
         Assert.All(
@@ -141,31 +141,6 @@ public class Phase9PResolutionTests
                 $"stage {i} ({vm.StageRows[i].StageName}) expected rho {topology.RhoFor(i):0.00} but summary = [{vm.RhoSummary}]"));
     }
 
-    [Fact]
-    public void RhoSummary_WithBypass_MatchesTopologyRhoForEveryStage()
-    {
-        // Why it matters: p_bypass removes load from Screening and adds it to the
-        // Doctor, so a preview that ignores it shows the wrong stage as the busiest.
-        // The exit probability is left to its resolved value (fitted, else default),
-        // which is what the run does.
-        var vm = LoadedPanel();
-        vm.ParametersIsOptionalEnabled = true;
-        vm.ManualLambda.Value = "0.5";
-        vm.PExit.Value = "";
-        vm.PBypass.Value = "0.25";
-        vm.DailyCap.Value = "";
-
-        double exit = vm.Binding?.FittedExitProbability
-            ?? SimulationCoordinator.DefaultExitProbability;
-        var topology = ExpectedTopology(vm, exit, bypassProbability: 0.25);
-
-        Assert.NotEqual("—", vm.RhoSummary);
-        Assert.All(
-            Enumerable.Range(0, 3),
-            i => Assert.True(
-                vm.RhoSummary.Contains($"{vm.StageRows[i].StageName}: {topology.RhoFor(i):0.00}", StringComparison.Ordinal),
-                $"stage {i} ({vm.StageRows[i].StageName}) expected rho {topology.RhoFor(i):0.00} but summary = [{vm.RhoSummary}]"));
-    }
 
     [Fact]
     public void RhoSummary_UnknownInputs_RendersDashNotZero()
@@ -273,19 +248,6 @@ public class Phase9PResolutionTests
         Assert.Contains("marked in red", vm.StartBlockedMessage, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void InvalidPBypass_DisablesStartAndNamesTheField()
-    {
-        // Why it matters: 9A's G5. The field turned red, the run started anyway, and
-        // the override was silently dropped — the user believed a number that was
-        // never applied. Naming the field in the banner is what makes it findable.
-        var vm = ManualPanel(stages: 3);
-        vm.PBypass.Value = "1.5";
-        vm.ValidatePBypass();
-
-        Assert.False(vm.StartIsEnabled);
-        Assert.Contains("p_bypass", vm.StartBlockedMessage, StringComparison.Ordinal);
-    }
 
     [Fact]
     public void IsAutoFitting_True_BlocksStartWithItsOwnReason()
@@ -442,7 +404,7 @@ public class Phase9PResolutionTests
     /// rule shows up as a ρ mismatch instead of being mirrored by the expectation.
     /// </summary>
     private static NetworkTopology ExpectedTopology(
-        ConfigPanelViewModel vm, double exitProbability, double bypassProbability)
+        ConfigPanelViewModel vm, double exitProbability)
     {
         var parameters = vm.TryBuildRunParameters();
         Assert.NotNull(parameters);
@@ -457,17 +419,12 @@ public class Phase9PResolutionTests
 
         Assert.Equal(3, specs.Count);
         int exitStage = exitProbability > 0 ? 1 : -1;
-        int bypassStage = bypassProbability > 0 ? 1 : -1;
-        int bypassDestination = bypassProbability > 0 ? 2 : -1;
 
         return new NetworkTopology(
             parameters.ManualArrivalRate!.Value,
             specs,
             exitStage,
-            exitProbability,
-            bypassProbability,
-            bypassStage,
-            bypassDestination);
+            exitProbability);
     }
 
     private static string Sample(string fileName)

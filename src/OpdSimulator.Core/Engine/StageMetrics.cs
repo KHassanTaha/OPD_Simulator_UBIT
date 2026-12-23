@@ -87,6 +87,9 @@ public sealed record StageMetrics
     /// <summary>Queue length sampled once per processed event — the P2 queue-length-over-time line series.</summary>
     public IReadOnlyList<QueueSample> QueueLengthSeries { get; init; } = Array.Empty<QueueSample>();
 
+    /// <summary>Busy server count sampled after each processed event — the busy-status line series.</summary>
+    public IReadOnlyList<BusySample> BusyServersSeries { get; init; } = Array.Empty<BusySample>();
+
     /// <summary>
     /// Patients present in this stage (waiting or in service) when arrivals closed
     /// — the part of the admitted load the session did not get to (D-191).

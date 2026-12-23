@@ -45,7 +45,6 @@ public partial class GuideViewModel : ObservableObject
             ["stage-mu"] = "config-fields-explained",
             ["servers"] = "config-fields-explained",
             ["p-exit"] = "config-fields-explained",
-            ["p-bypass"] = "config-fields-explained",
             ["significance-level"] = "config-fields-explained",
             ["observation-window"] = "config-fields-explained",
             ["stage-count"] = "config-fields-explained",

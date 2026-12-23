@@ -43,18 +43,6 @@ public sealed record SimulationParameters(
     double? PExitOverride,
     string TraceLevelName)
 {
-    /// <summary>
-    /// p_bypass = the share of patients routed straight past Screening to a doctor
-    /// (D-179). Null means "not configured", which the coordinator treats as off.
-    /// </summary>
-    /// <remarks>
-    /// An init property for the same reason as <see cref="StageServiceFamilies"/>:
-    /// a positional parameter would force defaults onto every parameter after it.
-    /// The coordinator resolves the effective value in the same order as p_exit —
-    /// an explicit override wins, then the value fitted from the file, then off.
-    /// </remarks>
-    public double? PBypassOverride { get; init; }
-
     /// <summary>Priority class weights; empty means disabled.</summary>
     public IReadOnlyList<double> PriorityWeights { get; init; } = Array.Empty<double>();
 
@@ -212,48 +200,10 @@ public sealed record SimulationParameters(
     public static int ExitStageIndexFor(int stageCount, double exitProbability) =>
         exitProbability > 0 ? stageCount - 2 : -1;
 
-    /// <summary>
-    /// The stage a bypass draw fires on — the stage being skipped — for the given
-    /// stage count and resolved bypass probability (Phase 9P, D-243).
-    /// </summary>
-    /// <remarks>
-    /// Three stages put S at 1 (skipping Screening, landing on Doctor); two stages
-    /// put S at 0 (skipping the front door, so the draw fires at arrival). A
-    /// single-stage network can neither skip nor land, so it is always −1. See
-    /// <see cref="ExitStageIndexFor(int,double)"/> for why the probability is an
-    /// argument and why the rule is static.
-    /// </remarks>
-    /// <param name="stageCount">Number of stages in the serial network.</param>
-    /// <param name="bypassProbability">The resolved p_bypass the run will use.</param>
-    /// <returns>Zero-based index of the skipped stage, or −1 when bypass is off.</returns>
-    public static int BypassStageIndexFor(int stageCount, double bypassProbability) =>
-        stageCount >= 2 && bypassProbability > 0 ? stageCount - 2 : -1;
-
-    /// <summary>
-    /// The stage a bypassed patient lands on for the given stage count and resolved
-    /// bypass probability (Phase 9P, D-243).
-    /// </summary>
-    /// <remarks>The terminal stage, exactly as D-179 defined it for any chain length.</remarks>
-    /// <param name="stageCount">Number of stages in the serial network.</param>
-    /// <param name="bypassProbability">The resolved p_bypass the run will use.</param>
-    /// <returns>Zero-based index of the destination stage, or −1 when bypass is off.</returns>
-    public static int BypassDestinationIndexFor(int stageCount, double bypassProbability) =>
-        stageCount >= 2 && bypassProbability > 0 ? stageCount - 1 : -1;
-
     /// <inheritdoc cref="ExitStageIndexFor(int,double)"/>
     /// <param name="exitProbability">The resolved p_exit the run will use.</param>
     public int ExitStageIndexFor(double exitProbability) =>
         ExitStageIndexFor(StageNames.Count, exitProbability);
-
-    /// <inheritdoc cref="BypassStageIndexFor(int,double)"/>
-    /// <param name="bypassProbability">The resolved p_bypass the run will use.</param>
-    public int BypassStageIndexFor(double bypassProbability) =>
-        BypassStageIndexFor(StageNames.Count, bypassProbability);
-
-    /// <inheritdoc cref="BypassDestinationIndexFor(int,double)"/>
-    /// <param name="bypassProbability">The resolved p_bypass the run will use.</param>
-    public int BypassDestinationIndexFor(double bypassProbability) =>
-        BypassDestinationIndexFor(StageNames.Count, bypassProbability);
 
     /// <summary>
     /// The first stage's service family as a display name, for callers that still need one

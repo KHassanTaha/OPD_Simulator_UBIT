@@ -229,9 +229,8 @@ Blank fields fall back to fitted values; typed values win.
 | **Time unit** | The **one** unit for λ, both μ entries and the service spread: `minutes` (default), `seconds`, `hours`, `days` (1,440 min) or `sessions` (165 min). The Input tab fits and reports in this same unit; the engine stays per minute. Gamma `k` is unitless and the arrival spread stays in minutes. |
 | **Manual λ** | Overrides the fitted arrival rate. Its caption and badge name the selected **Time unit** and rate/mean shape. |
 | **Manual μ per stage** | Comma-list fallback for a stage with no fitted rate. Hidden in manual mode (rows own their μ there). An explicit per-stage edit still outranks it. |
-| **Utilisation ρ per stage** | Read-only ρ from the **same `NetworkTopology` as the run**, using routed inflow and the same μ resolver; p_exit/p_bypass edits update it immediately. `—` means the form cannot yet produce a number, not zero. |
-| **p_exit override** | Probability a patient leaves after Screening (0 ≤ p < 1). Hidden with **p_bypass** below two stages, and unable to block Start while hidden. |
-| **p_bypass override** | Probability an arrival skips Screening and goes straight to the Doctor. Shown only when the network has at least two stages — one stage has nowhere to route to. |
+| **Utilisation ρ per stage** | Read-only ρ from the **same `NetworkTopology` as the run**, using routed inflow and the same μ resolver; p_exit edits update it immediately. `—` means the form cannot yet produce a number, not zero. |
+| **p_exit override** | Probability a patient leaves after Screening (0 ≤ p < 1). Hidden below two stages, and unable to block Start while hidden. |
 
 ### 4 · Stages
 
@@ -266,7 +265,7 @@ Blank fields fall back to fitted values; typed values win.
 
 | Control | What it controls |
 |---------|------------------|
-| **Start Calculation** | Runs the simulation. It is a **completeness gate**: only visible, in-use fields can block it; hidden or mode-irrelevant fields cannot. An invalid p_bypass is named, and the banner always ends with the section and the fields marked in red (silent until your first click or keystroke in the panel). |
+| **Start Calculation** | Runs the simulation. It is a **completeness gate**: only visible, in-use fields can block it; hidden or mode-irrelevant fields cannot. An invalid p_exit is named, and the banner always ends with the section and the fields marked in red (silent until your first click or keystroke in the panel). |
 | **Clear All** | Resets every field to the fresh-launch state, after a confirmation dialog. |
 
 ---
@@ -407,7 +406,6 @@ Full message-by-message table: `docs/USER_MANUAL.md` §9.
 - **μ (mu)** — service rate, patients per minute (1/μ = mean service time).
 - **ρ (rho)** — utilisation, λ / (c·μ); below 1 means the queue is stable.
 - **p_exit** — share of screened patients leaving after Screening.
-- **p_bypass** — share of arrivals going straight to the Doctor.
 - **M/M/c, G/G/c** — Kendall notation: arrival family / service family / servers.
 - **χ² (chi-square)** — goodness-of-fit statistic; p ≥ α means the fit is accepted.
 - **Session** — one clinic day of 165 operating minutes (08:15–11:00).
@@ -417,7 +415,7 @@ Full message-by-message table: `docs/USER_MANUAL.md` §9.
 A usable upload is fitted once in the background: the winning arrival and
 per-stage service families become the run's defaults, and each field says what
 the load decided (family, AIC, chi-square p-value). Changing a family, typing a
-μ or entering p_exit/p_bypass keeps your value and shows a warning naming the
+μ or entering p_exit keeps your value and shows a warning naming the
 data winner and the consequence; **Use the data fit** restores the winner. The
 effective routing probabilities are disclosed even when the Parameters section
 is off. A stage with too few samples keeps its old family. Stage **names** follow

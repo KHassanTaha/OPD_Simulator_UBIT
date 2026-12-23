@@ -236,7 +236,7 @@ if (window.DataContext is not MainViewModel main)
 
         // Phase 8B: the production completion path also verifies the engine's
         // generated output samples; mirror it here so the seventh widget carries
-        // real content in the frame (RunRealThreeStage bypasses OnRunRequested).
+        // real content in the frame (RunRealThreeStage calls Run directly instead of OnRunRequested).
         main.SimulationVerification.Apply(
             outcome.Result,
             config.InterArrivalDistribution ?? "Exponential",
@@ -326,8 +326,8 @@ if (window.DataContext is not MainViewModel main)
         // together. "trace" is absent by design since 8Q.4 (D-184) — the trace is
         // pinned at the bottom of the panel and is not a toggleable widget.
         Assert.Equal(new[] { "metrics", "chiSquare",
-            "utilisation", "queueLength", "waitHistogram", "simulationVerification",
-            "analyticalValidation" }, r.VisibleWidgets);
+            "utilisation", "queueLength", "busyStatus", "waitHistogram",
+            "simulationVerification", "analyticalValidation" }, r.VisibleWidgets);
     }
 
     /// <summary>

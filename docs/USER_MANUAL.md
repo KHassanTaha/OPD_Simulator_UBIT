@@ -32,7 +32,7 @@ For a file-based run, follow Quick start. To practise without a file, try this e
 
 1. Select manual entry. Choose minutes, rates and exponential arrivals. Set λ to 0.5 patients per minute.
 2. Choose three stages with exponential service. Set Reception to one server at 0.8, Screening to two at 0.6 and Doctor to three at 0.4. Rates are per server per minute.
-3. Use FIFO. Set Screening exit probability to 0.4 and bypass to zero.
+3. Use FIFO. Set Screening exit probability to 0.4.
 4. Choose a single day. For repeatable results enable Advanced and enter seed 42. For multiple days select the multi-day option and enter the number of days.
 5. Start the calculation. Compare the stage waits. Change only the Reception server count and rerun to compare the two staffing plans.
 
@@ -214,8 +214,8 @@ names exactly what is missing (for example *"Cannot start: upload a usable
 data file, Reception has no μ."*). Only fields that are currently visible and
 in use can block Start: a field inside a collapsed/optional-off section, or one
 that does not apply to the chosen run mode, cannot trap you. An invalid
-p_bypass is named just like p_exit, and the banner always ends with the section
-and the fields marked in red. Switching the dropdown back and forth does not
+p_exit is named just like any other field, and the banner always ends with the
+section and the fields marked in red. Switching the dropdown back and forth does not
 lose values you already typed.
 
 ### Arrival rate
@@ -341,8 +341,8 @@ In **Fit from an uploaded data file** mode the precedence is explicit override
 → fitted rate → comma-list μ → blank (Start is blocked and the stage is named).
 In **Enter parameters manually** mode the per-stage field is the only source
 and the comma list is hidden. The read-only **ρ per stage** summary is computed
-from the same network topology as the run, so a change to p_exit, p_bypass, λ
-or μ updates it at once; a half-typed form shows `—`, never `0.00`.
+from the same network topology as the run, so a change to p_exit, λ or μ
+updates it at once; a half-typed form shows `—`, never `0.00`.
 
 ### Significance level (α)
 
@@ -464,9 +464,8 @@ The calendar runs (one session, or a clinic week) have a field called **Maximum
 patients admitted per session**. It defaults to **85**, and it can be cleared to mean
 "no limit".
 
-- **What it limits.** Only patients who go to **Screening**. A patient sent straight
-  to the Doctor does not use a screening place, so a busy bypass stream does not
-  consume the cap.
+- **What it limits.** Only patients who go to **Screening** — every admitted
+  patient enters Screening, so all admitted patients use a screening place.
 - **How it becomes a rate.** The cap is a number of people per session, so the
   simulator divides it by the session length taken from the clinic calendar
   (165 minutes as configured). Change the session length and the cap rate changes with
@@ -491,42 +490,13 @@ The probability that a patient exits after **Screening** instead of queueing
 for the Doctor stage. Leave it empty to fit it from the `departure_stage`
 column of your file; type a number (e.g. 0.4) to override the fitted value.
 
-The fitted value is a fraction of the **screened** patients only — patients who
-went to the Doctor without being screened are not counted, because they never
-reached the decision this probability describes.
+The fitted value uses rows whose `departure_stage` is Screening or Doctor.
+Every uploaded file must record Screening before a Doctor visit; rows that went
+to the Doctor without Screening are rejected as incomplete data.
 
-**p_exit and p_bypass both disappear when the network has fewer than two
-stages** — with one stage there is nowhere to route to. While they are hidden
-they cannot block Start; set the stage count back to two or more to bring them
-back.
-
-### P-bypass
-
-The probability that a patient goes **straight from Reception to the Doctor**,
-skipping Screening. Some clinics let a patient walk past screening; the file
-records those rows as a doctor visit with no screening times. Leave it empty to
-fit it from your file (roughly 1 in 6 rows in a real capture); type a number to
-override it.
-
-The field appears once your network has **at least two stages** — there has to
-be a downstream stage to land on. On a one-stage network the field is hidden
-and the value is ignored, so the number in the receipt always matches what the
-engine actually did.
-
-### Bypass in a two-stage clinic
-
-A file with only **Screening** and **Doctor** columns is a valid two-stage network.
-There is no reception to route through, so the field is described in terms of the
-**first stage**:
-
-- The bypass draw happens **at the moment the patient arrives**, and a patient sent
-  straight to the Doctor never enters Screening at all.
-- Screening's arrival rate therefore falls to `λ × (1 − bypass)`.
-- The Doctor's arrival rate is the bypass stream plus the screened patients who
-  continue.
-
-In a three-stage network nothing changes: the draw happens on completion of the stage
-**before** the skipped one, which is the same place it always happened.
+**p_exit disappears when the network has fewer than two stages** — with one
+stage there is nowhere to route to. While it is hidden it cannot block Start;
+set the stage count back to two or more to bring it back.
 
 
 ---
@@ -710,11 +680,11 @@ members, professor). It is replaced by the results the moment you start a
 calculation. If the run was refused, an error banner explains exactly why.
 
 The widget selector (a "Customise results" toggle at the top of the right
-panel) shows or hides the seven individual Results widgets below it: the
+panel) shows or hides the eight individual Results widgets below it: the
 **Performance Measures** group (§6.1), the **per-server utilisation chart**, the
-**queue-length-over-time chart**, the **waiting-time distribution**, the
-**chi-square results**, the **simulation verification** (§6.8), and the
-**analytical validation** (§6.9). Your choice is
+**queue-length-over-time chart**, the **stage busy-status chart**, the
+**waiting-time distribution**, the **chi-square results**, the **simulation
+verification** (§6.8), and the **analytical validation** (§6.9). Your choice is
 remembered between sessions. (The **data preview** lives on the **Input**
 tab, not here. The **event trace** is not in this list — it is always
 visible; see §6.3.)
@@ -737,7 +707,7 @@ column headings — so it has no row numbers. Its values are still right-aligned
 The first group on the results side is headed **Performance Measures**. It holds
 two readings of the same run: the figures, and a verdict on them.
 
-**System totals** shows six cards for patients served, average wait, average queue length, average system time, throughput and operating time. Read across each row to compare values. The stage table below uses the same time units.
+**System totals** shows six cards for patients served, average wait, average queue length, average system time, throughput and operating time. Operating time is displayed as `HH:MM:SS`. Read across each row to compare values. The stage table below uses the same time units.
 
 **Per-stage table** — one row per stage, numbered `#` from 1 in the order the
 patient visits them:
@@ -932,6 +902,20 @@ How to read it:
 - The legend above the charts lists the stages with their colours, so a line
   can be traced back to its stage without hovering. The X axis is minutes
   since the sim's start time, or minutes from the selected session's opening.
+
+### 6.5a Stage Busy Status over Time
+Shows how many servers were busy at each stage over time (one coloured
+step-line per stage). Until a run finishes it shows *"Run a simulation to see
+stage busy status over time."*
+
+- Use the **Operating session** dropdown to show all operating sessions on a
+  compressed axis, or one session from its opening. Closed nights and days are
+  removed from both the busy-status and queue-length charts; the gaps between
+  session slots are display spacing, not elapsed time.
+- Use the **Stage filter** dropdown to show every stage or focus on one stage.
+  Each stage keeps its own colour from the shared stage palette.
+- Each line is a step line sampled after state-changing events; the tooltip
+  names the stage and how many of its servers are busy.
 
 ### 6.6 Waiting-Time Distribution
 Shows how long patients actually **waited in each stage's queue** during a
@@ -1148,7 +1132,7 @@ What it lists, in order:
 | Arrival process | The arrival rate λ, the mean inter-arrival 1/λ, and the rule the engine used |
 | Service processes | Per stage: the number of servers c, the rate μ per server, the capacity c·μ, the mean service time 1/μ, and the distribution family |
 | Utilisation | The rule (`utilisation = busy time ÷ operating time`), the operating time T, **the two per-server quantities defined below**, each stage's observed utilisation, and **each server's busy time in minutes** plus its **contribution** to the stage |
-| Flow balance | Patients served, throughput, mean queue length, mean wait, p_exit with its expected split, and the **effective p_bypass** with the share of patients that skipped Screening |
+| Flow balance | Patients served, throughput, mean queue length, mean wait, and p_exit with its expected split |
 | Per-stage result | Per stage: patients served, mean wait, mean queue length |
 
 Key points:
@@ -1444,8 +1428,7 @@ service times, then prints:
 - **Fitted parameters** (e.g. rate) and the sample mean.
 - **Log-likelihood** and **AIC** (lower = better).
 - **χ², df, p, decision** — if the p-value is below 5%, the fit is **Reject**ed;
-- **p_exit** — the fraction of **screened** patients exiting after Screening (used for routing).
-- **p_bypass** — the fraction of **all** arrivals that went straight to the Doctor (used for routing).
+- **p_exit** — the fraction of patients exiting after Screening (used for routing).
 
 A machine-readable copy is written to `logs/fit-YYYYMMDD-HHMMSS.json`.
 
@@ -1543,11 +1526,10 @@ same winner, so the chart and the run agree. If a stage has too few timings
 family and says "insufficient samples"; the other stages still fit and the run
 still completes.
 
-**How to override.** Change the family, type a μ, or enter a p_exit/p_bypass
-value. The field keeps your value and a ⚠ sentence appears naming the data's
+**How to override.** Change the family, type a μ, or enter a p_exit value. The field keeps your value and a ⚠ sentence appears naming the data's
 winner, what you entered, and that the run will use your value. A typed μ is
 honoured by the run; leaving the field blank keeps the fitted μ. If the
-Parameters section is switched off, p_exit/p_bypass are still disclosed — the
+Parameters section is switched off, p_exit is still disclosed — the
 app shows the value the run actually uses without writing a number the run
 would ignore. **Use the data fit** restores the family, spread and μ the file
 chose and clears the warning.
@@ -1664,8 +1646,7 @@ the solution builds from the repository root (`dotnet build`).
 - **μ (mu)** — Service rate.
 - **ρ (rho)** — Traffic intensity; must be < 1.
 - **M/M/c** — Standard notation for a queueing model.
-- **p_exit** — Probability a patient exits after Screening, out of the patients who were screened.
-- **p_bypass** — Probability a patient skips Screening and goes straight from Reception to the Doctor.
+- **p_exit** — Probability a patient exits after Screening.
 
 ---
 
@@ -1673,10 +1654,11 @@ the solution builds from the repository root (`dotnet build`).
 
 | Date | Change |
 |------|--------|
+| 2026-12-23 | Submission updates: the stage busy-status chart was added with session and stage filters and per-stage colours; closed clinic periods are removed from multi-day busy-status and queue-length charts; operating time in System totals is shown as `HH:MM:SS`; event-trace columns gained a little left spacing; and files containing a Doctor visit without Screening are rejected. |
 | 2026-12-17 | Phase 6: **presets are available again** on the Simulation tab. **Save preset…** stores every configuration field, the data-file path, visible result widgets and collapsed sections; the **Preset** dropdown loads one, and **Manage presets…** (or **Ctrl+O**) lets you load, rename, duplicate, delete, export or import preset files. Presets live in your ApplicationData folder; startup is always **(none)**, and a missing data file shows an inline message asking you to reselect it (see *Presets*). |
 | 2026-12-17 | Phase 6: **the Help tab is now the in-program guide.** It renders this manual from an embedded copy (works offline), with a searchable section list, highlighted matches, **F1** to open it, **Escape** to return, and a **?** icon beside each configuration field that jumps to the section explaining it (§10). |
-| 2026-11-19 | Phase 9A: the Data source strip appears only on the **Fit from data** path; on **Enter manually** there is no file to manage, but the Input tab stays available as a top tab. **p_exit/p_bypass** hide below two stages and cannot block Start while hidden. Each row's Kendall first letter now follows the engine-wide **Inter-arrival distribution** in **2 · Model**; the per-stage **Arrival distribution** dropdown is gone, replaced by a read-only **Inflow λᵢ / ρᵢ** line. Captions and unit badges always name the selected **Time unit** (§4; D-225, D-229). |
-| 2026-11-19 | Phase 9C: a load now fits arrival and per-stage service families from the uploaded file (§7.8). Auto-filled values disclose their winner and AIC; an explicit edit warns and is honoured; **Use the data fit** restores the winner. Effective p_exit/p_bypass are always disclosed. The Input histogram caption names the data winner after the run family on override. Stage names follow the file in place, but the stage count still needs an explicit **Sync stages to data** (D-236/B-014). |
+| 2026-11-19 | Phase 9A: the Data source strip appears only on the **Fit from data** path; on **Enter manually** there is no file to manage, but the Input tab stays available as a top tab. **p_exit** hides below two stages and cannot block Start while hidden. Each row's Kendall first letter now follows the engine-wide **Inter-arrival distribution** in **2 · Model**; the per-stage **Arrival distribution** dropdown is gone, replaced by a read-only **Inflow λᵢ / ρᵢ** line. Captions and unit badges always name the selected **Time unit** (§4; D-225, D-229). |
+| 2026-11-19 | Phase 9C: a load now fits arrival and per-stage service families from the uploaded file (§7.8). Auto-filled values disclose their winner and AIC; an explicit edit warns and is honoured; **Use the data fit** restores the winner. Effective p_exit is always disclosed. The Input histogram caption names the data winner after the run family on override. Stage names follow the file in place, but the stage count still needs an explicit **Sync stages to data** (D-236/B-014). |
 | 2026-11-18 | Phase 9Q.2 audit (D-249, §8a): the Variability caption now names **all five** entry forms for every model, and inline validation errors **clear the moment you correct the field** — they no longer wait for a second blur. No new control or workflow. |
 | 2026-11-18 | Phase 9Q.1 review (D-247, §8a): five spread entry forms now include **standard deviation σ** and **squared CV (C²)**; an amber hint explains why exponential spread makes M/G/1 (and G/G/1) agree with M/M/1. The worked table gained a **full-name column**, puts **each substitution step on its own line**, and labels `60 × Lq` as **aggregate customer wait per hour**. The formula sheet puts one formula per line and the redundant PASTA caption under the table was removed. |
 | 2026-11-18 | Phase 9Q: a fourth tab, **Theory**, sits between Input and Help (§4, §8a) — a single-server answer key for **M/M/1, M/G/1 and G/G/1** that needs no data file. Rate-wise/mean-wise entry and one shared time unit; spread entered as CV, variance or second moment; a **Worked substitutions** table and an expandable **Formula sheet** per model. **G/G/1 shows a prominent approximation notice** (Allen–Cunneen / Kingman, exact only when Ca² = 1) and deliberately omits P(wait). Arithmetic reuses the Core analytical widget; the Core/CLI Kingman wording was corrected without changing any formula (FR-UI-44, D-246). |
@@ -1690,7 +1672,7 @@ the solution builds from the repository root (`dotnet build`).
 | 2026-10-03 | Phase 8S — six fixes from a review of the app's own screenshots. **(1)** In the results panel's **System totals**, each value now sits **beside its label** instead of at the far right of the panel. **(2)** The pinned event-trace box no longer squeezes the widgets above it: on a short window you get a readable strip of results rather than a sliver. **(3) The event trace now fills in.** If your event box said *"No trace was recorded for this run."* after a run that clearly recorded one, that was a real fault — the trace was recorded and the panel was never told. It now updates after every run, in every run mode. **(4)** The **Per-server detail** table under the utilisation chart has been **removed**; hover a bar for that server's numbers instead (§6.4). **(5)** The equal-share **dashed benchmark line** now sits exactly where it is drawn relative to the bars. **(6)** The **Input** tab's last section can now scroll clear of the window edge. |
 | 2026-10-03 | Phase 8Q.4: the **event trace** is now **always visible**, pinned in a box below the results widgets instead of scrolling away with them, so it can never be pushed off screen. It has been **removed from the "Customise results" list** — there is nothing to switch on. The box keeps a fixed maximum height and a long trace scrolls inside it. The widgets above now have a little breathing room at the bottom, so the last card is never hidden behind the trace box. If you had an older saved view that included the event trace, it is simply ignored — the trace stays visible and the setting is cleaned up the next time you change a widget. |
 | 2026-10-03 | Phase 8Q.3: the results panel's first group is now headed **Performance Measures** and carries a **stability verdict** per stage plus a named **bottleneck** (§6.1a). Stages are numbered `#` in visit order. Bands: **Stable** below ρ 0.90, **Near capacity** from 0.90 up to 1.00, **Unstable** at 1.00 or above (which the simulator refuses to run, so it is normally not seen) |
-| 2026-10-03 | Phase 8Q.2: patients who skip Screening can now be modelled and read from data. A new **p_bypass** field in the Parameters section fits "went straight to the Doctor" from your file, and the **p_exit** fit now counts only the patients who were actually **screened** — before, direct-to-doctor traffic diluted it. Blank screening times on a bypass row are accepted instead of being reported as errors, so the sample bypass file now loads cleanly; blank Reception times still are not (§7.1). The event log now records the destination the patient actually went to, instead of printing the default next stage before the decision was made. A new sample file, `samples/sample_overcapacity.csv`, demonstrates a stage booked beyond its capacity. |
+| 2026-10-03 | Phase 8Q.2: patients who skip Screening can now be modelled and read from data. The **p_exit** fit counts patients whose departure stage is Screening or Doctor. Rows with a Doctor visit but no Screening record are rejected as incomplete, and so are rows with no Reception record (§7.1). The event log now records the destination the patient actually went to, instead of printing the default next stage before the decision was made. A new sample file, `samples/sample_overcapacity.csv`, demonstrates a stage booked beyond its capacity. |
 | 2026-10-03 | Phase 8Q.1: the **Input** tab now has a **Servers** field for each stage the file records, and a **Historical utilisation** line beside it showing `busy ÷ (servers × minutes)` with the division printed so you can check it. The divisor is named on screen — *observed* when the file has a `session_date` column, *spanned* otherwise. A stage above 100 % is shown as recorded, with a warning suggesting more servers, and is never silently capped. **Use for simulation** copies these counts into the Stages configuration once (§7.1b). |
 | 2026-09-26 | Phase 8E: four fixes you may notice. (1) A **single-stage** network now runs even when the fitted `p_exit` is 1.0 — the "every row exits after Screening" message only appears when there is a later stage to reach (§9). (2) Dropdown fields show a **green** focus ring instead of the system blue, matching the rest of the app; the ring is still there when you tab through the form. (3) Opening a dropdown that already has a value now lists **all** the options instead of only the current one, **clicking an option selects it**, and **× clears the value and leaves the list open** so you can pick a replacement straight away. (4) The Clear-all confirmation dialog has more breathing room. §9 and the field descriptions updated |
 | 2026-09-18 | Phase 7D: the **Data** section and the old **Input Analysis** tab are merged into one **Input** tab (tabs are now **Simulation \| Input \| Token Generator \| Help**). The upload button, data preview table, validation banner, distribution-fit charts and the stage-mismatch warning all live on the Input tab. The **data preview** is no longer a Results widget (the "Customise results" list drops it). The Simulation tab's Data section becomes a **Data source status strip** showing which file is in use (or "Entering parameters manually") with a **Manage input →** link to the Input tab, plus a one-line reminder when the file's stages differ from the configured list. §4, §5 step 8, §6 and the "Data source" field description updated |

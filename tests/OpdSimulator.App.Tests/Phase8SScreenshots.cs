@@ -182,7 +182,7 @@ public sealed class Phase8SScreenshots
             window.UpdateLayout();
 
             var dropdown = window.GetVisualDescendants().OfType<DropdownField>()
-                .Single(d => d.Label == "Operating session");
+                .First(d => d.Label == "Operating session");
             var combo = dropdown.FindDescendantOfType<ComboBox>()!;
             combo.SelectedItem = "Day 1 (Sat)";
             window.UpdateLayout();
@@ -208,7 +208,7 @@ public sealed class Phase8SScreenshots
     private static void ScrollQueueChartIntoView(Window window, MainViewModel main)
     {
         var dropdown = window.GetVisualDescendants().OfType<DropdownField>()
-            .Single(d => d.Label == "Operating session");
+            .First(d => d.Label == "Operating session");
         var scroller = window.GetVisualDescendants().OfType<ScrollViewer>()
             .Single(s => s.Name == "ResultsScroller");
         scroller.Offset = new Vector(

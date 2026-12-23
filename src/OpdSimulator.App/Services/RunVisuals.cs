@@ -43,7 +43,7 @@ internal sealed class RunVisuals(SimulationResult run)
             stages.Select(s => (s.StageName, s.AverageWaitMinutes)).ToArray());
         yield return new("Average queue (patients)", "Time-weighted number waiting. Higher values indicate sustained congestion.",
             stages.Select(s => (s.StageName, s.AverageQueueLength)).ToArray());
-        yield return new("Patient flow (arrivals)", "Visits per stage reflect bypass and early exits. One patient can visit several stages.",
+        yield return new("Patient flow (arrivals)", "Visits per stage reflect early exits. One patient can visit several stages.",
             stages.Select(s => (s.StageName, (double)s.ObservedArrivals)).ToArray());
         yield return new("Stage performance (patients served)", "Completed visits per stage. Compare with arrivals to identify outstanding work.",
             stages.Select(s => (s.StageName, (double)s.PatientsServed)).ToArray());

@@ -448,7 +448,6 @@ public sealed class PresetStoreTests
         original.ManualLambda.Value = "2.5";
         original.ManualMuPerStage.Value = "3,4";
         original.PExit.Value = "0.25";
-        original.PBypass.Value = "0.1";
         original.SignificanceLevel.Value = "0.01";
         original.StageCount.Value = "2";
         original.StageRows[0].StageName = "Triage";

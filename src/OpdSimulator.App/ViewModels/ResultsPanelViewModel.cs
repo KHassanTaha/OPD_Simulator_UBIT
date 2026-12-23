@@ -208,9 +208,6 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// </summary>
     private DataBindingResult? _lastBinding;
 
-    /// <summary>Direct-to-Doctor probability the last run actually used (D-179).</summary>
-    private double _effectiveBypassProbability;
-
     /// <summary>Welcome-card content (FR-UI-5).</summary>
     public WelcomeCardViewModel Welcome { get; } = new();
 
@@ -232,6 +229,7 @@ public partial class ResultsPanelViewModel : ObservableObject
         bool migrated = false;
         if (!visible.Contains("utilisation")
             || !visible.Contains("queueLength")
+            || !visible.Contains("busyStatus")
             || !visible.Contains("waitHistogram")
             || !visible.Contains("simulationVerification")
             || !visible.Contains("analyticalValidation"))
@@ -245,6 +243,7 @@ public partial class ResultsPanelViewModel : ObservableObject
             // migration.
             if (!visible.Contains("utilisation")) { visible.Add("utilisation"); migrated = true; }
             if (!visible.Contains("queueLength")) { visible.Add("queueLength"); migrated = true; }
+            if (!visible.Contains("busyStatus")) { visible.Add("busyStatus"); migrated = true; }
             if (!visible.Contains("waitHistogram")) { visible.Add("waitHistogram"); migrated = true; }
             if (!visible.Contains("simulationVerification")) { visible.Add("simulationVerification"); migrated = true; }
             if (!visible.Contains("analyticalValidation")) { visible.Add("analyticalValidation"); migrated = true; }
@@ -262,6 +261,7 @@ public partial class ResultsPanelViewModel : ObservableObject
         ShowTrace = true;
         ShowUtilisation = visible.Contains("utilisation");
         ShowQueueLength = visible.Contains("queueLength");
+        ShowBusyStatus = visible.Contains("busyStatus");
         ShowWaitHistogram = visible.Contains("waitHistogram");
         ShowSimulationVerification = visible.Contains("simulationVerification");
         ShowAnalyticalValidation = visible.Contains("analyticalValidation");
@@ -338,8 +338,6 @@ public partial class ResultsPanelViewModel : ObservableObject
                 ? $"Effective exit probability (after {actual.StageSpecs[actual.ExitStageIndex].Name}): {actual.ExitProbability:0.###}"
                 : "No probabilistic early exit"
             : $"Effective exit probability (after Screening): {outcome.EffectiveExitProbability:0.###}";
-        _effectiveBypassProbability = outcome.EffectiveBypassProbability;
-        OnPropertyChanged(nameof(EffectiveBypassText));
         OnPropertyChanged(nameof(CalculationsText));
         OnPropertyChanged(nameof(CalculationsRows));
 
@@ -366,6 +364,7 @@ public partial class ResultsPanelViewModel : ObservableObject
         SetMetrics(outcome.Result);
         SetUtilisation(outcome.Result);
         SetQueueLength(outcome.Result);
+        SetBusyStatus(outcome.Result);
         SetWaitHistogram(outcome.Result);
     }
 
@@ -388,8 +387,6 @@ public partial class ResultsPanelViewModel : ObservableObject
         SessionSummaryText = string.Empty;
         OnPropertyChanged(nameof(HasSessionSummary));
         EffectiveExitText = string.Empty;
-        _effectiveBypassProbability = 0.0;
-        OnPropertyChanged(nameof(EffectiveBypassText));
         RunError = null;
         TraceText = string.Empty;
         TraceRows = Array.Empty<TraceRow>();
@@ -411,6 +408,12 @@ public partial class ResultsPanelViewModel : ObservableObject
         QueueSessionNames = null;
         SelectedQueueSession = null;
         QueueLengthChart = null;
+        _busyResult = null;
+        BusySessionNames = null;
+        SelectedBusySession = null;
+        BusyStageNames = null;
+        SelectedBusyStage = null;
+        BusyStatusChart = null;
         WaitHistogram = null;
         WaitHistogramChart = null;
         WaitStageNames = null;
@@ -423,7 +426,6 @@ public partial class ResultsPanelViewModel : ObservableObject
         OnPropertyChanged(nameof(PriorityResults));
         OnPropertyChanged(nameof(HasPriorityResults));
         OnPropertyChanged(nameof(StageInflowResults));
-        OnPropertyChanged(nameof(EffectiveBypassText));
         OnPropertyChanged(nameof(WaitHistogramCaption));
         _lastBinding = null;
         ApplyPreferences();
@@ -448,7 +450,7 @@ public partial class ResultsPanelViewModel : ObservableObject
         SystemMetrics.Add(new MetricRow("Average queue length (Lq)", N0(result.AverageQueueLength)));
         SystemMetrics.Add(new MetricRow("Average system time W (min)", N0(result.AverageSystemTimeMinutes)));
         SystemMetrics.Add(new MetricRow("Throughput X (per min)", N0(result.ThroughputPerMinute)));
-        SystemMetrics.Add(new MetricRow("Operating time T (min)", N0(result.OperatingTimeMinutes)));
+        SystemMetrics.Add(new MetricRow("Operating time T (HH:MM:SS)", MinuteDisplay.HoursMinutesSeconds(result.OperatingTimeMinutes)));
 
         StabilityRows.Clear();
         BottleneckText = string.Empty;
@@ -782,6 +784,58 @@ public partial class ResultsPanelViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Feeds the stage busy-status chart: rebuilds the selector lists, resets
+    /// selection to All sessions/All stages on every new run, and rebuilds.
+    /// </summary>
+    private void SetBusyStatus(OpdSimulator.Core.Engine.SimulationResult? result)
+    {
+        bool isNewRun = !ReferenceEquals(_busyResult, result);
+        _busyResult = result;
+
+        var sessions = BusyStatusChartService.SessionOptions(result);
+        BusySessionNames = sessions.Count > 0 ? sessions : null;
+        OnPropertyChanged(nameof(ShowBusySessionSelector));
+
+        var stages = BusyStatusChartService.StageOptions(result);
+        BusyStageNames = stages.Count > 0 ? stages : null;
+        OnPropertyChanged(nameof(ShowBusyStageSelector));
+
+        if (isNewRun || (SelectedBusySession is not null && !sessions.Contains(SelectedBusySession)))
+        {
+            SelectedBusySession = sessions.Count > 0 ? QueueLengthChartService.AllSessionsLabel : null;
+        }
+
+        if (isNewRun || (SelectedBusyStage is not null && !stages.Contains(SelectedBusyStage)))
+        {
+            SelectedBusyStage = stages.Count > 0 ? BusyStatusChartService.AllStagesLabel : null;
+        }
+
+        RebuildBusyStatus();
+    }
+
+    private void RebuildBusyStatus()
+    {
+        if (_busyResult is null)
+        {
+            BusyStatusChart = null;
+            return;
+        }
+
+        var data = BusyStatusChartService.Build(_busyResult, SelectedBusySession, SelectedBusyStage);
+        _busyCaption = data.CaptionForView;
+        OnPropertyChanged(nameof(BusyStatusCaption));
+        try
+        {
+            BusyStatusChart = ChartControlBuilder.BuildBusyStatusChart(data);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "Busy-status chart could not be built in this context");
+            BusyStatusChart = null;
+        }
+    }
+
+    /// <summary>
     /// Feeds the waiting-time histogram widget (FR-UI-4 P2, Phase 6c.5): stores
     /// the finished result, resets the stage selector to the first stage (every
     /// new run starts from a deterministic selection), and rebuilds the chart
@@ -805,7 +859,6 @@ public partial class ResultsPanelViewModel : ObservableObject
             OnPropertyChanged(nameof(PriorityResults));
             OnPropertyChanged(nameof(HasPriorityResults));
             OnPropertyChanged(nameof(StageInflowResults));
-            OnPropertyChanged(nameof(EffectiveBypassText));
         }
 
         WaitStageNames = result is null ? null : WaitHistogramService.StageNames(result);
@@ -1172,7 +1225,7 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// the parameters that produced it.
     /// </summary>
     public string CalculationsText => CalculationsTextBuilder.Build(
-        _lastResult, _lastParameters, _parameterSource, _lastBinding, _effectiveBypassProbability);
+        _lastResult, _lastParameters, _parameterSource, _lastBinding);
 
     /// <summary>
     /// The same calculations as <see cref="CalculationsText"/>, structured for the
@@ -1180,7 +1233,7 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// five inputs, so the on-screen rows and the copied text cannot disagree.
     /// </summary>
     public IReadOnlyList<CalculationRow> CalculationsRows =>
-        CalculationsTextBuilder.BuildRows(_lastResult, _lastParameters, _parameterSource, _lastBinding, _effectiveBypassProbability);
+        CalculationsTextBuilder.BuildRows(_lastResult, _lastParameters, _parameterSource, _lastBinding);
 
     /// <summary>True once a run has produced a result, so the button has something to show.</summary>
     public bool HasCalculations => _lastResult is not null && !IsBusy;
@@ -1203,22 +1256,6 @@ public partial class ResultsPanelViewModel : ObservableObject
     public IReadOnlyList<string> StageInflowResults => _lastResult?.StageMetrics
         .Select(stage => $"{stage.StageName}: expected {stage.ArrivalRate:0.####}/min · observed {stage.ObservedArrivalRate:0.####}/min ({stage.ObservedArrivals} arrivals)")
         .ToArray() ?? Array.Empty<string>();
-
-    /// <summary>
-    /// The direct-to-Doctor probability the finished run actually used (D-179).
-    /// </summary>
-    /// <remarks>
-    /// Read back from the outcome rather than recomputed, because the coordinator
-    /// can normalise it away: a network with fewer than three stages has no stage
-    /// to skip, so the topology runs with bypass off whatever the file measured.
-    /// Showing the measured value here would tell the user their data was applied
-    /// when it was not.
-    /// </remarks>
-    public string EffectiveBypassText => _lastResult?.Topology is { } actual
-        ? actual.BypassEnabled
-            ? $"Effective bypass probability (skip {actual.StageSpecs[actual.BypassStageIndex].Name}): {actual.BypassProbability:0.###}"
-            : "No probabilistic bypass"
-        : $"Effective bypass probability (Reception → Doctor): {_effectiveBypassProbability:0.###}";
 
     /// <summary>
     /// Raised when the user asks to see the calculations. The VIEW opens the
@@ -1274,6 +1311,57 @@ public partial class ResultsPanelViewModel : ObservableObject
 
     /// <summary>True when the run produced operating sessions, so the selector is shown.</summary>
     public bool ShowQueueSessionSelector => QueueSessionNames is { Count: > 0 };
+
+
+    /// <summary>Built stage busy-status chart, or null before the first run.</summary>
+    [ObservableProperty]
+    private Control? _busyStatusChart;
+
+    /// <summary>True once a busy-status chart was built from a finished run.</summary>
+    public bool HasBusyStatusChart => BusyStatusChart is not null;
+
+    /// <summary>True before the first run — the widget shows its empty state then.</summary>
+    public bool ShowBusyStatusEmptyState => !HasBusyStatusChart;
+
+    partial void OnBusyStatusChartChanged(Control? value)
+    {
+        OnPropertyChanged(nameof(HasBusyStatusChart));
+        OnPropertyChanged(nameof(ShowBusyStatusEmptyState));
+    }
+
+    /// <summary>Widget caption for the view currently on screen.</summary>
+    public string BusyStatusCaption => _busyCaption;
+
+    private string _busyCaption = BusyStatusChartService.Caption;
+
+    /// <summary>The last finished run the busy chart rebuilds from.</summary>
+    private OpdSimulator.Core.Engine.SimulationResult? _busyResult;
+
+    /// <summary>Operating-session choices for the busy chart.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<string>? _busySessionNames;
+
+    /// <summary>Selected session for the busy chart; All sessions by default.</summary>
+    [ObservableProperty]
+    private string? _selectedBusySession;
+
+    partial void OnSelectedBusySessionChanged(string? value) => RebuildBusyStatus();
+
+    /// <summary>True when the run has session choices.</summary>
+    public bool ShowBusySessionSelector => BusySessionNames is { Count: > 0 };
+
+    /// <summary>Stage filter choices for the busy chart.</summary>
+    [ObservableProperty]
+    private IReadOnlyList<string>? _busyStageNames;
+
+    /// <summary>Selected stage filter for the busy chart; All stages by default.</summary>
+    [ObservableProperty]
+    private string? _selectedBusyStage;
+
+    partial void OnSelectedBusyStageChanged(string? value) => RebuildBusyStatus();
+
+    /// <summary>True when the run has stage choices.</summary>
+    public bool ShowBusyStageSelector => BusyStageNames is { Count: > 0 };
 
 
     /// <summary>The last finished run the histogram rebuilds from (selector/scale changes).</summary>
@@ -1342,6 +1430,9 @@ public partial class ResultsPanelViewModel : ObservableObject
     private bool _showQueueLength = true;
 
     [ObservableProperty]
+    private bool _showBusyStatus = true;
+
+    [ObservableProperty]
     private bool _showWaitHistogram = true;
 
     /// <summary>
@@ -1382,6 +1473,8 @@ public partial class ResultsPanelViewModel : ObservableObject
 
     partial void OnShowQueueLengthChanged(bool value) => OnWidgetVisibilityChanged();
 
+    partial void OnShowBusyStatusChanged(bool value) => OnWidgetVisibilityChanged();
+
     partial void OnShowWaitHistogramChanged(bool value) => OnWidgetVisibilityChanged();
 
     partial void OnShowSimulationVerificationChanged(bool value) => OnWidgetVisibilityChanged();
@@ -1389,7 +1482,7 @@ public partial class ResultsPanelViewModel : ObservableObject
     partial void OnShowAnalyticalValidationChanged(bool value) => OnWidgetVisibilityChanged();
 
     /// <summary>Programmatic toggle used by tests and presets (the strip uses TwoWay binds).</summary>
-    /// <param name="key">The widget key ("metrics", "chiSquare", "utilisation", "queueLength", "waitHistogram", "simulationVerification", "analyticalValidation"). "trace" is not a key: the trace is pinned (FR-UI-35).</param>
+    /// <param name="key">The widget key ("metrics", "chiSquare", "utilisation", "queueLength", "busyStatus", "waitHistogram", "simulationVerification", "analyticalValidation"). "trace" is not a key: the trace is pinned (FR-UI-35).</param>
     public void ToggleWidget(string key)
     {
         switch (key)
@@ -1405,6 +1498,9 @@ public partial class ResultsPanelViewModel : ObservableObject
                 break;
             case "queueLength":
                 ShowQueueLength = !ShowQueueLength;
+                break;
+            case "busyStatus":
+                ShowBusyStatus = !ShowBusyStatus;
                 break;
             case "waitHistogram":
                 ShowWaitHistogram = !ShowWaitHistogram;
@@ -1432,6 +1528,7 @@ public partial class ResultsPanelViewModel : ObservableObject
         ShowChiSquare = visible.Contains("chiSquare");
         ShowUtilisation = visible.Contains("utilisation");
         ShowQueueLength = visible.Contains("queueLength");
+        ShowBusyStatus = visible.Contains("busyStatus");
         ShowWaitHistogram = visible.Contains("waitHistogram");
         ShowSimulationVerification = visible.Contains("simulationVerification");
         ShowAnalyticalValidation = visible.Contains("analyticalValidation");
@@ -1447,6 +1544,7 @@ public partial class ResultsPanelViewModel : ObservableObject
         if (ShowChiSquare) { visible.Add("chiSquare"); }
         if (ShowUtilisation) { visible.Add("utilisation"); }
         if (ShowQueueLength) { visible.Add("queueLength"); }
+        if (ShowBusyStatus) { visible.Add("busyStatus"); }
         if (ShowWaitHistogram) { visible.Add("waitHistogram"); }
         if (ShowSimulationVerification) { visible.Add("simulationVerification"); }
         if (ShowAnalyticalValidation) { visible.Add("analyticalValidation"); }
@@ -1461,10 +1559,10 @@ public partial class ResultsPanelViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Widget keys currently visible (mirrors the Show flags). Seven, not eight:
-    /// the trace is pinned and always on (FR-UI-35), so it is not a toggleable
-    /// widget and does not appear here.
+    /// Widget keys currently visible (mirrors the Show flags). The trace is
+    /// pinned and always on (FR-UI-35), so it is not a toggleable widget and
+    /// does not appear here.
     /// </summary>
     public IReadOnlyList<string> VisibleWidgets { get; private set; } =
-        new[] { "metrics", "chiSquare", "utilisation", "queueLength", "waitHistogram", "simulationVerification", "analyticalValidation" };
+        new[] { "metrics", "chiSquare", "utilisation", "queueLength", "busyStatus", "waitHistogram", "simulationVerification", "analyticalValidation" };
 }
