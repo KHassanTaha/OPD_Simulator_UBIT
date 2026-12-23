@@ -4060,3 +4060,7 @@ Use explicit input notifications and a run generation counter. Keep navigation s
 
 ### D-294 2026-12-23
 Use existing sample arrays and complete visit clocks for descriptive input measures. Separate these from simulated results. Retain virtualized preview rows and the existing Theory bindings. Lead Help with short workflows and preserve deep links to the reference.
+### D-295 2026-12-23
+Stage the single-file build separately, launch it in isolation, then replace the older executable. Keep the academic PDF distinct from the per-run export for clear attribution of case data.
+### D-296 2026-12-23
+Publish one verified archive on feat/standalone-release per request. This adds a 45 MiB binary to the branch while avoiding duplicate binaries, raw data and logs.

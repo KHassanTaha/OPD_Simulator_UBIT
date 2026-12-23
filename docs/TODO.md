@@ -596,3 +596,5 @@ delivered on `feat/wait-histogram-bins` (D-253/D-254); 9A and 9C follow in plan 
 - [x] DONE 2026-12-23 20:43 UI-293 Clear stale results
 
 - [x] DONE 2026-12-23 20:58 UI-294 Guided Help, historical summary, formulas, spreadsheet and Theory
+- [x] DONE 2026-12-23 21:05 REL-295 Standalone refresh and academic project report
+- [x] DONE 2026-12-23 21:19 REL-296 Publish standalone package on separate branch

@@ -799,3 +799,5 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 [UPDATED] UI-293 2026-12-23 Replace retained results with a cleared dashboard on input edits or reruns. Ignore obsolete background completions.
 
 [UPDATED] UI-294 2026-12-23 Add task-first help, historical performance, worked input calculations and clearer fit, preview and theory views.
+[UPDATED] REL-295 2026-12-23 Refresh the standalone executable from 37d4709 and provide a separate project report alongside prior viva materials.
+[UPDATED] REL-296 2026-12-23 Publish the verified standalone package on a dedicated branch.

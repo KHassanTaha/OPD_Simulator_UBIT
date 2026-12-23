@@ -735,3 +735,5 @@ stop mode — not the fix for the histogram the owner saw.
 [VERIFIED] UI-293 Clear All must reset verification independently of dashboard state.
 
 [VERIFIED] UI-294 The first markdown heading is selected on F1. The 20-visit sample has 26 waiting and 150 service minutes.
+
+[VERIFIED] REL-295 Seed 42 through 51, one vs two receptionists. Mean Wq 3.9143 vs 0.3168 minutes under cap 85.

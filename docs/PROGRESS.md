@@ -1,3 +1,7 @@
+2026-12-23 21:19 REL-296 Standalone release archive verified with EXE and project PDF. Build clean and 1213 tests passed.
+
+2026-12-23 21:05 REL-295 Codex verified standalone 37d4709 and 20-run study, rendered the 10-page project report and checked the professor ZIP. Local artifacts only.
+
 2026-12-23 20:58 UI-294 Codex updated the first Help section, Theory layout, spreadsheet preview, observed performance and worked input formulas. 1213 tests passed. Reviewed Input, Theory and Help frames.
 
 2026-12-23 20:43 UI-293 Codex cleared stale results on edits and reruns, guarded late callbacks and verified Clear All. Clean build and 1212 passing tests.

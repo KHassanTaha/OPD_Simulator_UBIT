@@ -827,3 +827,12 @@ $p=Start-Process -FilePath (Join-Path $d 'OpdSimulator.App.exe') -WorkingDirecto
 ```
 
 The last command is a startup probe. For normal use open the executable directly. Preserve OPD-Delivery when clearing logs.
+
+### REL-295 isolated startup check
+
+Verified on Windows 2026-12-23. Use the REL-290 publish command with output ./logs/rel295/build and copy only the EXE into logs/rel295/check. The release probe used the following commands.
+
+```powershell
+$d=(Resolve-Path logs/rel295/check).Path
+$p=Start-Process -FilePath (Join-Path $d 'OpdSimulator.App.exe') -WorkingDirectory $d -PassThru -WindowStyle Hidden
+```

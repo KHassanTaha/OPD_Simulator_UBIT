@@ -373,3 +373,5 @@ UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, R
 [x] UI-293 D-293 MainViewModel, ConfigPanelViewModel | SteadyStateButton_RunsAndPopulatesTheWidget, VerificationWidget_ClearedByClearAll
 
 [x] UI-294 D-294 InputTab, VisitSummary, InputAnalysisView, DataPreviewTable, TheoryTab, USER_MANUAL | InputSummary_UsesRecordedVisitsAndResets, WidePreviewScrollsHeadersAndRowsTogether, Phase6GuideTests
+[x] REL-295 D-295 logs/OPD-Delivery | isolated startup, 20 runs, 10 rendered pages and ZIP integrity
+[x] REL-296 D-296 ZIP integrity and 1213 passing tests | release/OPD-Simulator.zip
