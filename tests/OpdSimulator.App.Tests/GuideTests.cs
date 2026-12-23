@@ -134,6 +134,26 @@ public class GuideTests
     }
 
     [Fact]
+    public void GuideViewModel_OmitsChangelogSection_FromListAndSearch()
+    {
+        var vm = new GuideViewModel(
+            "# Manual\n\n## Intro\n\nRead me.\n\n## 12. Changelog\n\n| Date | Change |\n|------|--------|\n| 2026-12-24 | Added changelog entry |");
+
+        Assert.Contains("Intro", vm.SectionTitles);
+        Assert.DoesNotContain(vm.SectionTitles, t => t.Contains("Changelog", StringComparison.OrdinalIgnoreCase));
+        vm.SearchText = "entry";
+        Assert.Empty(vm.SectionTitles);
+    }
+
+    [Fact]
+    public void GuideViewModel_FromEmbedded_DoesNotListChangelogSection()
+    {
+        var vm = GuideViewModel.FromEmbedded();
+
+        Assert.DoesNotContain(vm.SectionTitles, t => t.Contains("Changelog", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void GuideViewModel_SelectedTitle_TracksTheListSelection()
     {
         var vm = new GuideViewModel("# Manual\n\n## One\n\nText.  \n\n## Two\n\nMore.");

@@ -4096,3 +4096,10 @@ Alternatives: Retain G/G/c after every fit, which obscures the selected families
 
 ### D-304 2026-12-24
 Reapply the existing background fit on alpha edits to keep the run and chart consistent. Reuse generation checks and retain overrides. This adds fitting work per edit but avoids stale choices from chart-only refresh.
+
+### D-305 2026-12-24
+Remove per-member work descriptions from the program's UI and generated report. Drop the Team contributions section from View Calculations and the PDF report rather than leaving role text in either surface. Keep member names on the About page and welcome card.
+Rationale: Owner requested removing claims about what work each member did wherever shown.
+Implementation: Removed `RunVisuals.Credits`, the Team contributions panel and section-picker entry, the PDF section and its Contributor helper, and updated the Help manual text. Added a regression assertion that the calculations dialog no longer renders the section or role text.
+Impact: Member attribution is limited to names. B-283 no longer blocks delivery.
+Alternative: Keeping names-only contribution lists was rejected because the section existed solely to attribute work.

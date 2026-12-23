@@ -1324,7 +1324,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <summary>Winning arrival spec kept for `[Use the data fit]`.</summary>
     private DistributionSpec? _arrivalBestFitSpec;
 
-    /// <summary>Winning arrival family and AIC for the Input Analysis caption (Phase 9C, D-235).</summary>
+    /// <summary>Winning arrival family for the Input Analysis caption (Phase 9C, D-235).</summary>
     private DataFitCaption? _arrivalDataFitCaption;
 
     /// <summary>
@@ -1346,7 +1346,7 @@ public partial class ConfigPanelViewModel : ObservableObject
                         string.Equals(r.StageName, name, StringComparison.OrdinalIgnoreCase));
                     if (row?.BestFitFamily is { } family)
                     {
-                        stages[name] = new DataFitCaption(family.ToString(), row.BestFitAic);
+                        stages[name] = new DataFitCaption(family.ToString());
                     }
                 }
             }
@@ -2487,7 +2487,6 @@ public partial class ConfigPanelViewModel : ObservableObject
                 // the deviation warning beside the field has to name it (D-232).
                 row.BestFitSpec = best?.Spec;
                 row.BestFitFamily = best?.Family;
-                row.BestFitAic = best?.Aic ?? 0;
                 row.FittedMuPerMinute = FittedRateFor(row.StageName);
 
                 row.AutoFitBadge = null;
@@ -2512,7 +2511,6 @@ public partial class ConfigPanelViewModel : ObservableObject
                 row.RefreshShortcut(fitted: true);
                 row.FamilyProvenance = FieldProvenance.AutoFitted;
                 row.BestFitFamily = best.Family;
-                row.BestFitAic = best.Aic;
                 row.FitDisclosure =
                     $"Auto-fitted from the uploaded data: {best.Family} " +
                     $"(χ² p = {best.ChiSquare?.PValue:F3}). Change the family to override.";
@@ -2545,7 +2543,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         // The winner is stored before the provenance check: a user-set family on a
         // SECOND load must warn about the new file's winner, not the old one (D-232).
         _arrivalBestFitSpec = best?.Spec;
-        _arrivalDataFitCaption = best is null ? null : new DataFitCaption(best.Family.ToString(), best.Aic);
+        _arrivalDataFitCaption = best is null ? null : new DataFitCaption(best.Family.ToString());
         OnPropertyChanged(nameof(HasArrivalDataFit));
 
         if (_arrivalFamilyProvenance == FieldProvenance.UserSet)

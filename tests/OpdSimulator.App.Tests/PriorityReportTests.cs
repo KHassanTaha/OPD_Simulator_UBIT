@@ -71,6 +71,8 @@ public sealed class PriorityReportTests
                 var labels = dialog.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToArray();
                 Assert.Contains("Patient records", labels);
                 Assert.Contains("Total wait", labels);
+                Assert.DoesNotContain("Team contributions", labels);
+                Assert.DoesNotContain(labels, label => label?.Contains("Engine development", StringComparison.Ordinal) == true);
                 Assert.Contains(labels, label => label?.StartsWith("Service Gantt") == true);
             }
             finally { dialog.Close(); }

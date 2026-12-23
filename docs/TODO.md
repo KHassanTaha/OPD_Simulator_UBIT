@@ -577,7 +577,7 @@ delivered on `feat/wait-histogram-bins` (D-253/D-254); 9A and 9C follow in plan 
 - [x] DONE 2026-12-22 16:47 Remove passive workflow strip (completed 16:51)
 
 - [x] DONE 2026-12-22 22:30 UI-283 Report charts and stage waits
-- [?] BLOCKED B-283 Confirm remaining contributor domains
+- [-] CANCELLED 2026-12-24 04:30 B-283 Confirm remaining contributor domains — superseded by UI-305 (work descriptions removed)
 
 - [x] DONE 2026-12-22 23:37 QA-284 Recheck B01-B08 and C07
 
@@ -612,3 +612,4 @@ delivered on `feat/wait-histogram-bins` (D-253/D-254); 9A and 9C follow in plan 
 - [x] DONE 2026-12-24 02:01 UI-303 Model labels and capacity feedback. Full regression passed.
 
 - [x] DONE 2026-12-24 02:01 FIT-304 CSV fit verification, alpha refresh and standalone EXE. Full regression passed.
+- [x] DONE 2026-12-24 04:30 UI-305 Remove per-member work descriptions from program UI and PDF report

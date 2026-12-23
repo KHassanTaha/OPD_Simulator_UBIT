@@ -211,7 +211,7 @@ public partial class StageRow : ObservableObject
 
     /// <summary>
     /// What the G/G/c auto-fit decided for this stage, e.g.
-    /// "Best fit: Gamma (AIC 41, p=0.312)". Null until a G/G/c selection has been
+    /// "Best fit: Gamma (χ² p=0.312)". Null until a G/G/c selection has been
     /// fitted. Cleared whenever the family or the model changes, so a badge can
     /// never describe a stage it no longer describes (Phase 8K, D-151).
     /// </summary>
@@ -230,10 +230,6 @@ public partial class StageRow : ObservableObject
     /// <summary>The family the uploaded data chose for this stage, or null when no acceptable fit exists.</summary>
     [ObservableProperty]
     private DistributionFamily? _bestFitFamily;
-
-    /// <summary>AIC of <see cref="BestFitFamily"/>, printed in the disclosure sentence.</summary>
-    [ObservableProperty]
-    private double _bestFitAic;
 
     /// <summary>
     /// The μ implied by the uploaded data for this stage (per minute), pushed by

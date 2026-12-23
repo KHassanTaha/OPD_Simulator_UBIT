@@ -1426,7 +1426,7 @@ This fits the **Exponential** distribution (or choose `--family normal`,
 service times, then prints:
 
 - **Fitted parameters** (e.g. rate) and the sample mean.
-- **Log-likelihood** and **AIC** (lower = better).
+- **Log-likelihood** (higher = better fit).
 - **χ², df, p, decision** — if the p-value is below 5%, the fit is **Reject**ed;
 - **p_exit** — the fraction of patients exiting after Screening (used for routing).
 
@@ -1705,7 +1705,7 @@ View Calculations opens the actual completed run and has a section selector. Exp
 The welcome screen gives guidance under Quick Steps. Use Simulation Setup to move between configuration steps.
 
 ### Run charts and patient records
-In View Calculations, use Jump to section to open Performance charts, Patient records or Team contributions. Hover over a Gantt segment for its patient and start/end times. Scroll sideways for Total wait and use Next for further records. All times are minutes. N/A indicates no visit and 0.000 indicates immediate service. An asterisk includes waiting still in progress at the stop clock. Each interruption adds the delay until service resumes. Select the full appendix during PDF export to include patient and event tables.
+In View Calculations, use Jump to section to open Performance charts or Patient records. Hover over a Gantt segment for its patient and start/end times. Scroll sideways for Total wait and use Next for further records. All times are minutes. N/A indicates no visit and 0.000 indicates immediate service. An asterisk includes waiting still in progress at the stop clock. Each interruption adds the delay until service resumes. Select the full appendix during PDF export to include patient and event tables.
 
 ### Patient Gantt chart
 Expand Patient Gantt chart on Results and page through 20 patients at a time. Each bar begins at arrival. The scale shows minutes since arrival, while the labels show absolute simulation minutes. Hover for service and waiting times. The black marker indicates exit. The PDF includes all journeys. Time labels round to whole minutes, clocks use HH:mm and calculations retain full precision. In Event Trace, END_SVC precedes ROUTE (for example Reception → Screening), followed by START_SVC when a server is available.

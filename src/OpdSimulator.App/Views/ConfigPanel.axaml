@@ -190,7 +190,7 @@
                                     Classes="Caption"
                                     TextWrapping="Wrap"
                                     Foreground="{DynamicResource BrushTextSecondary}"
-                                    ToolTip.Tip="The inter-arrival family the uploaded data selected on load, with its AIC and chi-square p-value."
+                                    ToolTip.Tip="The inter-arrival family the uploaded data selected on load, with its chi-square p-value."
                                     IsVisible="{Binding ArrivalFitDisclosure, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                          <TextBlock Text="{Binding ArrivalOverrideWarning}"
                                     Classes="Caption"
