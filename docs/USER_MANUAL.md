@@ -1709,3 +1709,6 @@ On small desktops, the navigation rail collapses. When the two panes no longer f
 Input stacks the preview and fit panels on narrow windows. In Theory, scroll the worked substitutions horizontally to see the remaining columns.
 
 The Simulation Setup title and Data, Model and Run buttons stay visible while the fields scroll. Switching steps starts at the top of the new step.
+
+### Server Gantt chart
+Open Server Gantt chart below Patient Gantt chart in Results. Compare servers on a common 30-minute timeline. The first number is the stage and S0 is its first server. Hover for the patient and service times. Grey shows idle time. Next and Previous skip empty windows. A service spanning two windows keeps its original start and end labels. The PDF includes the same chart.

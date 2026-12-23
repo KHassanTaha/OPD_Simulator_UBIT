@@ -204,6 +204,11 @@
                 <controls:JourneyView DataContext="{Binding ReportResult}" IsVisible="{Binding #JourneyExpander.IsExpanded}"/>
             </Expander>
 
+            <Expander x:Name="ServerExpander" Header="Server Gantt chart" IsVisible="{Binding HasCalculations}"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <controls:JourneyView ShowServers="True" DataContext="{Binding ReportResult}" IsVisible="{Binding #ServerExpander.IsExpanded}"/>
+            </Expander>
+
             <Border Classes="PanelCard" IsVisible="{Binding HasPriorityResults}">
                 <StackPanel Spacing="10">
                     <TextBlock Text="Priority analysis" FontWeight="Bold" FontSize="17"/>

@@ -811,3 +811,5 @@ UI-285 Windows package verified 2026-12-23 with the QA-284 publish command and o
 On Windows 2026-12-23 the QA-284 publish command with output ./logs/responsive-release produced a standalone EXE. If Start Calculation was below the work area in older builds, open Simulation setup in the compact layout. The original 1100 by 700 minimum is now 640 by 400 logical pixels.
 
 UI-287 uses the QA-284 Windows publish command with output ./logs/sticky-release.
+
+UI-288 Windows verified 2026-12-23 using the QA-284 publish command with output ./logs/server-gantt-release.

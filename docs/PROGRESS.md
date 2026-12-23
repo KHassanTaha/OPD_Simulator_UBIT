@@ -1,3 +1,43 @@
+Session Handoff — 2026-12-23 15:52
+Branch: feature/priority-handling
+Status: Clean
+
+Done
+[x] UI-288 Server Gantt chart
+
+In Progress
+None
+What is complete: Server chart in Results and PDF with shared interval data and paging.
+What remains: None.
+
+Next Session Should Start With
+None
+Blocked
+None for UI-288.
+
+Git State
+Commits made this session: UI-288 local feature commit containing this entry.
+Pushed to origin: No, owner manages push.
+Uncommitted changes: Existing local CODEX_HANDOFF.md.
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1211 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src: JourneyChart, JourneyView, SimulationPdfReport, ResultsPanel
+docs: PRD, TODO, REQUIREMENTS, DECISIONS, CONTEXT, PROGRESS, USER_MANUAL and DEV_LAUNCH
+tests: PriorityReportTests
+
+Decisions Made
+Shared thirty-minute windows — DECISIONS.md#d-288-2026-12-23
+
+Assumptions Added/Changed
+[VERIFIED] Server IDs are stage-local and zero-based.
+
+Notes for Next Session
+Windows EXE in logs/server-gantt-release. Sample report in logs/server-gantt-report.pdf.
 Session Handoff — 2026-12-23 15:45
 Branch: feature/priority-handling
 Status: Clean

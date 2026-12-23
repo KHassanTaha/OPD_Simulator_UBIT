@@ -4037,3 +4037,6 @@ Use full-width setup and results on narrow windows, keeping both controls alive 
 
 ### D-287 2026-12-23
 Keep setup navigation in an auto-sized row above the scrolling fields. Reset the field offset on step changes. This reduces field height but keeps navigation and Start accessible. Clarify the Poisson guard without changing model eligibility.
+
+### D-288 2026-12-23
+Reuse patient chart rendering for server lanes grouped by stage and zero-based server ID. Use common 30-minute windows for direct comparison and preserve exact service bounds across page cuts. Tradeoff is additional report pages.

@@ -52,6 +52,13 @@ public sealed class PriorityReportTests
             window.UpdateLayout();
             Assert.NotNull(journey.Content);
             gantt.IsExpanded = false;
+            var serverPanel = window.GetVisualDescendants().OfType<Expander>().Single(e => e.Name == "ServerExpander");
+            var servers = Assert.IsType<OpdSimulator.App.Controls.JourneyView>(serverPanel.Content);
+            Assert.Null(servers.Content);
+            serverPanel.IsExpanded = true;
+            window.UpdateLayout();
+            Assert.Contains(servers.GetVisualDescendants().OfType<TextBlock>(), b => b.Text == "1 · S1");
+            serverPanel.IsExpanded = false;
             var dialog = new OpdSimulator.App.Controls.CalculationsDialog
             {
                 Run = main.Results.ReportResult,
@@ -157,6 +164,17 @@ public sealed class PriorityReportTests
         var result = new SimulatorEngine(new SeededRandomSource(), Log.Logger).Run(topology, horizonMinutes: 180, traceSink: sink);
         var chart = new JourneyChart(result);
         Assert.True(chart.Rows.Length > 100);
+        var servers = new JourneyChart(result, servers: true);
+        Assert.True(servers.PageCount > 1);
+        var pages = Enumerable.Range(0, servers.PageCount).Select(servers.Page).ToArray();
+        Assert.All(pages, p => Assert.Equal(4, p.Rows.Length));
+        foreach (var interval in result.Intervals.Where(i => i.Server.HasValue))
+        {
+            var lane = pages.Single(p => p.Start <= interval.Start && interval.Start < p.Start + p.Scale)
+                .Rows.Single(r => r.Label == $"{interval.Stage + 1} · S{interval.Server}");
+            Assert.Contains(lane.Parts, part => part.Start == interval.Start && part.End == interval.End &&
+                part.Name == $"P{interval.Patient}");
+        }
         var trace = ResultsPanelViewModel.BuildTraceRows(sink.FullEvents);
         Assert.All(trace, r => { Assert.DoesNotContain(".", r.MinuteLabel); Assert.Equal(5, r.ClockLabel.Length); });
         Assert.Contains(trace, r => r.Type == "ROUTE" && r.Detail == "Reception → Screening");

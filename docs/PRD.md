@@ -787,3 +787,5 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 [UPDATED] UI-286 2026-12-23 Replace oversized desktop minimum with adaptive navigation and reachable Start action. Avoid discarded diagnostics and eager charts. Preserve simulation outputs.
 
 [UPDATED] UI-287 2026-12-23 Keep the setup title and steps fixed while fields scroll. Explain analytical validation.
+
+[NEW] UI-288 2026-12-23 Add server timelines beside patient journeys in Results and PDF.
