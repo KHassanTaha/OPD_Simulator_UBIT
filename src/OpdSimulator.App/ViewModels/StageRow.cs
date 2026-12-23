@@ -66,6 +66,13 @@ public partial class StageRow : ObservableObject
     /// </summary>
     private bool _suppressNotationSync;
 
+    /// <summary>
+    /// Suppresses the "editing clears the error" rule while a family change is
+    /// dropping spread values that no longer apply. Those writes are not the
+    /// user fixing the field, so they must not hide an error the row still has.
+    /// </summary>
+    private bool _clearingShapeParameters;
+
     /// <summary>Wires the servers field into the model-notation sync (Phase 8F, D-143).</summary>
     public StageRow()
     {
@@ -442,6 +449,30 @@ public partial class StageRow : ObservableObject
             InlineError = $"{ServiceFamily} needs {label} greater than 0. " +
                           $"You entered \"{text ?? "blank"}\".";
         }
+    }
+
+    /// <summary>
+    /// Clears a spread error as soon as the user edits the field, the same way
+    /// <see cref="ConfigFieldViewModel"/> does. Blur re-validates, so an
+    /// unusable value still blocks the run; the red state simply stops
+    /// describing the old text while the user is fixing it.
+    /// </summary>
+    partial void OnServiceStdDevChanged(string? value) => ClearInlineErrorOnShapeEdit();
+
+    partial void OnServiceShapeChanged(string? value) => ClearInlineErrorOnShapeEdit();
+
+    partial void OnServiceSpreadChanged(string? value) => ClearInlineErrorOnShapeEdit();
+
+    private void ClearInlineErrorOnShapeEdit()
+    {
+        // A family change writes these fields itself; that is not an edit, and
+        // an auto-fit refusal must survive it until the next fit attempt.
+        if (_clearingShapeParameters || _suppressNotationSync)
+        {
+            return;
+        }
+
+        InlineError = string.Empty;
     }
 
     /// <summary>
@@ -908,19 +939,27 @@ public partial class StageRow : ObservableObject
     /// <param name="family">The family now selected.</param>
     private void ClearShapeParametersFor(DistributionFamily family)
     {
-        if (family is not (DistributionFamily.Normal or DistributionFamily.Lognormal))
+        _clearingShapeParameters = true;
+        try
         {
-            ServiceStdDev = null;
-        }
+            if (family is not (DistributionFamily.Normal or DistributionFamily.Lognormal))
+            {
+                ServiceStdDev = null;
+            }
 
-        if (family != DistributionFamily.Gamma)
-        {
-            ServiceShape = null;
-        }
+            if (family != DistributionFamily.Gamma)
+            {
+                ServiceShape = null;
+            }
 
-        if (family != DistributionFamily.Uniform)
+            if (family != DistributionFamily.Uniform)
+            {
+                ServiceSpread = null;
+            }
+        }
+        finally
         {
-            ServiceSpread = null;
+            _clearingShapeParameters = false;
         }
     }
 

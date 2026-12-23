@@ -93,7 +93,7 @@ public partial class ThemedDialog : Window
         var box = new TextBox
         {
             Text = initialText,
-            Watermark = "e.g., Demo-3stage",
+            Watermark = "e.g., Busy clinic day",
             MinWidth = 280,
             TabIndex = 0,
         };

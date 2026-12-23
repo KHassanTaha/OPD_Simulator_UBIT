@@ -277,6 +277,20 @@ public partial class ResultsPanelViewModel : ObservableObject
         RunError = null;
     }
 
+    /// <summary>
+    /// Removes a refusal banner once the configuration that produced it has
+    /// been replaced (a different preset, a newly loaded file, or a reset).
+    /// A message about the previous configuration must not sit above a new one.
+    /// </summary>
+    public void ClearRunError()
+    {
+        RunError = null;
+        if (RunSummary.StartsWith("The run was refused", StringComparison.Ordinal))
+        {
+            RunSummary = string.Empty;
+        }
+    }
+
     /// <summary>Finishes a run with its outcome (worker thread result, UI thread call).</summary>
     /// <param name="outcome">Engine run outcome (result, fits, trace, refusal message).</param>
     /// <param name="outcome">The coordinator's outcome for this run.</param>

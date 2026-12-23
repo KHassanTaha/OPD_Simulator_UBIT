@@ -21,7 +21,7 @@ namespace OpdSimulator.App.ViewModels;
 public partial class MainViewModel : ObservableObject
 {
     /// <summary>Configuration panel state (Simulation tab, left column).</summary>
-    public ConfigPanelViewModel Config { get; } = new();
+    public ConfigPanelViewModel Config { get; }
 
     /// <summary>Results panel state (Simulation tab, right column). Persisted widget visibility is restored (FR-UI-14).</summary>
     public ResultsPanelViewModel Results { get; } = new(WidgetPreferences.Load());
@@ -111,8 +111,21 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public event EventHandler<string>? HelpRequested;
 
+    /// <summary>Creates the shell with the application's default configuration panel.</summary>
     public MainViewModel()
+        : this(new ConfigPanelViewModel())
     {
+    }
+
+    /// <summary>
+    /// Creates the shell around an existing configuration panel. Tests use a
+    /// panel backed by a temporary preset store so they never read or write
+    /// the user's real presets.
+    /// </summary>
+    /// <param name="config">The configuration panel the shell should drive.</param>
+    internal MainViewModel(ConfigPanelViewModel config)
+    {
+        Config = config ?? throw new ArgumentNullException(nameof(config));
         Results.Welcome.Configuration = Config;
         InputTab = new InputTabViewModel(InputAnalysis);
 
@@ -154,6 +167,7 @@ public partial class MainViewModel : ObservableObject
         Config.ApplyVisibleWidgets = Results.ApplyVisibleWidgets;
 
         Config.RunRequested += OnRunRequested;
+        Config.SimulationInputChanged += (_, _) => Results.ClearRunError();
         AnalyticalValidation.SteadyStateValidationRequested += OnSteadyStateValidationRequested;
         Config.RunInputChanged += ClearRunOutput;
         Config.PropertyChanged += OnConfigPropertyChanged;
@@ -220,6 +234,13 @@ public partial class MainViewModel : ObservableObject
             UpdateConfigSourceStatus();
         }
 
+        // A preset selection replaces the whole configuration, so a refusal
+        // banner from the previous one no longer describes what is on screen.
+        if (e.PropertyName == nameof(ConfigPanelViewModel.SelectedPresetName))
+        {
+            Results.ClearRunError();
+        }
+
         // Phase 9P (D-240): the Input tab's fitting unit is derived from this one
         // value, so a unit change must restate its λ readouts and refit its charts
         // through the existing gen guard. This is the only place the unit moves,
@@ -255,6 +276,9 @@ public partial class MainViewModel : ObservableObject
     private void OnConfigDataBindingChanged(object? sender, EventArgs e)
     {
         ClearRunOutput();
+        // A new file (or a cleared one) is a new configuration; the previous
+        // run's refusal no longer applies to it.
+        Results.ClearRunError();
         SyncInputAnalysis();
 
         if (Config.Binding is { } binding)

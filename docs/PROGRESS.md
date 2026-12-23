@@ -700,6 +700,11 @@ Assumptions Added/Changed
 
 Notes for Next Session
 Applied the fixes from db6bf33 selectively. Main was untouched. Windows headless checks passed. Linux was not rerun.
+## Issue #1 — two Windows-only test failures fixed — 2026-12-20 02:47
+
+- **Preset casing (issue #1, D-269):** `PresetStore.FindExistingFile` now resolves existing preset files from `Directory.GetFiles(_directory, "*.json")`, preferring an exact ordinal stem match and then a case-insensitive match, instead of probing `File.Exists(PathFor(name))` first. On Windows that probe succeeded for a caller's `casey` against on-disk `Casey.json` and returned the wrong casing, so `Save` canonicalised the name to `casey`. `PresetStoreTests` (21) and `PresetLifecycleTests` (11) pass.
+- **Cross-platform golden hash (issue #1, D-270):** `StageFamilyDispatchTests.Engine_ExponentialStage_StillByteIdenticalToLegacy` now wraps the seeded source in `RecordingRandomSource` and asserts the FNV-1a64 digest of the raw uniform draw stream (`FF26D08523584653`) on every platform; the four raw sample-byte digests stay under `OperatingSystem.IsLinux()` because `Math.Log` can differ by 1 ulp between glibc and Windows UCRT. Added `DistributionSamplerTests.Exponential_MatchesInverseCdfTransform_ForBothSamplers` to pin `-Math.Log(u)/rate` for both samplers against the running platform's `Math.Log`.
+- **Gate (dead state, 2026-12-20):** removed all `bin/`/`obj/`, then `dotnet restore OpdSimulator.sln --nologo`, Release and Debug `--no-restore --no-incremental` builds **0 warnings / 0 errors**; full suite **1,200/1,200 green in each** (Data 139 / Cli 45 / Core 193 / App 823). The first Debug full-solution run hit the previously documented intermittent Avalonia-headless `Phase8JScreenshot` `Dispatcher.PushFrame` flake (unrelated to this change); the Debug rerun passed 1,200/1,200. **Windows was not executed on this Linux-host session**; the two reported failures are addressed by the directory-listing fix and the platform guard. No package, UI, launch-setup or requirement-status change.
 
 ## Integration merge — all delivered branches and reference docs on main — 2026-12-18
 
