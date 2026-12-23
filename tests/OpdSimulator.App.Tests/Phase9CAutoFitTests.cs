@@ -17,6 +17,41 @@ public class Phase9CAutoFitTests
     private const int SampleCount = 5_000;
 
     [Fact]
+    public void AutoFit_AlphaChangeAndReload_RetireOldSelections()
+    {
+        var main = new MainViewModel();
+        var config = main.Config;
+        string root = FindRepoRoot(AppContext.BaseDirectory);
+        void WaitForFit()
+        {
+            Assert.True(SpinWait.SpinUntil(() =>
+            {
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                return !config.IsAutoFitting;
+            }, TimeSpan.FromSeconds(10)));
+        }
+
+        config.ApplyLoadedFile(Path.Combine(root, "tests", "Fixtures", "sample_3stage_gof.csv"));
+        WaitForFit();
+        Assert.True(config.HasArrivalDataFit);
+        Assert.NotNull(config.StageRows[1].AutoFitBadge);
+        config.SignificanceLevel.Value = "0.999999999";
+        WaitForFit();
+        Assert.False(config.HasArrivalDataFit);
+        Assert.Null(config.StageRows[1].AutoFitBadge);
+        Assert.False(config.StageRows[1].HasDataFit);
+        config.SignificanceLevel.Value = "0.05";
+        WaitForFit();
+        Assert.True(config.HasArrivalDataFit);
+        Assert.NotNull(config.StageRows[1].AutoFitBadge);
+        config.ApplyLoadedFile(Path.Combine(root, "samples", "sample_3stage_variable.csv"));
+        WaitForFit();
+        Assert.False(config.HasArrivalDataFit);
+        Assert.Null(config.StageRows[1].AutoFitBadge);
+        Assert.Contains("chi-square", config.ArrivalFitDisclosure);
+    }
+
+    [Fact]
     public void Fit_LognormalSamples_WinsLognormal()
     {
         var samples = Draw(new DistributionSpec(DistributionFamily.Lognormal, 5.0, StdDev: 1.5), SampleCount);
@@ -26,7 +61,7 @@ public class Phase9CAutoFitTests
 
         var best = Assert.IsType<DistributionFitResult>(report.InterArrival.Best);
         Assert.Equal(DistributionFamily.Lognormal, best.Family);
-        Assert.Equal(best.Aic, report.InterArrival.AllCandidates.Where(c => !c.Rejected).Min(c => c.Aic));
+        Assert.False(best.ChiSquare!.RejectFit);
     }
 
     [Fact]
@@ -78,7 +113,7 @@ public class Phase9CAutoFitTests
     [Fact]
     public void LoadFile_WritesTheBestFitFamily_IntoTheRunParameters()
     {
-        var config = LoadedConfig("sample_3stage_variable.csv");
+        var config = LoadedConfig("sample_3stage_gof.csv");
 
         var report = AutoFitService.Fit(config.Binding!, config.SignificanceLevelForRun);
         config.ApplyAutoFit(report);
@@ -97,7 +132,7 @@ public class Phase9CAutoFitTests
     [Fact]
     public void LoadFile_WritesTheBestFitArrivalFamily_AndRefreshesRowNotation()
     {
-        var config = LoadedConfig("sample_3stage_variable.csv");
+        var config = LoadedConfig("sample_3stage_gof.csv");
 
         var report = AutoFitService.Fit(config.Binding!, config.SignificanceLevelForRun);
         config.ApplyAutoFit(report);
@@ -113,7 +148,12 @@ public class Phase9CAutoFitTests
         Assert.Equal(family, config.ArrivalFamily);
         Assert.All(config.StageRows, row => Assert.Equal(family, row.ArrivalFamily));
         var parameters = Assert.IsType<SimulationParameters>(config.TryBuildRunParameters());
-        Assert.Equal(family, parameters.ArrivalDistribution?.Family);
+        Assert.Equal(family.ToString(), parameters.InterArrivalDistribution);
+        // Exponential preserves the original engine sampling path with a null spec.
+        if (family == DistributionFamily.Exponential)
+            Assert.Null(parameters.ArrivalDistribution);
+        else
+            Assert.Equal(family, parameters.ArrivalDistribution?.Family);
     }
 
     [Fact]
@@ -369,7 +409,7 @@ public class Phase9CAutoFitTests
     [Fact]
     public void OverrideArrivalFamily_WarningNamesTheDataWinner_AndResetRestoresIt()
     {
-        var config = LoadedConfig("sample_3stage_variable.csv");
+        var config = LoadedConfig("sample_3stage_gof.csv");
         var report = AutoFitService.Fit(config.Binding!, config.SignificanceLevelForRun);
         config.ApplyAutoFit(report);
         var winner = Assert.IsType<DistributionFitResult>(report.InterArrival.Best);
@@ -438,7 +478,7 @@ public class Phase9CAutoFitTests
     /// </summary>
     private static ConfigPanelViewModel FittedConfig()
     {
-        var config = LoadedConfig("sample_3stage_variable.csv");
+        var config = LoadedConfig("sample_3stage_gof.csv");
         config.ApplyAutoFit(AutoFitService.Fit(config.Binding!, config.SignificanceLevelForRun));
         return config;
     }
@@ -448,7 +488,9 @@ public class Phase9CAutoFitTests
     {
         string root = FindRepoRoot(AppContext.BaseDirectory);
         var config = new ConfigPanelViewModel();
-        config.ApplyLoadedFile(Path.Combine(root, "samples", file));
+        config.ApplyLoadedFile(file == "sample_3stage_gof.csv"
+            ? Path.Combine(root, "tests", "Fixtures", file)
+            : Path.Combine(root, "samples", file));
         return config;
     }
 

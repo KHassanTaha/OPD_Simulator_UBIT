@@ -229,6 +229,24 @@ public class Phase5RunFlowTests
     }
 
     [Fact]
+    public void Overload_BlocksStartAndNamesStageAndPercentage()
+    {
+        var vm = ManualClinic();
+        vm.SourceMode = DataSourceMode.EnterManually;
+        vm.ManualLambda.Value = "1.0";
+        vm.ManualMuPerStage.Value = "0.4, 0.5, 0.4";
+        foreach (var row in vm.StageRows)
+        {
+            row.MuValue = "0.4";
+        }
+
+        Assert.False(vm.StartIsEnabled);
+        Assert.Contains("Reception", vm.StartBlockedMessage);
+        Assert.Contains("Reception (128.8%)", vm.StartBlockedMessage); // 85 / 165 / 0.4
+        Assert.Contains("Check input data", vm.StartBlockedMessage);
+    }
+
+    [Fact]
     public void UnstableConfig_RefusesWithExactCoreMessage()
     {
         // Reception ρ = 1.0/(0.4·1) = 2.5 ≥ 1 → UnstableSystemException. Its
@@ -242,6 +260,7 @@ public class Phase5RunFlowTests
         Assert.NotNull(outcome.Error);
         Assert.StartsWith("stage 'Reception' is unstable", outcome.Error);
         Assert.Contains("lower the arrival rate or add servers", outcome.Error);
+        Assert.Contains("Check input data", outcome.Error);
         Assert.NotEqual(SimulationCoordinator.MissingArrivalRateMessage, outcome.Error);
     }
 

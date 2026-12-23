@@ -499,7 +499,7 @@ public sealed class Phase9QTheoryTests
         var window = Host(new TheoryTab { DataContext = new TheoryTabViewModel() });
         try
         {
-            var scroller = window.GetVisualDescendants().OfType<ScrollViewer>().Last();
+            var scroller = window.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "TheoryResultsScroll");
             double before = scroller.Bounds.Height;
 
             window.Width = 1100;
@@ -516,6 +516,14 @@ public sealed class Phase9QTheoryTests
             Assert.True(
                 right <= window.Bounds.Width,
                 $"the worked table ends at x={right:F0}, past the {window.Bounds.Width:F0}px window");
+
+            window.Width = 800;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.Equal(800d, window.Bounds.Width);
+            var horizontal = window.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "WorkedTableScroll");
+            Assert.True(horizontal.Extent.Width > horizontal.Viewport.Width);
+            Assert.True(horizontal.Viewport.Width > 0);
         }
         finally
         {

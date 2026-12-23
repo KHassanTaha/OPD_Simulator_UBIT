@@ -85,6 +85,15 @@ public partial class InputTabViewModel : ObservableObject
     /// </remarks>
     public ObservableCollection<HistoricalServerCountRow> ServerCounts { get; } = new();
 
+    /// <summary>Descriptive statistics from the uploaded visit clocks.</summary>
+    public ObservableCollection<MetricRow> VisitMetrics { get; } = new();
+
+    /// <summary>Whether a valid upload has been summarized.</summary>
+    public bool HasVisitMetrics => VisitMetrics.Count > 0;
+
+    [ObservableProperty]
+    private string inputWorking = "";
+
     /// <summary>True when there is at least one recorded count to show.</summary>
     public bool HasServerCounts => ServerCounts.Count > 0;
 
@@ -456,6 +465,20 @@ public partial class InputTabViewModel : ObservableObject
     public void SetLoadedFile(DataBindingResult binding)
     {
         Preview.SetPreview(binding);
+        VisitMetrics.Clear();
+        InputWorking = "";
+        if (binding.IsUsable)
+        {
+            var summary = VisitSummary.From(binding);
+            InputWorking = summary.Working;
+            VisitMetrics.Add(new("Records", binding.DataSet!.RowCount.ToString()));
+            VisitMetrics.Add(new("Timed visits", summary.Count.ToString()));
+            string Mean(double total) => summary.Count == 0 ? "N/A" : $"{total / summary.Count:0.##} min";
+            VisitMetrics.Add(new("Mean wait (Wq)", Mean(summary.Wait)));
+            VisitMetrics.Add(new("Mean service", Mean(summary.Service)));
+            VisitMetrics.Add(new("Mean time in system (W)", Mean(summary.Wait + summary.Service)));
+        }
+        OnPropertyChanged(nameof(HasVisitMetrics));
         HasFile = true;
 
         string name = binding.SourcePath is { Length: > 0 } path ? Path.GetFileName(path) : "data file";
@@ -646,6 +669,9 @@ public partial class InputTabViewModel : ObservableObject
     {
         Preview.Clear();
         HasFile = false;
+        VisitMetrics.Clear();
+        InputWorking = "";
+        OnPropertyChanged(nameof(HasVisitMetrics));
         StatusText = "No file loaded.";
         HasStageMismatch = false;
         StageMismatchMessage = "";

@@ -140,6 +140,12 @@ public partial class ConfigPanelViewModel : ObservableObject
     {
         PresetStore = presetStore ?? new PresetStore();
         StageCount.Value = DefaultStages.ToString();
+        foreach (var field in new[] { DailyCap, ManualLambda, ManualMuPerStage, PExit,
+                     StageCount, SignificanceLevel, Days, Seed, ArrivalSpread, CustomMinutes })
+        {
+            field.ValueChanged += (_, _) => RunInputChanged?.Invoke();
+        }
+
         SignificanceLevel.ValueChanged += (_, _) => OnSimulationInputChanged();
         ManualLambda.ValueChanged += (_, _) =>
         {
@@ -1563,6 +1569,8 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// </summary>
     public event EventHandler? DataBindingChanged;
 
+    internal event Action? RunInputChanged;
+
     /// <summary>
     /// Raised after a configuration input changes so the shell can drop a
     /// refusal banner that described the previous configuration.
@@ -2040,6 +2048,7 @@ public partial class ConfigPanelViewModel : ObservableObject
             };
             row.Servers.ValueChanged += (_, _) =>
             {
+                RunInputChanged?.Invoke();
                 OnPropertyChanged(nameof(StagesSectionSummary));
                 RecomputeRho();
                 OnSimulationInputChanged();
@@ -2084,6 +2093,13 @@ public partial class ConfigPanelViewModel : ObservableObject
             // reclaims together — the same shape as the ValueChanged subscriptions above.
             row.PropertyChanged += (_, args) =>
             {
+                if (args.PropertyName is nameof(StageRow.StageName) or nameof(StageRow.ServiceFamily)
+                    or nameof(StageRow.ServiceStdDev) or nameof(StageRow.ServiceShape) or nameof(StageRow.ServiceSpread)
+                    or nameof(StageRow.MuValue) or nameof(StageRow.Discipline))
+                {
+                    RunInputChanged?.Invoke();
+                }
+
                 if (args.PropertyName is nameof(StageRow.StageName) or nameof(StageRow.ServiceFamily)
                     or nameof(StageRow.ServiceStdDev) or nameof(StageRow.ServiceShape) or nameof(StageRow.ServiceSpread))
                 {
@@ -2204,7 +2220,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         var overloaded = StageRows
             .Select((row, i) => (row.StageName, Load: topology!.RhoFor(i)))
             .Where(stage => stage.Load >= 1)
-            .Select(stage => $"{stage.StageName} (ρ = {stage.Load:0.###})");
+            .Select(stage => $"{stage.StageName} ({stage.Load:0.#%}) ρ = {stage.Load:0.###}");
         UpdateCapacityWarning(string.Join(", ", overloaded));
 
         RhoSummary = string.Join(
@@ -2474,8 +2490,11 @@ public partial class ConfigPanelViewModel : ObservableObject
                 row.BestFitAic = best?.Aic ?? 0;
                 row.FittedMuPerMinute = FittedRateFor(row.StageName);
 
+                row.AutoFitBadge = null;
                 if (row.FamilyProvenance == FieldProvenance.UserSet)
                 {
+                    row.FitDisclosure = best is null ? FitRefusalReason(stage.Fit)
+                        : $"Data fit: {best.Family} (χ² p = {best.ChiSquare?.PValue:F3}).";
                     continue;
                 }
 
@@ -2496,9 +2515,9 @@ public partial class ConfigPanelViewModel : ObservableObject
                 row.BestFitAic = best.Aic;
                 row.FitDisclosure =
                     $"Auto-fitted from the uploaded data: {best.Family} " +
-                    $"(AIC {best.Aic:F0}, p = {best.ChiSquare?.PValue:F2}). Change the family to override.";
+                    $"(χ² p = {best.ChiSquare?.PValue:F3}). Change the family to override.";
                 row.AutoFitBadge =
-                    $"Best fit: {best.Family} (AIC {best.Aic:F0}, p={best.ChiSquare?.PValue:F3})";
+                    $"Best fit: {best.Family} (χ² p={best.ChiSquare?.PValue:F3})";
             }
 
             // 9A D-229: the derived first letter and inflow follow the family that
@@ -2531,6 +2550,8 @@ public partial class ConfigPanelViewModel : ObservableObject
 
         if (_arrivalFamilyProvenance == FieldProvenance.UserSet)
         {
+            ArrivalFitDisclosure = best is null ? FitRefusalReason(fit)
+                : $"Data fit: {best.Family} (χ² p = {best.ChiSquare?.PValue:F3}).";
             return;
         }
 
@@ -2552,7 +2573,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         _arrivalFamilyProvenance = FieldProvenance.AutoFitted;
         ArrivalFitDisclosure =
             $"Auto-fitted from the uploaded data: {best.Family} " +
-            $"(AIC {best.Aic:F0}, p = {best.ChiSquare?.PValue:F2}). Change the family to override.";
+            $"(χ² p = {best.ChiSquare?.PValue:F3}). Change the family to override.";
     }
 
     /// <summary>
@@ -2645,10 +2666,11 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <summary>Uses the fitter's own first rejection reason, never a second hard-coded threshold.</summary>
     /// <param name="fit">A fit whose best candidate was rejected or absent.</param>
     private static string FitRefusalReason(GeneralFitResult fit) =>
-        fit.AllCandidates
-            .Select(c => c.RejectionReason)
-            .FirstOrDefault(r => !string.IsNullOrEmpty(r))
-            ?? "no family survived the goodness-of-fit checks.";
+        fit.AllCandidates.Any(c => !c.Rejected && c.ChiSquare is not null)
+            ? "no candidate passed the chi-square goodness-of-fit test."
+            : fit.AllCandidates.Select(c => c.RejectionReason)
+                .FirstOrDefault(r => !string.IsNullOrEmpty(r))
+                ?? "no candidate could be tested.";
 
     /// <summary>
     /// Answers a stage row's G/G/c request: fit a family to the loaded data for that
@@ -2687,10 +2709,7 @@ public partial class ConfigPanelViewModel : ObservableObject
             // FitBest states its own reason per candidate — "insufficient samples",
             // a degenerate variance, and so on — so the user is told which one bit
             // rather than a generic failure.
-            var reason = fit.AllCandidates
-                .Select(c => c.RejectionReason)
-                .FirstOrDefault(r => !string.IsNullOrEmpty(r))
-                ?? "No family fits this stage's observed service times.";
+            var reason = FitRefusalReason(fit);
             row.SetInlineError($"G/G/c could not fit stage '{row.StageName}': {reason}");
             row.RevertSelectedModel();
             return;
@@ -2702,8 +2721,9 @@ public partial class ConfigPanelViewModel : ObservableObject
         // duration-shaped field.
         row.ApplyFittedSpec(fit.Best.Spec, ParameterMode);
         row.Servers.Value = ModelNotationParser.Parse(row.SelectedModel).ServerCount.ToString();
+        row.RefreshShortcut(fitted: true);
         row.AutoFitBadge =
-            $"Best fit: {fit.Best.Family} (AIC {fit.Best.Aic:F0}, " +
+            $"Best fit: {fit.Best.Family} (χ² " +
             $"p={fit.Best.ChiSquare?.PValue:F3})";
 
         // A filled μ changes what this row's service rate is, and the auto-fit flag
@@ -3106,7 +3126,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
         if (missing.Count == 0 && sectionsWithErrors.Count == 0 && _capacityWarning.Length > 0)
         {
-            missing.Add($"{_capacityWarning}. Keep ρ below 1 by reducing arrivals or increasing service capacity");
+            missing.Add($"Utilisation reaches or exceeds 100% at {_capacityWarning}. Check input data, arrival rates, service rates and server counts. Keep ρ below 1");
         }
 
         bool blocked = missing.Count > 0 || sectionsWithErrors.Count > 0;

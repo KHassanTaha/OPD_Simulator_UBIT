@@ -208,7 +208,8 @@ public static class SimulationCoordinator
         catch (UnstableSystemException ex)
         {
             Log.Warning(ex, "Run refused: unstable configuration");
-            return Refused(fits, exitProbability, ex.Message);
+            return Refused(fits, exitProbability,
+                ex.Message + ". Check input data, arrival rates, service rates and server counts.");
         }
         catch (ArgumentException ex)
         {

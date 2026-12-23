@@ -115,6 +115,9 @@ public sealed class PreviewRow
     /// <summary>The cells, left to right.</summary>
     public IReadOnlyList<PreviewCell> Cells { get; }
 
+    /// <summary>One-based source data row, retained through column sorting.</summary>
+    public int RowNumber { get; init; }
+
     /// <summary>True when the row failed validation (red treatment + tooltip).</summary>
     public bool IsInvalid { get; }
 

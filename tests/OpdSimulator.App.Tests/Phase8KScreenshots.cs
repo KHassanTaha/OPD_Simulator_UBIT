@@ -102,7 +102,7 @@ public class Phase8KScreenshots
             var main = RequireMain(window);
             var panel = main.Config;
 
-            var variablePath = SamplePath("sample_3stage_variable.csv");
+            var variablePath = SamplePath("sample_3stage_gof.csv");
             Assert.True(
                 DataAnalyzer.Analyze(variablePath).IsUsable,
                 "the variable-variance fixture must analyse cleanly");
@@ -116,7 +116,7 @@ public class Phase8KScreenshots
 
             Assert.NotNull(screening.AutoFitBadge);
             Assert.Contains("Best fit:", screening.AutoFitBadge);
-            Assert.Equal("G/G/1", screening.SelectedModel);
+            Assert.Equal("M/M/1", screening.SelectedModel);
             Assert.DoesNotContain("inf", screening.AutoFitBadge!, StringComparison.OrdinalIgnoreCase);
             AssertNoNonFiniteNumber(screening.AutoFitBadge!);
 
@@ -388,7 +388,7 @@ public class Phase8KScreenshots
         var dir = AppContext.BaseDirectory;
         for (int i = 0; i < 8 && dir is not null; i++)
         {
-            var candidate = Path.Combine(dir, "samples", fileName);
+            var candidate = fileName == "sample_3stage_gof.csv" ? Path.Combine(dir, "tests", "Fixtures", fileName) : Path.Combine(dir, "samples", fileName);
             if (File.Exists(candidate))
             {
                 return candidate;

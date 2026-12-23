@@ -29,7 +29,7 @@ public class Phase9CScreenshots
         try
         {
             var config = RequireMain(window).Config;
-            config.ApplyLoadedFile(Sample("sample_3stage_variable.csv"));
+            config.ApplyLoadedFile(Sample("sample_3stage_gof.csv"));
             // Apply synchronously so the structural assertions do not race the
             // background load pass; the frame shows the same view-model state.
             config.ApplyAutoFit(AutoFitService.Fit(config.Binding!, config.SignificanceLevelForRun));
@@ -86,7 +86,7 @@ public class Phase9CScreenshots
         var dir = AppContext.BaseDirectory;
         for (int i = 0; i < 8 && dir is not null; i++)
         {
-            var candidate = Path.Combine(dir, "samples", fileName);
+            var candidate = fileName == "sample_3stage_gof.csv" ? Path.Combine(dir, "tests", "Fixtures", fileName) : Path.Combine(dir, "samples", fileName);
             if (File.Exists(candidate))
             {
                 return candidate;

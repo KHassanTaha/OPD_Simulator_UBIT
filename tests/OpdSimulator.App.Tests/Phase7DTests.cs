@@ -27,6 +27,23 @@ namespace OpdSimulator.App.Tests;
 /// </summary>
 public class Phase7DTests
 {
+    /// <summary>Checks visit averages, early exits, arrival gaps and reset on a known clinic day.</summary>
+    [AvaloniaFact]
+    public void InputSummary_UsesRecordedVisitsAndResets()
+    {
+        var vm = new InputTabViewModel();
+        vm.SetLoadedFile(DataAnalyzer.Analyze(SamplePath("sample_3stage_clinic.csv")));
+        Assert.True(vm.HasVisitMetrics);
+        Assert.Equal("20", vm.VisitMetrics[1].Value);
+        Assert.Equal($"{26d/20:0.##} min", vm.VisitMetrics[2].Value);
+        Assert.Equal($"{150d/20:0.##} min", vm.VisitMetrics[3].Value);
+        Assert.Equal($"{176d/20:0.##} min", vm.VisitMetrics[4].Value);
+        Assert.Contains("95 ÷ 19 = 5", vm.InputWorking);
+        vm.Clear();
+        Assert.Empty(vm.VisitMetrics);
+        Assert.Empty(vm.InputWorking);
+    }
+
     private static string SamplePath(string fileName)
     {
         var dir = AppContext.BaseDirectory;

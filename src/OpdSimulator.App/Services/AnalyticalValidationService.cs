@@ -270,7 +270,7 @@ public static class AnalyticalValidationService
                  topology.StageSpecs.Take(topology.StageSpecs.Count - 1).Any(stage =>
                      stage.EffectiveServiceDistribution.Family != DistributionFamily.Exponential)))
             {
-                refusal = "Downstream inter-arrival variability is not the external arrival distribution. A network comparison requires Poisson inflow at every stage.";
+                refusal = "This network comparison requires Poisson inflow at every stage. The current distributions do not establish that. For an M/M/c example, use exponential arrivals and exponential service at every stage. Your simulation results remain valid for the configured model.";
                 return false;
             }
         }

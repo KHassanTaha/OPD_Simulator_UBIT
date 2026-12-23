@@ -718,3 +718,34 @@ stop mode — not the fix for the histogram the owner saw.
 [UNVERIFIED] B01 original failing key and B07 exact cause. QA-Recheck-Files.zip unavailable.
 
 [VERIFIED] UI-285 Rounded journey endpoints can coincide even during a positive short wait. Geometry and queue statistics use the original times.
+
+[VERIFIED] 2026-12-23 UI-286 Windows Release benchmark against c25bcc3. Continuous 100000-minute FIFO, seed 42, 0.5 arrivals/minute, 0.8/0.8/0.6 service rates, 1/1/2 servers, screening exit 0.4, no trace sink. Two isolated batches per version in alternating order, one warmup and five timings per batch. Medians 685 and 964 ms before, 168 and 189 ms after. Current-thread allocations 324.0 MB to 101.1 MB. Identical patient record hashes for 50,269 patients, mean wait 4.400077174626593. These figures exclude the UI and exports.
+
+[VERIFIED] UI-287 The network validation guard checks exponential external arrivals and each upstream service family. It cannot infer downstream Poisson arrivals from the external rate alone.
+
+[VERIFIED] UI-288 Stage.cs assigns server IDs from zero independently within each stage. The chart matches ServiceInterval stage and server pairs.
+
+[VERIFIED] UI-289 Validation must check Start eligibility before building parameters. Invalid manual lambda can otherwise reach execution.
+
+[VERIFIED] REL-290 Windows x64 isolated executable responded without companion files. Delivery directory is ignored by Git.
+[VERIFIED] VID-291 Historical sample 109 records. Seed 42 generated 151, completed 85 and blocked 66. Gamma fit rejected by chi-square.
+
+[VERIFIED] UI-292 Results use recorded topology and setup family codes. The arrival code describes the external stream.
+
+[VERIFIED] UI-293 Clear All must reset verification independently of dashboard state.
+
+[VERIFIED] UI-294 The first markdown heading is selected on F1. The 20-visit sample has 26 waiting and 150 service minutes.
+
+[VERIFIED] REL-295 Seed 42 through 51, one vs two receptionists. Mean Wq 3.9143 vs 0.3168 minutes under cap 85.
+
+[VERIFIED] REP-297 Collected data differs from earlier walkthrough. The 130-cap study used 109 observed visits and ten runs, mean wait 1.290 minutes.
+
+[VERIFIED] User identified Frontend and QA as evaluation responsibilities. Use collected CSV with 130 cap for this demo.
+
+[VERIFIED] DOC-299 Ctrl+O opens preset management in MainWindow.axaml.cs. Input provides file upload.
+
+[VERIFIED] FIT-301 uses chi-square non-rejection at the configured alpha. Minute-resolution observations may contain ties; the existing continuous-fit test does not model timestamp rounding. Source: existing parser and chi-square implementation.
+
+[VERIFIED] DATA-302 is synthetic demonstration data, seed 42. The collected CSV is unchanged. CLI exponential p-values are 0.3699, 0.7449, 0.2956 and 0.8016 for arrivals, reception, screening and doctor.
+
+[VERIFIED] FIT-304 Windows integration check at alpha 0.05 with 1/2/3 servers. Collected file selected Exponential arrivals and Gamma services. Regenerated seed-42 synthetic 120 selected Exponential for all four series. The older exponential-arrivals file had no automatic service fits. The retained defaults are fallback settings.

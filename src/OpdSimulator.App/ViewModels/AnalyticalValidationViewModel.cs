@@ -85,7 +85,11 @@ public partial class AnalyticalValidationViewModel : ObservableObject
     private bool CanRunSteadyStateValidation() => !IsSteadyStateRunning;
 
     partial void OnIsSteadyStateRunningChanged(bool value)
-        => RunSteadyStateValidationCommand.NotifyCanExecuteChanged();
+    {
+        RunSteadyStateValidationCommand.NotifyCanExecuteChanged();
+        RefreshOutput();
+        if (_requested) RevealOutput?.Invoke();
+    }
 
     /// <summary>
     /// Asks the shell to run the current configuration for 100,000 minutes and
@@ -100,7 +104,10 @@ public partial class AnalyticalValidationViewModel : ObservableObject
     /// </remarks>
     [RelayCommand(CanExecute = nameof(CanRunSteadyStateValidation))]
     private void RunSteadyStateValidation()
-        => SteadyStateValidationRequested?.Invoke(this, EventArgs.Empty);
+    {
+        _requested = true;
+        SteadyStateValidationRequested?.Invoke(this, EventArgs.Empty);
+    }
 
     /// <summary>The simulated-vs-analytical rows, one per stage, in stage order.</summary>
     public ObservableCollection<ComparisonRow> Rows { get; } = new();
@@ -127,6 +134,25 @@ public partial class AnalyticalValidationViewModel : ObservableObject
         "G/G/c" => AnalyticalModelFamily.Ggc,
         _ => AnalyticalModelFamily.Mmc
     };
+
+    /// <summary>Show the refusal only while validation is idle.</summary>
+    public bool ShowReason => IsEmpty && !IsSteadyStateRunning;
+    /// <summary>Hide previous comparison rows while refreshing.</summary>
+    public bool ShowComparison => HasRows && !IsSteadyStateRunning;
+    /// <summary>Outcome beside the validation action.</summary>
+    public string ValidationStatus => HasRows
+        ? $"{SelectedModel} comparison complete · {Rows.Count} stage(s)"
+        : _requested ? "Comparison unavailable" : "Validation results will appear here";
+
+    private bool _requested;
+    internal event Action? RevealOutput;
+
+    private void RefreshOutput()
+    {
+        OnPropertyChanged(nameof(ShowReason));
+        OnPropertyChanged(nameof(ShowComparison));
+        OnPropertyChanged(nameof(ValidationStatus));
+    }
 
     partial void OnIsEmptyChanged(bool value) => OnPropertyChanged(nameof(HasRows));
 
@@ -236,6 +262,7 @@ public partial class AnalyticalValidationViewModel : ObservableObject
         EmptyMessage = IsEmpty && !string.IsNullOrWhiteSpace(refusal)
             ? refusal!
             : DefaultEmptyMessage;
+        RefreshOutput();
     }
 
     /// <summary>Returns the widget to its empty state (Clear All, or a refused run).</summary>
@@ -243,9 +270,11 @@ public partial class AnalyticalValidationViewModel : ObservableObject
     {
         ++_generation;
         _lastResult = null;
+        _requested = false;
         Rows.Clear();
         EmptyMessage = DefaultEmptyMessage;
         IsEmpty = true;
+        RefreshOutput();
     }
 
     private ComparisonOutcome Compare(SimulationResult result)

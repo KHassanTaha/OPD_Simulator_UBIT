@@ -6,6 +6,14 @@
              x:DataType="viewModels:InputAnalysisViewModel">
 
     <UserControl.Styles>
+        <Style Selector="Border.testResult">
+            <Setter Property="Background" Value="{DynamicResource BrushSurfaceBrandTint}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushBrandGreenDark}"/>
+        </Style>
+        <Style Selector="Border.testResult.rejected">
+            <Setter Property="Background" Value="{DynamicResource BrushErrorBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushError}"/>
+        </Style>
         <Style Selector="controls|ChartCard">
             <Setter Property="Margin" Value="0,0,0,16"/>
         </Style>
@@ -19,11 +27,21 @@
             <ItemsControl ItemsSource="{Binding Charts}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="viewModels:InputAnalysisChartViewModel">
+                        <StackPanel Spacing="6">
+                            <Border Classes="testResult" Classes.rejected="{Binding Rejected}" IsVisible="{Binding HasWorking}"
+                                    Padding="12" CornerRadius="6" BorderThickness="3,0,0,0">
+                                <StackPanel Spacing="5">
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Decision}" TextWrapping="Wrap"/>
+                                    <SelectableTextBlock Text="{Binding Working}" TextWrapping="Wrap" FontSize="{DynamicResource FontSizeCaption}"/>
+                                </StackPanel>
+                            </Border>
                         <controls:ChartCard Title="{Binding Title}"
                                             Caption="{Binding Caption}"
                                             EmptyStateText="Fit unavailable for this series."
                                             ShowEmptyState="{Binding ShowEmptyState}"
                                             ChartContent="{Binding ChartContent}"/>
+                        </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

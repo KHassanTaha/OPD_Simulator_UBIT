@@ -84,6 +84,7 @@ public sealed class Engine
     private readonly IServerSelectionPolicy _serverSelection;
     private readonly ILogger _log;
     private ITraceSink? _traceSink;
+    private bool _recordDraws;
 
     // Per-run chart samples (FR-UI-4 P2): waiting-time histograms and the
     // queue-length-over-time lines. Recorded only while a run is active, then
@@ -280,9 +281,10 @@ public sealed class Engine
 
         // Per-run trace target; null means no tracing for this run. Seeding the
         // wrapper resets its draw counter, so draw numbers always start at #1.
-        _traceSink = traceSink;
+        _traceSink = traceSink is { RecordsEvents: true } ? traceSink : null;
+        _recordDraws = _traceSink?.RecordsDraws == true;
         _random.SetSeed(seed);
-        if (_traceSink is not null)
+        if (_recordDraws)
             EmitTrace(TraceEventType.Rng, 0, patientId: null, stageName: null, serverId: null, queueLength: null, details: $"seed={seed}");
         if (calendar is null)
         {
@@ -461,9 +463,12 @@ public sealed class Engine
                 lastMetricTime[i] = clock;
             }
 
-            _log.Debug("t={Clock:0.###} {Type} patient={PatientId} queueLen={QueueLen} stageQueues=[{StageQueueLens}] servers=[{ServerStates}]",
-                clock, evt.Type, evt.PatientId, stages[0].Queue.Count,
-                string.Join(",", stages.Select(s => s.Queue.Count)), ServerStateString(stages));
+            if (_log.IsEnabled(Serilog.Events.LogEventLevel.Debug))
+            {
+                _log.Debug("t={Clock:0.###} {Type} patient={PatientId} queueLen={QueueLen} stageQueues=[{StageQueueLens}] servers=[{ServerStates}]",
+                    clock, evt.Type, evt.PatientId, stages[0].Queue.Count,
+                    string.Join(",", stages.Select(s => s.Queue.Count)), ServerStateString(stages));
+            }
 
             bool admittedArrival = false;
             switch (evt.Type)
@@ -767,7 +772,7 @@ public sealed class Engine
             {
                 int drawsBefore = _random.DrawCount;
                 var server = _serverSelection.SelectIdleServer(stage.Servers, _random);
-                EmitRngDrawIfDrawn(clock, drawsBefore, $"select idle server at {stage.Name} → server {server.Id}");
+                if (_recordDraws) EmitRngDrawIfDrawn(clock, drawsBefore, $"select idle server at {stage.Name} → server {server.Id}");
                 StartService(patient, server, stage, clock, fel, inService, patientServer, stageWaitMinutes, gate);
             }
             else
@@ -787,7 +792,7 @@ public sealed class Engine
         double nextArrivalTime = clock + interArrival;
         _log.Debug("    -> inter-arrival draw={Draw:0.####} min, next arrival t={Time:0.###}",
             interArrival, nextArrivalTime);
-        EmitRngDraw(clock, FormattableString.Invariant(
+        if (_recordDraws) EmitRngDraw(clock, FormattableString.Invariant(
             $"inter-arrival {interArrival:0.000} min (next arrival at t={nextArrivalTime:0.000})"));
 
         double stopTime = gate is not null ? gate.StopTime : horizonMinutes;
@@ -847,7 +852,7 @@ public sealed class Engine
         patient.RemainingService = null;
         if (!resuming)
             _generatedServiceSamples![patient.StageIndex].Add(serviceTime); // Phase 8A: retain the drawn service time per stage
-        if (!resuming) EmitRngDraw(clock, FormattableString.Invariant(
+        if (_recordDraws && !resuming) EmitRngDraw(clock, FormattableString.Invariant(
             $"service time {serviceTime:0.000} min at {stage.Name} s{server.Id} (end at t={clock + serviceTime:0.000})"));
         _log.Debug("    -> service start server={ServerId}, service-time draw={Draw:0.####} min, end t={Time:0.###}",
             server.Id, serviceTime, clock + serviceTime);
@@ -915,7 +920,7 @@ public sealed class Engine
         {
             double u = _random.NextDouble();
             bool leaves = u < topology.ExitProbability;
-            EmitRngDraw(clock, FormattableString.Invariant(
+            if (_recordDraws) EmitRngDraw(clock, FormattableString.Invariant(
                 $"routing draw U={u:0.####} vs p_exit={topology.ExitProbability:0.####} → {(leaves ? "exit" : "continue to " + stages[nextIndex].Name)}"));
             _log.Debug("    -> routing draw={Draw:0.####} p_exit={PExit:0.####}", u, topology.ExitProbability);
             exits = leaves;
@@ -994,7 +999,7 @@ public sealed class Engine
         {
             int drawsBefore = _random.DrawCount;
             var server = _serverSelection.SelectIdleServer(nextStage.Servers, _random);
-            EmitRngDrawIfDrawn(clock, drawsBefore, $"select idle server at {nextStage.Name} → server {server.Id}");
+            if (_recordDraws) EmitRngDrawIfDrawn(clock, drawsBefore, $"select idle server at {nextStage.Name} → server {server.Id}");
             StartService(patient, server, nextStage, clock, fel, inService, patientServer, stageWaitMinutes, gate);
         }
         else

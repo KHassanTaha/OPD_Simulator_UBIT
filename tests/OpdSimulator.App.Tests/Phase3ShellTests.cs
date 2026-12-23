@@ -1,4 +1,6 @@
 using System.Linq;
+using Avalonia;
+using Avalonia.Threading;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Controls;
@@ -17,6 +19,70 @@ namespace OpdSimulator.App.Tests;
 /// </summary>
 public class Phase3ShellTests
 {
+    [AvaloniaFact]
+    public void StartRemainsReachableAcrossWindowSizes()
+    {
+        var window = new MainWindow();
+        window.Show();
+        try
+        {
+            var vm = (OpdSimulator.App.ViewModels.MainViewModel)window.DataContext!;
+            var start = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PART_PrimaryButton");
+            var before = window.Bounds;
+            foreach (var size in new[] { (1024, 540), (800, 480), (640, 400), (1200, 700) })
+            {
+                window.Width = size.Item1;
+                window.Height = size.Item2;
+                window.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.NotEqual(before, window.Bounds);
+                Assert.Equal(size.Item1, window.Bounds.Width);
+                Assert.Equal(size.Item2, window.Bounds.Height);
+                before = window.Bounds;
+                var point = start.TranslatePoint(default, window)!.Value;
+                Assert.True(start.IsEffectivelyVisible && start.Bounds.Height >= 32);
+                Assert.InRange(point.Y, 0, window.Bounds.Height - start.Bounds.Height);
+                Assert.InRange(point.X, 0, window.Bounds.Width - start.Bounds.Width);
+                if (size.Item1 == 640)
+                {
+                    foreach (int index in new[] { 1, 2, 3, 4, 0 })
+                    {
+                        window.FindControl<TabControl>("MainTabs")!.SelectedIndex = index;
+                        Dispatcher.UIThread.RunJobs();
+                        window.UpdateLayout();
+                    }
+                    Assert.True(start.IsEffectivelyVisible);
+                    var config = window.FindControl<ConfigPanel>("ConfigView")!;
+                    var fields = config.FindControl<ScrollViewer>("SetupFields")!;
+                    var header = config.FindControl<StackPanel>("SetupHeader")!;
+                    vm.Config.CurrentSetupStep = 1;
+                    window.UpdateLayout();
+                    var top = header.TranslatePoint(default, window)!.Value;
+                    fields.ScrollToEnd();
+                    Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+                    Assert.True(fields.Offset.Y > 0);
+                    Assert.Equal(top, header.TranslatePoint(default, window)!.Value);
+                    Assert.True(top.Y + header.Bounds.Height <= fields.TranslatePoint(default, window)!.Value.Y);
+                    vm.Config.CurrentSetupStep = 2;
+                    window.UpdateLayout();
+                    Assert.Equal(0d, fields.Offset.Y);
+                    Assert.Equal(top, header.TranslatePoint(default, window)!.Value);
+                    vm.Results.StartRun();
+                    window.UpdateLayout();
+                    Assert.False(start.IsEffectivelyVisible);
+                    window.FindControl<Button>("SetupButton")!.RaiseEvent(
+                        new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                    window.UpdateLayout();
+                    Assert.True(start.IsEffectivelyVisible);
+                    vm.Results.Reset();
+                }
+            }
+        }
+        finally { window.Close(); }
+    }
+
     /// <summary>Compact navigation must release horizontal space without changing tabs.</summary>
     [AvaloniaFact]
     public void CompactRailWidensResults()
@@ -160,12 +226,12 @@ public class Phase3ShellTests
     }
 
     [AvaloniaFact]
-    public void Window_KeepsMinSize1100x700()
+    public void Window_AllowsSmallWorkAreas()
     {
         var window = new MainWindow();
 
-        Assert.Equal(1100d, window.MinWidth);
-        Assert.Equal(700d, window.MinHeight);
+        Assert.Equal(640d, window.MinWidth);
+        Assert.Equal(400d, window.MinHeight);
         Assert.Equal(WindowState.Maximized, window.WindowState);
     }
 

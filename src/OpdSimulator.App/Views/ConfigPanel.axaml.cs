@@ -88,13 +88,21 @@ public partial class ConfigPanel : UserControl
         if (_vm is not null)
         {
             _vm.ClearAllRequested -= OnClearAllRequested;
+            _vm.PropertyChanged -= OnSetupChanged;
         }
 
         _vm = DataContext as ConfigPanelViewModel;
         if (_vm is not null)
         {
             _vm.ClearAllRequested += OnClearAllRequested;
+            _vm.PropertyChanged += OnSetupChanged;
         }
+    }
+
+    private void OnSetupChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName == nameof(ConfigPanelViewModel.CurrentSetupStep))
+            SetupFields.Offset = default;
     }
 
     private async void OnClearAllRequested(object? sender, EventArgs e)

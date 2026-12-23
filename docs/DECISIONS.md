@@ -4031,3 +4031,68 @@ Use the requested diagnostic arrival window for long-run eligibility, retaining 
 
 ### D-285 2026-12-22
 Emit the transfer before dispatch. Predict queue size from server availability without extra draws. Share patient-relative timelines and absolute interval labels from stored service spans. Round display only. Use pages to limit visual density instead of scaling all patients onto a page.
+
+### D-286 2026-12-23
+Use full-width setup and results on narrow windows, keeping both controls alive to preserve edits. Limit banner height. Skip unused debug formatting and defer rendering instead of changing event scheduling. Tradeoff is one extra tap to switch panes on compact layouts.
+
+### D-287 2026-12-23
+Keep setup navigation in an auto-sized row above the scrolling fields. Reset the field offset on step changes. This reduces field height but keeps navigation and Start accessible. Clarify the Poisson guard without changing model eligibility.
+
+### D-288 2026-12-23
+Reuse patient chart rendering for server lanes grouped by stage and zero-based server ID. Use common 30-minute windows for direct comparison and preserve exact service bounds across page cuts. Tradeoff is additional report pages.
+
+### D-289 2026-12-23
+Use one horizontal viewport for headers and data while retaining vertical virtualization. Apply validation results together after background execution. Reveal the comparison or refusal inline instead of opening a second dialog.
+
+D-289 follow-up 2026-12-23. Reuse Start eligibility because parameter construction alone allowed invalid manual input. Validation now shares setup restrictions and reports the blocking reason.
+### D-290 2026-12-23
+Use ignored logs/OPD-Delivery for self-contained win-x64 and viva PDF to keep generated files outside source control. Unlike tracked binaries they need separate sharing. Remove generated .log files only to preserve evidence.
+### D-291 2026-12-23
+Use actual Avalonia captures and local speech for a low-cost narrated walkthrough. Edited views omit idle time and native picker interactions. Keep media ignored.
+
+### D-292 2026-12-23
+Reuse setup notation from the saved topology to avoid stale labels after edits. Wrap the summary rather than adding fixed columns. Clarify that the first letter describes external input. Keep existing metric keys for formatting and icons.
+
+D-292 refinement 2026-12-23. Use one label per system metric with the minute suffix preserved. Keep Wait (min) and place Wq in the stage key to fit narrow columns and avoid ambiguous table selection.
+
+### D-293 2026-12-23
+Use explicit input notifications and a run generation counter. Keep navigation separate from edits. Ignore superseded workers rather than changing engine cancellation rules. Old work may still consume CPU.
+
+### D-294 2026-12-23
+Use existing sample arrays and complete visit clocks for descriptive input measures. Separate these from simulated results. Retain virtualized preview rows and the existing Theory bindings. Lead Help with short workflows and preserve deep links to the reference.
+### D-295 2026-12-23
+Stage the single-file build separately, launch it in isolation, then replace the older executable. Keep the academic PDF distinct from the per-run export for clear attribution of case data.
+### D-296 2026-12-23
+Publish one verified archive on feat/standalone-release per request. This adds a 45 MiB binary to the branch while avoiding duplicate binaries, raw data and logs.
+### D-297 2026-12-23
+Use the reference for organization only. Retain FIFO and use seeds 42 to 51 to show run variation. Generate the PDF from the editable report for consistent pagination.
+### D-298 2026-12-23
+Use source-linked listings from the tested application revision and prior regression logs rather than illustrative code. Separate documented tests from recommended manual checks.
+### D-299 2026-12-23
+Use one Word source for the user and developer guide and export to PDF. Reuse verified study exhibits to keep documented numbers reproducible. Separate instructions from case-specific settings.
+### D-300 2026-12-23
+Distinguish edited prompt summaries from verbatim user excerpts to preserve accurate AI disclosure. Leave student identity for the presenter.
+
+### D-301 2026-12-24
+Decision: Use chi-square non-rejection for automatic selection. Prefer fewer fitted parameters, then higher p among equally complex candidates, with fixed candidate order for exact ties.
+Rationale: Match the course workflow. A p-value is a rejection test, not proof of the true model.
+Implementation: Filter candidates on valid chi-square results and alpha. Retain AIC and BIC as diagnostics for compatibility.
+Impact: Simpler explanations and no automatic selection of rejected fits. Selection can differ from AIC and can have no winner.
+Alternatives: Lowest AIC, or highest p alone.
+
+### D-302 2026-12-24
+Decision: Generate a separate synthetic CSV using seeded exponential inter-arrivals and service durations, FCFS servers and probabilistic screening exits.
+Rationale: Provide a reproducible demonstration without changing collected observations.
+Implementation: Seed 42, servers 1/2/3, mean gaps 1.25 min and mean services 0.65/1.2/2.4 min. Serialize clock times to seconds.
+Impact: Logical example passes the existing exponential chi-square checks. Synthetic data cannot establish a real clinic distribution.
+Alternative: Altering the collected data would misrepresent observations.
+
+### D-303 2026-12-24
+Decision: Display supported concrete notation after auto-fit and retain the fit badge. Keep the existing stability threshold.
+Rationale: The sidebar should reflect configured families and explain why a run is refused.
+Implementation: Refresh the shortcut without applying it to the engine. Display unrounded-load-based overload percentages and check-data guidance.
+Impact: Clearer setup and refusal messages. General notation remains for unsupported shortcuts.
+Alternatives: Retain G/G/c after every fit, which obscures the selected families.
+
+### D-304 2026-12-24
+Reapply the existing background fit on alpha edits to keep the run and chart consistent. Reuse generation checks and retain overrides. This adds fitting work per edit but avoids stale choices from chart-only refresh.

@@ -23,7 +23,7 @@ public partial class DataPreviewTable : TemplatedControl
     /// with <c>DataPreviewTable.axaml</c>, where the per-row indicator binds it as
     /// its fixed <c>Width</c>, so the two cannot drift apart.
     /// </summary>
-    public const double IndicatorGutter = 20;
+    public const double IndicatorGutter = 66;
 
     private readonly List<PreviewRow> _originalRows = new();
     private readonly List<Button> _headerButtons = new();
@@ -148,7 +148,7 @@ public partial class DataPreviewTable : TemplatedControl
                 cells.Add(new PreviewCell(raw.Count > c ? raw[c] ?? string.Empty : string.Empty, widths[c]));
             }
 
-            return new PreviewRow(cells, isInvalid, isInvalid ? reason : null);
+            return new PreviewRow(cells, isInvalid, isInvalid ? reason : null) { RowNumber = index + 1 };
         }));
 
         _rows = new ObservableCollection<PreviewRow>(_originalRows);
@@ -158,16 +158,18 @@ public partial class DataPreviewTable : TemplatedControl
         // Leading spacer matching the row template's issue gutter. Without it every
         // data column would sit IndicatorGutter pixels right of its own heading,
         // because the rows reserve that slot for the invalid-row icon.
-        _headerPanel.Children.Add(new Border { Width = IndicatorGutter });
+        _headerPanel.Children.Add(new TextBlock { Width = IndicatorGutter, Text = "#", TextAlignment = Avalonia.Media.TextAlignment.Center, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center });
         for (int i = 0; i < _columns.Count; i++)
         {
             var column = _columns[i];
             var header = new Button
             {
                 Content = column.Title,
+                Width = column.Width,
                 DataContext = column,
                 Padding = new Thickness(8, 4),
-                Margin = new Thickness(0, 0, 4, 0),
+                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+                FontWeight = Avalonia.Media.FontWeight.SemiBold,
             };
             header.Classes.Add("GhostButton");
             header.Click += OnColumnHeaderClick;
@@ -194,7 +196,7 @@ public partial class DataPreviewTable : TemplatedControl
                 }
             }
 
-            widths[c] = Math.Clamp(longest * 7.2 + 24, 96, 320);
+            widths[c] = Math.Clamp(longest * 7.2 + 38, 96, 320);
         }
 
         return widths;

@@ -95,6 +95,7 @@ public static class SimulationPdfReport
                 report.Line($"{row.Label.Trim()}: {MinuteDisplay.Calculation(row.Value)}", indent: row.IndentLevel * 8);
         }
         report.Timeline(new JourneyChart(result));
+        report.Timeline(new JourneyChart(result, servers: true));
         report.Heading("Team contributions");
         foreach (var (name, role) in RunVisuals.Credits)
             report.Contributor(name, role);
@@ -348,13 +349,14 @@ public static class SimulationPdfReport
         {
             const float left = Margin + 56;
             const float width = Width - Margin - left;
-            foreach (var page in chart.Rows.Chunk(JourneyChart.PageSize))
+            for (int index = 0; index < chart.PageCount; index++)
             {
-                double scale = JourneyChart.Scale(page);
+                var page = chart.Page(index);
+                double scale = page.Scale;
                 void Header()
                 {
-                    Heading("Patient Gantt chart");
-                    Line(JourneyChart.Note);
+                    Heading(chart.Title);
+                    Line(chart.Guidance);
                     float x = Margin;
                     foreach (var key in chart.Legend)
                     {
@@ -367,10 +369,10 @@ public static class SimulationPdfReport
                         x += 127;
                     }
                     _y += 31;
-                    Draw("Patient", Margin, _y, 9, Green, true);
+                    Draw(chart.Servers ? "Stage / ID" : "Patient", Margin, _y, 9, Green, true);
                     for (int t = 0; t <= 5; t++)
                     {
-                        string tick = $"{scale * t / 5:F0}";
+                        string tick = $"{page.Start + scale * t / 5:F0}";
                         Draw(tick, left + width * t / 5 - (t == 5 ? _paint.MeasureText(tick) : 0), _y, 9, Ink, false);
                     }
                     _y += 7;
@@ -378,7 +380,7 @@ public static class SimulationPdfReport
 
                 Ensure(162);
                 Header();
-                foreach (var row in page)
+                foreach (var row in page.Rows)
                 {
                     var lines = WrapCells(new[] { row.Description }, new[] { width }, false)[0];
                     if (_y + 21 + 11 * lines.Count > Height - Margin)
@@ -387,7 +389,7 @@ public static class SimulationPdfReport
                         Header();
                     }
                     Draw(row.Label, Margin, _y + 10, 9, Ink, true);
-                    _paint.Color = SKColor.Parse("#EAF0F4");
+                    _paint.Color = SKColor.Parse("#DCE4EA");
                     _canvas!.DrawRect(left, _y, width, 10, _paint);
                     for (int t = 1; t < 5; t++)
                     {
@@ -397,13 +399,19 @@ public static class SimulationPdfReport
                     foreach (var part in row.Parts)
                     {
                         _paint.Color = SKColor.Parse(part.Color);
-                        _canvas.DrawRect(left + width * (float)((part.Start - row.Patient.Arrival) / scale),
-                            _y, width * (float)((part.End - part.Start) / scale), 10, _paint);
+                        float start = (float)Math.Max(0, (part.Start - row.Origin) / scale);
+                        float end = (float)Math.Min(1, (part.End - row.Origin) / scale);
+                        _canvas.DrawRect(left + width * start, _y, width * (end - start), 10, _paint);
+                        if (chart.Servers && start > 0 && width * (end - start) > 1)
+                        {
+                            _paint.Color = SKColors.White;
+                            _canvas.DrawRect(left + width * start, _y, .6f, 10, _paint);
+                        }
                     }
-                    if (row.Patient.Exit.HasValue)
+                    if (row.ExitOffset is double exit)
                     {
                         _paint.Color = Ink;
-                        _canvas.DrawRect(left + width * (float)(row.Duration / scale) - 1, _y, 1, 10, _paint);
+                        _canvas.DrawRect(left + width * (float)(exit / scale) - 1, _y, 1, 10, _paint);
                     }
                     _y += 13;
                     foreach (var line in lines)

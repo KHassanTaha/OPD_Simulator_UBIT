@@ -120,7 +120,12 @@ public partial class InputAnalysisViewModel : ObservableObject
                 ChiSquareChartData chiSquare => ChartControlBuilder.BuildChiSquareChart(chiSquare),
                 _ => null,
             };
-            Charts.Add(new InputAnalysisChartViewModel(data.Title, data.Caption, data.HasSeries, chart));
+            var test = data as ChiSquareChartData;
+            Charts.Add(new InputAnalysisChartViewModel(data.Title, data.Caption, data.HasSeries, chart)
+            {
+                Working = test?.Explanation ?? "",
+                Rejected = test?.Rejected ?? false
+            });
         }
         IsEmpty = Charts.Count == 0;
     }

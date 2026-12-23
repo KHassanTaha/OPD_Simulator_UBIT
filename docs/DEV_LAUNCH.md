@@ -806,3 +806,45 @@ Published 2026-12-22 on Windows using
 Rebuild after changing USER_MANUAL.md before running the embedded guide comparison.
 
 UI-285 Windows package verified 2026-12-23 with the QA-284 publish command and output directory ./logs/journey-release.
+
+### UI-286 small desktop check
+On Windows 2026-12-23 the QA-284 publish command with output ./logs/responsive-release produced a standalone EXE. If Start Calculation was below the work area in older builds, open Simulation setup in the compact layout. The original 1100 by 700 minimum is now 640 by 400 logical pixels.
+
+UI-287 uses the QA-284 Windows publish command with output ./logs/sticky-release.
+
+UI-288 Windows verified 2026-12-23 using the QA-284 publish command with output ./logs/server-gantt-release.
+
+### Input and validation troubleshooting
+For a clipped preview, check the horizontal scrollbar below the rows. For missing validation output, check the inline reason below Run steady-state validation. Verified on Windows 2026-12-23 with headless tests.
+
+### REL-290 Windows delivery
+Verified on Windows 2026-12-23. Debug symbols can be omitted. Share the EXE alone. The separate viva guide is authored independently of the build.
+
+```powershell
+dotnet publish src/OpdSimulator.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:NuGetAudit=false -o ./logs/OPD-Delivery
+$d=(Resolve-Path logs/OPD-Delivery).Path
+$p=Start-Process -FilePath (Join-Path $d 'OpdSimulator.App.exe') -WorkingDirectory (Resolve-Path logs).Path -PassThru -WindowStyle Hidden
+```
+
+The last command is a startup probe. For normal use open the executable directly. Preserve OPD-Delivery when clearing logs.
+
+### REL-295 isolated startup check
+
+Verified on Windows 2026-12-23. Use the REL-290 publish command with output ./logs/rel295/build and copy only the EXE into logs/rel295/check. The release probe used the following commands.
+
+```powershell
+$d=(Resolve-Path logs/rel295/check).Path
+$p=Start-Process -FilePath (Join-Path $d 'OpdSimulator.App.exe') -WorkingDirectory $d -PassThru -WindowStyle Hidden
+```
+
+### FIT-304 Windows x64 standalone verification
+Verified on Windows on 2026-12-24 with the local .NET 8 runtime packages cached. From the repository root in PowerShell run
+
+```powershell
+dotnet publish src/OpdSimulator.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -p:UseSharedCompilation=false -p:NuGetAudit=false --source "$HOME/.nuget/packages" -m:1 -o logs/fit304/final
+New-Item -ItemType Directory -Force logs/OPD-Delivery/ChiSquare | Out-Null
+Copy-Item logs/fit304/final/OpdSimulator.App.exe logs/OPD-Delivery/ChiSquare/OPD-Simulator.exe
+$folder=(Resolve-Path logs/OPD-Delivery/ChiSquare).Path; $app=Start-Process -FilePath "$folder/OPD-Simulator.exe" -WorkingDirectory $folder -WindowStyle Hidden -PassThru; for($i=0;$i -lt 60;$i++){Start-Sleep -Milliseconds 500; $app.Refresh(); if($app.HasExited -or $app.MainWindowHandle -ne 0){break}}; $app | Select-Object Id,HasExited,MainWindowTitle,Responding; if(!$app.HasExited){$app.CloseMainWindow()}; Get-Content "$folder/logs/app-*.log" -Tail 3
+```
+
+The check launches the packaged application, records the window title and responsiveness, then requests a normal close. Share only the executable.

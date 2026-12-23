@@ -5,9 +5,8 @@ namespace OpdSimulator.Data.Fitting;
 /// when all candidates were rejected) plus every candidate that
 /// was tried, in the order they were evaluated.
 /// </summary>
-/// <param name="Best">The winning candidate with the lowest
-/// AIC among the non-rejected candidates, or null when none
-/// survived.</param>
+/// <param name="Best">The simplest chi-square non-rejected candidate,
+/// or null when no candidate passes.</param>
 /// <param name="AllCandidates">Every candidate evaluated,
 /// including rejected ones.</param>
 public sealed record GeneralFitResult(

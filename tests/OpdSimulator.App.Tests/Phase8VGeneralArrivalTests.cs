@@ -379,9 +379,37 @@ public class Phase8VGeneralArrivalTests
                 main.AnalyticalValidation.IsEmpty,
                 $"steady-state run did not produce rows: {main.AnalyticalValidation.EmptyMessage}");
             Assert.Equal(3, main.AnalyticalValidation.Rows.Count);
+            Assert.Contains("M/M/1 · FIFO", main.Results.ModelSummary);
+            Assert.Contains("M/M/2 · FIFO", main.Results.ModelSummary);
+            Assert.Contains("M/M/3 · FIFO", main.Results.ModelSummary);
+            Assert.Contains(main.Results.SystemMetrics, row => row.Label.Contains("Wq"));
+            Assert.Contains(main.Results.SystemMetrics, row => row.Label.Contains("Lq"));
 
             BringAnalyticalWidgetIntoView(window);
             SaveFrame(window, "phase-8v-steady-state.png");
+            Assert.True(main.AnalyticalValidation.ShowComparison);
+            Assert.Contains("comparison complete", main.AnalyticalValidation.ValidationStatus);
+
+            main.Config.CurrentSetupStep = 1;
+            Assert.NotNull(main.Results.ReportResult);
+            main.Config.StartCalculationCommand.Execute(null);
+            Assert.True(main.Results.IsBusy);
+            Assert.Empty(main.Results.SystemMetrics);
+            Assert.Null(main.Results.ReportResult);
+            await WaitUntilAsync(() => !main.Results.IsBusy, TimeSpan.FromSeconds(120));
+            Assert.NotNull(main.Results.ReportResult);
+
+            main.Config.ManualLambda.Value = "invalid";
+            Assert.False(main.Results.HasRun);
+            Assert.Null(main.Results.ReportResult);
+            Assert.Empty(main.Results.SystemMetrics);
+            Assert.Empty(main.Results.TraceRows);
+            Assert.Empty(main.AnalyticalValidation.Rows);
+            button.Command.Execute(button.CommandParameter);
+            Assert.True(main.AnalyticalValidation.ShowReason);
+            Assert.False(main.AnalyticalValidation.ShowComparison);
+            Assert.Equal("Comparison unavailable", main.AnalyticalValidation.ValidationStatus);
+            Assert.False(string.IsNullOrWhiteSpace(main.AnalyticalValidation.EmptyMessage));
         }
         finally
         {
