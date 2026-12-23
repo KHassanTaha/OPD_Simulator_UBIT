@@ -10,7 +10,7 @@ namespace OpdSimulator.App.Controls;
 
 internal static class RunPanels
 {
-    internal static readonly string[] Sections = { "Performance charts", "Patient records", "Team contributions" };
+    internal static readonly string[] Sections = { "Performance charts", "Patient records" };
 
     private static TextBlock Label(string text, bool title = false) => new()
     {
@@ -54,12 +54,6 @@ internal static class RunPanels
         yield return Label(Sections[1], true);
         yield return Label(RunVisuals.WaitNote);
         yield return Records(data);
-        yield return Label(Sections[2], true);
-        foreach (var (name, role) in RunVisuals.Credits)
-        {
-            yield return Label(name, true);
-            yield return Label(role);
-        }
     }
 
     private static Control Records(RunVisuals data)

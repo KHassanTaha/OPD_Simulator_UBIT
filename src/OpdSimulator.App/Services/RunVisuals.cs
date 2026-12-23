@@ -56,11 +56,4 @@ internal sealed class RunVisuals(SimulationResult run)
                      .OrderBy(g => g.Key.Stage).ThenBy(g => g.Key.Server))
             yield return ($"{run.StageMetrics[g.Key.Stage].StageName} / S{g.Key.Server}", g.ToArray());
     }
-
-    internal static IEnumerable<(string Name, string Role)> Credits => CourseInfo.Members.Select(name => (name, name switch
-    {
-        "Taha Hassan Khan" => "Core simulation and integration | Engine development, theory and chart integration.",
-        "Syed Zayan Ali" => "Application and scheduling | Dashboard, priority scheduling and PDF export.",
-        _ => "Domain and contribution awaiting confirmation."
-    }));
 }

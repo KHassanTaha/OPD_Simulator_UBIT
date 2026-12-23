@@ -66,7 +66,11 @@ public partial class GuideViewModel : ObservableObject
     /// <param name="markdown">The manual text to present.</param>
     public GuideViewModel(string markdown)
     {
-        _allSections = GuideMarkdown.ParseSections(markdown);
+        // The changelog records repository history, not help content, so the
+        // guide omits it from both the section list and search results.
+        _allSections = GuideMarkdown.ParseSections(markdown)
+            .Where(section => !IsChangelog(section))
+            .ToArray();
         foreach (var section in _allSections)
         {
             SectionTitles.Add(section.Title);
@@ -141,6 +145,9 @@ public partial class GuideViewModel : ObservableObject
         Selected = section;
         return true;
     }
+
+    private static bool IsChangelog(GuideSection section)
+        => section.Title.EndsWith("Changelog", StringComparison.OrdinalIgnoreCase);
 
     partial void OnSearchTextChanged(string? value)
     {

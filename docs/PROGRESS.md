@@ -6769,3 +6769,5 @@ Not done, deliberately: no change to the D-137 steady-state gate, so the widget 
 2026-12-23 UI-286 Codex tested window bounds and Gantt deferral and published a separate Windows executable. Benchmarked original and updated Release engines with matching patient records.
 
 2026-12-23 UI-287 Codex moved setup navigation above scrolling fields, reset the offset on step changes and clarified validation guidance. A transparent hit surface preserves panel interaction in the header margins.
+
+2026-12-24 04:30 UI-305 removed per-member work descriptions and the Team contributions section from View Calculations and the PDF report, updated the manual, and closed B-283 as superseded. Release build passed 0 warnings/0 errors; full suite passed 1199/1199 (Core 187, Data 137, Cli 45, App 830).

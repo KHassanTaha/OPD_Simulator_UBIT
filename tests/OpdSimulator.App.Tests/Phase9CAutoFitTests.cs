@@ -357,7 +357,7 @@ public class Phase9CAutoFitTests
         var fit = InputAnalysisService.FitAll(BindingForCaption(), "Gamma",
             TestStageFamilies.AllExponential(BindingForCaption()!), 0.05)[0];
 
-        var chart = InputAnalysisService.BuildHistogram(fit, new DataFitCaption("Gamma", 412));
+        var chart = InputAnalysisService.BuildHistogram(fit, new DataFitCaption("Gamma"));
 
         Assert.Contains("Gamma", chart.Caption!);
         Assert.DoesNotContain("data's best fit", chart.Caption!);
@@ -370,10 +370,11 @@ public class Phase9CAutoFitTests
         var fit = InputAnalysisService.FitAll(binding, "Exponential",
             TestStageFamilies.AllExponential(binding!), 0.05)[0];
 
-        var chart = InputAnalysisService.BuildHistogram(fit, new DataFitCaption("Lognormal", 412));
+        var chart = InputAnalysisService.BuildHistogram(fit, new DataFitCaption("Lognormal"));
 
         Assert.Contains("Exponential", chart.Caption!);
-        Assert.Contains("data's best fit: Lognormal (AIC 412)", chart.Caption!);
+        Assert.Contains("data's best fit: Lognormal", chart.Caption!);
+        Assert.DoesNotContain("AIC", chart.Caption!, StringComparison.OrdinalIgnoreCase);
         Assert.True(chart.Caption!.IndexOf("Exponential", StringComparison.Ordinal)
                     < chart.Caption.IndexOf("data's best fit", StringComparison.Ordinal),
             "the run family must come before the data winner");

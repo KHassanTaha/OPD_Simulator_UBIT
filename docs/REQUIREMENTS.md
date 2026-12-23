@@ -352,7 +352,9 @@ against the current code** (AGENTS §18).
 
 [~] UI-283 D-283 Engine.cs, SimulationPdfReport.cs, CalculationsDialog.axaml
 
-UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, ResultsPanel.axaml.cs, CalculationsDialog.axaml.cs and above. PriorityReportTests verified shared records, Gantt and PDF. [?] B-283 remaining roles.
+UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, ResultsPanel.axaml.cs, CalculationsDialog.axaml.cs and above. PriorityReportTests verified shared records, Gantt and PDF. Per-member work descriptions removed by UI-305.
+
+[x] UI-305 D-305 RunVisuals.cs, RunPanels.cs, SimulationPdfReport.cs, USER_MANUAL.md. PriorityReportTests.PriorityConfigurationReachesCoordinatorAndResults asserts the calculations dialog omits the team contributions section and role text.
 
 [x] QA-284 D-284 B01-B08 and C07. StageRowControl, StageRow, ConfigPanelViewModel, ConfigPanel, PresetMapping, Preset, Engine, SimulationResult, AnalyticalValidationService. Phase8KTests.GeneralPickerCommitsCountAndRestoresRefusal, SetupSummariesAndPresetPreserveEditedInputs, SeededFilePresetRestoresPatientRecords and Phase8CValidationTests.ComparisonUsesArrivalCutoffEvenWhenLastEventDiffers.
 

@@ -96,9 +96,6 @@ public static class SimulationPdfReport
         }
         report.Timeline(new JourneyChart(result));
         report.Timeline(new JourneyChart(result, servers: true));
-        report.Heading("Team contributions");
-        foreach (var (name, role) in RunVisuals.Credits)
-            report.Contributor(name, role);
         report.Heading("Patient and event appendix");
         if (!includeAppendix)
             report.Line("Detailed appendix excluded by export choice. Select the full appendix to include all available records.");
@@ -240,14 +237,6 @@ public static class SimulationPdfReport
                 x += width;
             }
             _y += height;
-        }
-
-        public void Contributor(string name, string role)
-        {
-            Ensure(50);
-            _y += 5;
-            Line(name, true);
-            Line(role, indent: 10);
         }
 
         public void Line(string text, bool bold = false, int indent = 0)

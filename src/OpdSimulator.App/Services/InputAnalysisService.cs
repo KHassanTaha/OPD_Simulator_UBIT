@@ -92,16 +92,15 @@ public sealed record StageServiceFamily(string StageName, DistributionFamily Fam
 
 
 /// <summary>
-/// The family and AIC the uploaded data selected for one series (Phase 9C,
+/// The family the uploaded data selected for one series (Phase 9C,
 /// D-235). Used only to add the "data's best fit" clause to a histogram caption
 /// when the run uses a different family — one series, two truths, no new chart.
 /// </summary>
 /// <param name="Family">The winning family's name, as printed by the fitter.</param>
-/// <param name="Aic">The winner's AIC, printed to the nearest integer.</param>
-public sealed record DataFitCaption(string Family, double Aic)
+public sealed record DataFitCaption(string Family)
 {
-    /// <summary>The caption fragment, e.g. "Lognormal (AIC 412)".</summary>
-    public string Text => $"{Family} (AIC {Aic:F0})";
+    /// <summary>The caption fragment, e.g. "Lognormal".</summary>
+    public string Text => Family;
 }
 
 /// <summary>
