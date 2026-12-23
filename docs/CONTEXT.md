@@ -733,3 +733,5 @@ stop mode — not the fix for the histogram the owner saw.
 [VERIFIED] UI-292 Results use recorded topology and setup family codes. The arrival code describes the external stream.
 
 [VERIFIED] UI-293 Clear All must reset verification independently of dashboard state.
+
+[VERIFIED] UI-294 The first markdown heading is selected on F1. The 20-visit sample has 26 waiting and 150 service minutes.

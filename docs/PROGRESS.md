@@ -1,3 +1,5 @@
+2026-12-23 20:58 UI-294 Codex updated the first Help section, Theory layout, spreadsheet preview, observed performance and worked input formulas. 1213 tests passed. Reviewed Input, Theory and Help frames.
+
 2026-12-23 20:43 UI-293 Codex cleared stale results on edits and reruns, guarded late callbacks and verified Clear All. Clean build and 1212 passing tests.
 
 2026-12-23 20:35 UI-292 Codex added stage model and queue discipline labels, system symbols and a stage notation key. Build clean, 1212 tests passed, overview screenshot checked.

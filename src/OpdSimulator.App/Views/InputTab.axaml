@@ -52,6 +52,29 @@
                                   IsVisible="{Binding Preview.HasValidationIssues}"
                                   ToolTip.Tip="The loaded file has validation problems; the affected rows are flagged in the preview below."/>
 
+            <Border Classes="PanelCard" Padding="16,12" IsVisible="{Binding HasVisitMetrics}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Historical performance" FontWeight="SemiBold" FontSize="17"/>
+                    <ItemsControl ItemsSource="{Binding VisitMetrics}">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MetricRow">
+                                <Border BorderBrush="{DynamicResource BrushBorderDefault}" BorderThickness="0,0,1,0"
+                                        Padding="0,2,18,2" Margin="0,2,18,2" MinWidth="120">
+                                    <StackPanel>
+                                        <TextBlock Classes="Caption" Text="{Binding Label}"/>
+                                        <TextBlock FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource BrushBrandGreenDark}" Text="{Binding Value}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Recorded visits only. Averages use timed visits with complete stage pairs and a matching departure."/>
+                    <Expander Header="Show calculations · arrivals, waiting and service" HorizontalAlignment="Stretch">
+                        <SelectableTextBlock Text="{Binding InputWorking}" TextWrapping="Wrap" LineHeight="23"/>
+                    </Expander>
+                </StackPanel>
+            </Border>
             <Grid x:Name="InputColumns" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="10" IsVisible="{Binding HasFile}">
                 <StackPanel Spacing="12">
             <!-- Data preview (FR-UI-20) -->
@@ -236,8 +259,10 @@
                     <TextBlock Text="Arrival rate (λ)"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <TextBlock Text="Gap method (MLE)" Foreground="{DynamicResource BrushBrandGreenDark}" FontWeight="SemiBold"/>
                     <TextBlock Text="{Binding MleLambdaText}"
                                TextWrapping="Wrap"/>
+                    <TextBlock Text="Observation window" Foreground="{DynamicResource BrushBrandGreenDark}" FontWeight="SemiBold"/>
                     <TextBlock Text="{Binding WindowLambdaText}"
                                TextWrapping="Wrap"/>
                     <TextBlock Text="{Binding LambdaDivergenceText}"

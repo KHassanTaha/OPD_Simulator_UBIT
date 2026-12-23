@@ -4057,3 +4057,6 @@ D-292 refinement 2026-12-23. Use one label per system metric with the minute suf
 
 ### D-293 2026-12-23
 Use explicit input notifications and a run generation counter. Keep navigation separate from edits. Ignore superseded workers rather than changing engine cancellation rules. Old work may still consume CPU.
+
+### D-294 2026-12-23
+Use existing sample arrays and complete visit clocks for descriptive input measures. Separate these from simulated results. Retain virtualized preview rows and the existing Theory bindings. Lead Help with short workflows and preserve deep links to the reference.

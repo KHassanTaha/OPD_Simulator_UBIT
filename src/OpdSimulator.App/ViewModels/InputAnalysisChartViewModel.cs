@@ -22,6 +22,20 @@ public sealed class InputAnalysisChartViewModel(
     /// <summary>Card heading, e.g. "Inter-arrival time (minutes)".</summary>
     public string Title { get; } = title;
 
+    /// <summary>Worked example from the fitted test bins.</summary>
+    public string Working { get; init; } = "";
+
+    /// <summary>True when a test statistic is available.</summary>
+    public bool HasWorking => Working.Length > 0;
+
+    /// <summary>Decision at the selected significance level.</summary>
+    public bool Rejected { get; init; }
+
+    /// <summary>Plain-language interpretation of the test decision.</summary>
+    public string Decision => Rejected
+        ? "Reject fit · The observed counts differ significantly from the model."
+        : "Fit not rejected · The test found insufficient evidence against the model.";
+
     /// <summary>Fit + chi-square verdict line, or null when the fit failed.</summary>
     public string? Caption { get; } = caption;
 

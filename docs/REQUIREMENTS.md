@@ -371,3 +371,5 @@ UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, R
 [x] UI-292 D-292 ResultsPanel.axaml, ResultsPanelViewModel.cs, StageRow.cs | SteadyStateButton_RunsAndPopulatesTheWidget, TableSerialAlignmentTests
 
 [x] UI-293 D-293 MainViewModel, ConfigPanelViewModel | SteadyStateButton_RunsAndPopulatesTheWidget, VerificationWidget_ClearedByClearAll
+
+[x] UI-294 D-294 InputTab, VisitSummary, InputAnalysisView, DataPreviewTable, TheoryTab, USER_MANUAL | InputSummary_UsesRecordedVisitsAndResets, WidePreviewScrollsHeadersAndRowsTogether, Phase6GuideTests

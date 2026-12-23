@@ -1,162 +1,42 @@
-# User Manual — OPD Clinic Queue Simulator
+# Quick start • Run your first simulation
 
-**Version:** 1.0 (draft)
-**Audience:** Non-technical users (clinic staff, students, evaluators)
+1. Open **Input**. Choose **Download Sample CSV** to see the required columns, or upload your own CSV or Excel file.
+2. Read the historical summary. Check highlighted rows and scroll sideways to inspect later columns. Click a heading to sort. Click twice more to restore file order.
+3. Open the worked calculations. Choose **MLE** for the rate based on gaps between arrivals, or **Window** for all arrivals over the observed operating time. Check the distribution charts before accepting a fit.
+4. Go to **Simulation**. In **Data**, use the uploaded file. Without a file, choose manual entry and supply your own rates.
+5. In **Model**, check the time unit and set the server count at each stage. Use FIFO for arrival order. If a stage shows ρ ≥ 1, check the rates and capacity before starting.
+6. In **Run**, choose the duration and admission limit. Set a seed in Advanced to repeat the experiment. Select **Start Calculation**.
+7. Read the model and queue rule under **Run complete**. Check average wait (Wq), queue length (Lq) and time in the system (W). Open the patient or server Gantt chart to investigate a delay.
+8. Use **View Calculations** to explain the results. Choose **Export PDF Report** before changing an input, since edits clear the previous run.
 
-> This file lives in `docs/` (owner decision 2026-09-13).
->
-> **Looking for the complete step-by-step guide?** A fuller manual with a
-> walkthrough of every control and workflow lives in
-> [`docs/USER_MANUAL_FULL.md`](USER_MANUAL_FULL.md). This file remains the
-> compact reference; the full manual is the one to read first.
+## Quick start • Understand your numbers
 
----
+- **Input** describes recorded visits. Mean wait and service use complete, chronological visits with a matching departure stage. Blank stages are skipped. The sample count tells you how many visits qualified.
+- **Distribution fit** compares data with a model. A small p-value below your significance level rejects the fit. A high p-value does not prove the model.
+- **Theory** solves a separate single-server example. Select a model and unit, enter rates or mean times, then leave the field to update the worked answer. General models may also require variability.
+- **Analytical Validation** runs a separate long experiment. Read the comparison or the reason it cannot run below its button.
 
 ## 1. What This Program Does
 
-The simulator predicts how patients move through an OPD clinic:
-
-- **Reception** → tokens are issued.
-- **Screening** → two tables screen patients.
-- **Doctor consultation** → three doctors see referred patients.
-
-It uses real historical data (from an Excel file) to estimate arrival and
-service patterns, then runs many simulated days to show:
-
-- How long patients wait at each stage.
-- How busy each server is.
-- Whether the system is stable (queues do not grow forever).
-- How well the fitted distributions match the data.
-
-You can also see a **token generator** that estimates how long a new patient
-would wait.
-
----
+Follow patients through a clinic, estimate their waiting times and compare staffing plans. Each patient joins the next stage at the moment the previous stage ends. A patient may bypass Screening or leave before seeing a doctor.
 
 ## 2. Before You Start
 
-- You need a computer running Windows or Linux.
-- You need the sample data file: `samples/sample_patients.xlsx`.
-- You do **not** need to install anything else if the app has been packaged
-  for you. If you are running from source, see `docs/DEV_LAUNCH.md`.
-
----
+Choose a question, such as “Would another receptionist reduce waiting?” Keep your original file unchanged. Decide which time unit you will use and note how many servers were present during data collection.
 
 ## 3. Starting the Program
 
-### If you have the packaged app
-- Windows: double-click `OpdSimulator.App.exe`.
-- Linux: run `./OpdSimulator.App` from the app folder.
-
-### If you are running from source
-See `docs/DEV_LAUNCH.md` §5.
-
-### Running from source with the graphical interface
-
-```bash
-dotnet run --project src/OpdSimulator.App
-```
-
-This launches the full Milestone 5 desktop app. See §5 for the step-by-step
-workflow and press **F1** inside the app for an in-program copy of this guide.
-
-### Running without a GUI (headless)
-
-The command-line tool supports the same experiments for scripting and
-validation:
-
-```bash
-dotnet run --project src/OpdSimulator.Cli -- simulate-params --lambda 3 --mu 4 --servers 1 --horizon 10000 --seed 42
-```
-
-This simulates a single queue with one server where patients arrive at a rate
-of 3 per minute (λ) and the server works at 4 per minute (μ). The screen shows:
-
-- **Patients served** — how many patients finished service.
-- **Average wait (min)** — how long patients queued on average.
-- **Average queue length** — patients waiting at a typical moment.
-- **Stage / Server utilisation** — fraction of time each server was busy (0–100%).
-- **Throughput** — patients served per minute.
-- **ρ = λ/(c·μ)** — traffic intensity; **must be below 1**.
-
-**If ρ is 1 or more** the system cannot cope and the program refuses to run —
-for example `--lambda 5 --mu 4` prints a single `Refusing to run: …` line (with
-`ρ = 1.25`) and stops. This is an intentional refusal, not an error — no error
-dialog or stack trace appears; the full detail is only written to
-`logs/errors-YYYYMMDD.log`. Lower the arrival rate, raise the service rate, or
-add servers (`--servers 2`).
-
-Every run also writes a full event-by-event trace to `logs/app-YYYYMMDD.log` —
-useful if you want to see exactly what happened.
-
----
+Open the supplied Windows executable. The simulation setup is on the left. If you are running from source, follow the developer launch guide.
 
 ## 4. The Main Screen
 
-The window has a header and five tabs — **Simulation | Input | Theory | Help | About**.
-Select **About** below Help to see the course, instructor and project team.
+- **Simulation** has three setup steps. Data selects the source, Model sets rates and staff, and Run controls the duration and seed.
+- **Input** shows the uploaded file, observed performance, arrival rate calculations and distribution checks.
+- **Theory** works through a single-server example independently of your clinic run.
+- **Help** opens with F1. Search for a term or use the question mark beside a field.
+- **About** lists the project team and instructor.
 
-Use the three-line button beside the clinic logo to switch between labelled navigation and a narrow icon rail. Hover over an icon for its name. The **Input** button in the header opens file tools. Upload and clear actions stay at the top, with the preview and recording settings on the left and distribution fits on the right. In **Help**, choose a topic to start at the top of its reading pane.
-
-In **Simulation**, use **1 · Data**, **2 · Model**, and **3 · Run** to move between setup steps. As you edit rates or staffing, each stage’s load bar fills toward capacity. If a stage reaches ρ ≥ 1, Start is disabled and the message names the affected stages. Reduce arrivals or increase service rates or staffing until each stage is below 1. Incomplete inputs can hide the preview.
-
-The **Simulation** tab is split into two panels:
-
-```
-+----------------------------+--------------------------------+
-|  LEFT: Configuration       |  RIGHT: Results                |
-|  ------------------------  |  --------------------------    |
-|  - Parameter mode          |  - Metrics table               |
-|  - Inter-arrival dist.     |  - Utilisation chart (per-server) |
-|  - Service dist.           |  - Queue-length-over-time chart |
-|  - Servers per stage       |  - Waiting-time histogram (one stage) |
-|  - Manual λ (optional)     |  - Chi-square results          |
-|  - Data source status      |  - Event log (scrollable)       |
-|  - Time horizon            |                                |
-|  - Random seed             |                                |
-|  - Daily cap (optional)    |                                |
-|  - [Run Simulation]        |                                |
-+----------------------------+--------------------------------+
-```
-
-The **Input** tab holds everything about the loaded data: the **Upload Data**
-button, the **data preview** table, the validation banner, and the
-distribution-fit charts. Until a data file is loaded the charts show a hint
-instead: *"Load a data file to see fit analysis."*
-
-The **Theory** tab (§8a) is a single-server textbook answer key — it does not
-need a data file and does not use the simulation configuration. The **Help** tab
-shows this manual inside the app.
-
-Once a data file is loaded, the tab shows **two chart cards** per fitted
-series, in fit order:
-
-- A **histogram** of the observed values (green columns) with the **fitted
-  distribution curve** (teal line) drawn over it. The curve is the fitted
-  PDF scaled to the histogram's bin sizes — same bins the chi-square verdict
-  used, so the chart and the "Chi-square goodness-of-fit" table in the
-  results always agree.
-- A **caption** under each chart title restating the fit: which family was
-  fitted, its parameters, the chi-square statistic (χ²), degrees of freedom,
-  the p-value, and the verdict ("Fail to reject" / "Reject").
-- A **chi-square card** ("Chi-square: …") with the same observed bins as
-  green columns next to the **expected** frequencies (teal columns) the test
-  predicted. The bars sit side by side so you can see each bin's
-  observed-vs-expected gap — the gaps that add up to the χ² statistic. Its
-  caption repeats the verdict exactly as the results table shows it
-  (χ² = …, df = …, p = … — Reject / Fail to reject).
-
-The cards update automatically whenever you load (or clear) a data file,
-whenever you change the **Inter-arrival distribution** or the **significance
-level** in the **Model** section, and whenever you change any stage's service
-family on its row (the **Service distribution** dropdown under the row's
-**Advanced** toggle, or the **Default service family for new stages** dropdown
-together with **Apply to all stages**). Each stage's card is tested against
-*that stage's own* family, so the three service cards can disagree — that is
-expected, not a bug. If a fit could not be computed for a series, its card
-shows *"Fit unavailable for this series."* instead of a chart.
-
----
+Use the menu icon to make more room. Open a section by selecting its heading. Use the same heading to collapse it again.
 
 ## Config fields explained
 
@@ -500,120 +380,13 @@ to the program.
 
 ## 5. Step-by-Step: Run a Simulation
 
-1. **Choose the data source, then the parameter mode.**
-   At the top, pick **Fit from an uploaded data file** (default) or **Enter
-   parameters manually** (no file needed). Then select **Rate-wise** (λ, μ) or
-   **Mean-wise** (1/λ, 1/μ). This must match the data you are about to upload.
+For a file-based run, follow Quick start. To practise without a file, try this example.
 
-2. **Select the inter-arrival distribution.**
-   Default: **Exponential** (recommended for arrivals).
-
-3. **Select the service distribution.**
-   Default: **Exponential**. Other options: Normal, Lognormal, Gamma, Uniform.
-
-4. **Set the significance level (α).**
-   Default **0.05**. Must be strictly between 0 and 1; the chi-square verdicts
-   in the results panel use it.
-
-5. **Set number of servers per stage.**
-   - Reception: `1`
-   - Screening: `2`
-   - Doctor: `3`
-   Each stage row also shows a read-only **service-rate μ label** — "(from
-   data)", "(manual)", "(per-stage)", or "— (no source)" — telling you where
-   its rate will come from (see *Service rate* above). In **Enter parameters
-   manually** mode each row also shows an editable **Service rate μ** field.
-
-6. **(Optional in Fit mode) Enter a manual λ.**
-   If you enter a value, the simulator will still fit the data and show both
-   results side by side. The manual value is used in the simulation. In
-   **Enter parameters manually** mode λ is **required** — Start stays disabled
-   until it is a positive number.
-
-7. **(Optional in Fit mode) Enter manual service rates μ.**
-   In **Fit from an uploaded data file** mode this is a single comma-separated
-   list in the **Parameters** section, in stage order (rate-wise or
-   mean-wise per the mode toggle; a trailing blank uses the fitted value). In
-   **Enter parameters manually** mode the comma list is hidden — type each
-   stage's μ into its row's **Service rate μ** field instead.
-
-8. **Open the "Input" tab and click "Upload Data"**, then choose your Excel
-   or CSV file. The **Input** tab is the data workspace: it holds the upload
-   button, the **data preview** table, any validation banner, the
-   distribution-fit charts, and (when the file's stages differ from the
-   configured list) the stage-mismatch warning. The Simulation tab's
-   **Data source** strip shows which file is in use and links back here with
-   **Manage input →**.
-   The file must contain one row per patient with columns:
-   - `arrival_time`
-   - `<stage>_start`
-   - `<stage>_end`
-   - `departure_stage` (`Screening` or `Doctor`)
-
-   If the file has problems (missing values, wrong columns), the app will
-   list them and ask you to clean the data.
-
-   If the file's stages differ from the configured list, an amber warning
-   appears on the Input tab with two buttons — **Sync stages from data**
-   (adopt the file's stage names and count) or **Keep current stages**
-   (dismiss the warning; uncovered stages keep "— (no source)" and the run is
-   refused until they gain a rate). The Simulation strip shows a one-line
-   *"Stages differ from data — see the Input tab."* reminder until you decide.
-
-9. **Choose the run mode, then the length.**
-   The **Horizon** section starts with the run-mode picker (three options), and
-   the length controls follow it — each mode has exactly one:
-   - **Clinic day** — one operating session (Monday–Thursday or Saturday,
-     08:15 start, services continue past 11:00 until they finish). *Default.*
-     No length field: the length is the session.
-   - **Multi-day** — N consecutive operating days (Friday/Sunday are skipped).
-     Shows the fields **Operating days**, **Start day**, and **Daily patient
-     cap**. The run length comes from **Operating days** and nowhere else, and
-     it counts **operating sessions**: from a Saturday start, 4 means Sat, Mon,
-     Tue, Wed — the Sunday in between is skipped, not counted.
-   - **Diagnostic trace** — a fixed-length run in minutes, used to walk
-     DES correctness line by line. Shows the **Duration** dropdown
-     (1 hour — the default — / 15 minutes / Custom minutes…, which reveals a
-     whole-minutes field) and the **Trace level** dropdown
-     (Minimal / Standard / Detailed / Debug).
-     Clinic-day and multi-day runs also record an event trace — it appears as
-     the last section of the right panel, most detailed in diagnostic mode.
-     That section is always shown (§6.3); you do not switch it on.
-
-10. **(Diagnostic trace only) Set the trace level.**
-    "Minimal" records nothing; "Standard" records arrivals, service start/end,
-    routes and queue changes with core columns; "Detailed" (default) adds the
-    serving server and the exit/next-stage destination; "Debug" also prints
-    every random-number draw, so you can replay any run by hand. Same seed →
-    same bytes.
-
-11. **(Multi-day only) Set the horizon and cap.**
-    **Operating days**, start day, and an optional daily patient cap (blank =
-    no cap). "Operating days" counts the clinic's open days, so a run of 4 from
-    Saturday is Sat/Mon/Tue/Wed; the results panel names the sessions it
-    actually ran (§6.0).
-
-12. **Set the random seed** (default `42`, under the **Advanced** section).
-    Same seed = same results. Change it to explore variability.
-
-13. **Click "Start Calculation".**
-    The right panel fills in a few seconds later.
-
-14. **Reset everything with "Clear All".**
-    The footer's **Clear All** button asks for confirmation, then returns the
-    app to the fresh-launch state: every field back to default, the uploaded
-    file unloaded, the results panel cleared and the welcome card shown
-    again. (Which result widgets you chose to show or hide are kept.)
-
-The run is refused — with an explanation banner, never silently — if no
-arrival rate is available (you entered no λ in **Parameters** and loaded no
-data), if the fitted `p_exit` is 1.0 (every patient exits after Screening, so
-no one reaches the Doctor stage — override `p_exit` in **Parameters**), if any
-stage has ρ ≥ 1 (unstable: arrivals outpace service), or if a stage has no
-service rate (its banner names the stage: upload data covering it or enter a
-manual μ in **Parameters**).
-
----
+1. Select manual entry. Choose minutes, rates and exponential arrivals. Set λ to 0.5 patients per minute.
+2. Choose three stages with exponential service. Set Reception to one server at 0.8, Screening to two at 0.6 and Doctor to three at 0.4. Rates are per server per minute.
+3. Use FIFO. Set Screening exit probability to 0.4 and bypass to zero.
+4. Choose a single day. For repeatable results enable Advanced and enter seed 42. For multiple days select the multi-day option and enter the number of days.
+5. Start the calculation. Compare the stage waits. Change only the Reception server count and rerun to compare the two staffing plans.
 
 ## 6. Reading the Results
 
@@ -1460,17 +1233,6 @@ stage name. The stage **count** is not changed by a load: if the file has a
 different number of stages you still see the mismatch warning and can choose
 **Sync stages to data** yourself. A row the file does not cover is marked with
 "no data for this stage".
-
----
-
-## 8. The Token Generator Tab (removed)
-
-This tab was a placeholder and has been **removed from the window** (Phase 8X,
-2026-11-11). The token feature — issuing a numbered token per arriving patient
-with an estimated wait — is still planned work (see `FR-TOKEN` in
-`docs/PRD.md`); only the empty placeholder tab is gone, so the window now shows
-**Simulation | Input | Theory | Help | About**. When the feature is built it will return
-as a real panel rather than a placeholder.
 
 ---
 

@@ -797,3 +797,5 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 [UPDATED] UI-292 2026-12-23 Show model and discipline in the results header and add notation to plain metric labels.
 
 [UPDATED] UI-293 2026-12-23 Replace retained results with a cleared dashboard on input edits or reruns. Ignore obsolete background completions.
+
+[UPDATED] UI-294 2026-12-23 Add task-first help, historical performance, worked input calculations and clearer fit, preview and theory views.

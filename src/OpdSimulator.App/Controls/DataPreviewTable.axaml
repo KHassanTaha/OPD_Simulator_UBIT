@@ -31,7 +31,7 @@
                 <Grid RowDefinitions="Auto,*">
                     <StackPanel x:Name="HeaderPanel"
                                 Orientation="Horizontal"
-                                Margin="0,0,0,4"/>
+                                Background="{DynamicResource BrushSurfaceBrandTint}"/>
 
                 <Border Grid.Row="1"
                         BorderBrush="{DynamicResource BrushBorderDefault}"
@@ -79,12 +79,17 @@
                                         BorderThickness="{Binding RowBorderThickness}"
                                         ToolTip.Tip="{Binding InvalidReason}">
                                     <Grid ColumnDefinitions="Auto,*">
+                                        <Border Width="{x:Static controls:DataPreviewTable.IndicatorGutter}" Background="{DynamicResource BrushSurfaceSecondary}"
+                                                BorderBrush="{DynamicResource BrushBorderDefault}" BorderThickness="0,0,1,1" Padding="2,5,8,5">
+                                            <TextBlock Text="{Binding RowNumber}" TextAlignment="Right" FontWeight="SemiBold"
+                                                       FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextSecondary}"/>
+                                        </Border>
                                         <TextBlock Grid.Column="0"
                                                    Text="{Binding IssueGlyph}"
-                                                   Width="{x:Static controls:DataPreviewTable.IndicatorGutter}"
+                                                   Width="20"
                                                    FontSize="{DynamicResource FontSizeCaption}"
                                                    Foreground="{Binding RowBorderBrush}"
-                                                   HorizontalAlignment="Center"
+                                                   HorizontalAlignment="Left"
                                                    VerticalAlignment="Center"
                                                    ToolTip.Tip="{Binding InvalidReason}"
                                                    AutomationProperties.Name="{Binding InvalidReason, StringFormat=Validation issue: {0}}"/>
@@ -96,13 +101,14 @@
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="models:PreviewCell">
-                                                    <SelectableTextBlock Text="{Binding Text}"
-                                                                             Width="{Binding Width}"
+                                                    <Border Width="{Binding Width}" BorderBrush="{DynamicResource BrushBorderDefault}" BorderThickness="0,0,1,1">
+                                                        <SelectableTextBlock Text="{Binding Text}"
                                                                              TextTrimming="CharacterEllipsis"
                                                                              FontFamily="{DynamicResource FontMono}"
                                                                              FontSize="{DynamicResource FontSizeCaption}"
-                                                                             Padding="4,2"
+                                                                             Padding="8,5"
                                                                              Foreground="{DynamicResource BrushTextPrimary}"/>
+                                                    </Border>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
