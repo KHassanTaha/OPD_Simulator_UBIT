@@ -375,3 +375,15 @@ UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, R
 [x] UI-294 D-294 InputTab, VisitSummary, InputAnalysisView, DataPreviewTable, TheoryTab, USER_MANUAL | InputSummary_UsesRecordedVisitsAndResets, WidePreviewScrollsHeadersAndRowsTogether, Phase6GuideTests
 [x] REL-295 D-295 logs/OPD-Delivery | isolated startup, 20 runs, 10 rendered pages and ZIP integrity
 [x] REL-296 D-296 ZIP integrity and 1213 passing tests | release/OPD-Simulator.zip
+[x] REP-297 D-297 logs/OPD-Delivery/OPD-Clinic-Project-Report.docx and .pdf | CollectedData297 temporary integration check, 14 rendered pages and ten-row numerical check
+[x] VIVA-298 D-298 Frontend-QA-Viva.pdf | 12 rendered pages, link and ZIP checks
+[x] DOC-299 D-299 logs/OPD-Delivery/OPD-Application-Manual.docx and .pdf | Word export, 29-page visual check, bookmarks and DOCX integrity
+[x] DOC-300 D-300 Frontend-Prompt-Declaration.pdf | two-page visual check
+
+[x] FIT-301 D-301 src/OpdSimulator.Data/Fitting/GeneralDistributionFitter.cs; src/OpdSimulator.App/Views/InputTab.axaml | GeneralDistributionFitterTests.FitBest_PrefersExponentialWhenItPasses; FitBest_NoPassingChiSquare_ReturnsNoWinner; Phase9CAutoFitTests
+
+[x] DATA-302 D-302 OPD_Synthetic_120_Exponential.csv | CLI fit exponential: arrival and three services fail to reject at alpha 0.05
+
+[x] UI-303 D-303 src/OpdSimulator.App/ViewModels/StageRow.cs; ConfigPanelViewModel.cs; SimulationCoordinator.cs | Phase8KTests.FittedExponentialService_ShowsConcreteShortcut; Phase5RunFlowTests.Overload_BlocksStartAndNamesStageAndPercentage
+
+[x] FIT-304 D-304 MainViewModel, ConfigPanelViewModel, StageRow | Phase9CAutoFitTests.AutoFit_AlphaChangeAndReload_RetireOldSelections and Windows standalone startup

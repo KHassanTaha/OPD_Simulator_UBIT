@@ -301,12 +301,10 @@
                            TextWrapping="Wrap"/>
                 <Expander Header="How the distribution is selected" HorizontalAlignment="Stretch">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="AIC = 2k − 2 ln(L)" FontWeight="SemiBold"/>
-                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="k is the number of fitted parameters and L is the maximized likelihood. The lowest eligible AIC wins. Ties use lower BIC, then higher p."/>
-                        <TextBlock Text="BIC = k ln(n) − 2 ln(L)" FontWeight="SemiBold"/>
-                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="n is the sample size. Both criteria penalize extra parameters."/>
                         <TextBlock Text="χ² = Σᵢ (Oᵢ − Eᵢ)² / Eᵢ" FontWeight="SemiBold"/>
-                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="For each bin i, compare observed count Oᵢ with expected count Eᵢ. Sum across bins. A p-value below significance level α rejects the fit, even if it has the lowest AIC."/>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Compare observed counts Oᵢ with expected counts Eᵢ. A p-value below α rejects the fit."/>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="Automatic selection prefers the fewest parameters among non-rejected fits. Equal-complexity fits use the higher p-value as a tie-breaker. If none pass, no data fit is selected."/>
+                        <TextBlock Classes="Caption" TextWrapping="Wrap" Text="AIC and BIC remain available as diagnostics. They do not select the model."/>
                     </StackPanel>
                 </Expander>
             </StackPanel>

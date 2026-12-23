@@ -4,14 +4,14 @@ using OpdSimulator.Core.Distributions;
 
 /// <summary>
 /// Fits each supported continuous family to a sample set and
-/// selects the best by AIC, with chi-square as a sanity check.
+/// selects a non-rejected chi-square fit, preferring fewer parameters.
 /// </summary>
 /// <remarks>
 /// <para>
 /// This is the auto-fit path (G/G/1): given observations, it decides which family
 /// describes them instead of trusting a user-picked family. It orchestrates the
 /// existing per-family fitters — it never re-derives an MLE — and adds the two
-/// things the individual fitters do not provide: a cross-family ranking (AIC/BIC)
+/// things the individual fitters do not provide: diagnostics (AIC/BIC)
 /// and a chi-square sanity check.
 /// </para>
 /// <para>
@@ -83,8 +83,7 @@ public static class GeneralDistributionFitter
 
     /// <summary>
     /// Fit every candidate family to the samples, reject the ones
-    /// that break their assumptions, and return the winner with
-    /// the lowest AIC.
+    /// that break their assumptions, and return a non-rejected chi-square fit, preferring fewer parameters.
     /// </summary>
     /// <param name="samples">Observed samples, all &gt; 0.</param>
     /// <param name="significanceLevel">Alpha for the chi-square
@@ -195,18 +194,17 @@ public static class GeneralDistributionFitter
     }
 
     /// <summary>
-    /// Lowest AIC wins; ties fall to BIC, then to the better chi-square p-value.
+    /// Selects a non-rejected chi-square fit, preferring fewer parameters.
+    /// Equal-complexity fits use the larger p-value, then candidate order.
     /// </summary>
     private static DistributionFitResult? ChooseBest(List<DistributionFitResult> candidates)
     {
-        var ranked = candidates
-            .Where(c => !c.Rejected)
-            .OrderBy(c => c.Aic)
-            .ThenBy(c => c.Bic)
-            .ThenByDescending(c => c.ChiSquare?.PValue ?? double.NegativeInfinity)
-            .ToList();
-
-        return ranked.Count == 0 ? null : ranked[0];
+        return candidates
+            .Where(c => !c.Rejected && c.ChiSquare is { RejectFit: false } chi
+                && double.IsFinite(chi.PValue))
+            .OrderBy(c => ParameterCount(c.Family))
+            .ThenByDescending(c => c.ChiSquare!.PValue)
+            .FirstOrDefault();
     }
 
     /// <summary>

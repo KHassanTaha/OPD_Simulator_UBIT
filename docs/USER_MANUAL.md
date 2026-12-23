@@ -1204,12 +1204,12 @@ them and the validation fixture: `bash scripts/make-sample-data.sh`.
 
 When you load a usable CSV/XLSX file, the app fits the arrival pattern and each
 stage's service pattern from **that file** and uses the winners for the run. It
-does this once, in the background; **Start** is disabled while the fit is in
+does this on load and when you change the significance level in the background, **Start** is disabled while the fit is in
 progress. Nothing about the fit is saved between launches.
 
 **What you see.** Under **Inter-arrival distribution** and beside each stage's
 **Service family**, a line says what the load decided and quotes the winning
-family's AIC and chi-square p-value. The **Input** tab's histogram draws that
+family's chi-square p-value. Selection prefers fewer fitted parameters among models not rejected at the chosen alpha, then higher p-values for equal complexity. If none pass, the previous family remains with a warning. The **Input** tab's histogram draws that
 same winner, so the chart and the run agree. If a stage has too few timings
 (the Doctor stage in `sample_3stage_clinic.csv` has six), it keeps its previous
 family and says "insufficient samples"; the other stages still fit and the run
@@ -1476,10 +1476,12 @@ The Simulation Setup title and Data, Model and Run buttons stay visible while th
 Open Server Gantt chart below Patient Gantt chart in Results. Compare servers on a common 30-minute timeline. The first number is the stage and S0 is its first server. Hover for the patient and service times. Grey shows idle time. Next and Previous skip empty windows. A service spanning two windows keeps its original start and end labels. The PDF includes the same chart.
 
 ### Reading wide previews and comparisons
-Drag the bottom scrollbar under Data preview to move headers and cells together. Expand How the distribution is selected for AIC, BIC and chi-square notation. In Analytical validation, run the comparison to see progress and then the stage table or the reason it is unavailable directly beneath the button. Δ% measures the relative gap in waiting time using unrounded values.
+Drag the bottom scrollbar under Data preview to move headers and cells together. Expand How the distribution is selected for the chi-square rule. Automatic selection prefers fewer parameters among passing fits, then the higher p-value for ties. If none pass, the current selection remains and a warning is shown. In Analytical validation, run the comparison to see progress and then the stage table or the reason it is unavailable directly beneath the button. Δ% measures the relative gap in waiting time using unrounded values.
 
 ### Reading the run header
 The model labels follow setup notation (external arrival family / service family / servers). M means exponential, D fixed and G general. Transfers follow upstream completions. FIFO serves in arrival order. Wq is mean waiting time, Lq mean queue length, W mean system time, X throughput, N served and T operating time. Compare expected load ρ with observed utilization U.
 
 ### Changing a completed run
 Export results before editing the setup. Changing the data or simulation inputs clears previous results. Starting again replaces the previous output immediately. Switching setup steps preserves results.
+
+**Sidebar model and overload warning.** After fitting, the model picker shows a supported concrete shortcut such as M/M/2 when available. The auto-fit badge identifies the service fit. The first letter describes the external arrival family. Downstream arrivals follow transfers. Start is blocked when any stage has offered load ρ ≥ 1. The warning names the stage and percentage. Check arrival and service rates and server counts.

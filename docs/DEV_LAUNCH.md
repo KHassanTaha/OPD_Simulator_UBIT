@@ -836,3 +836,15 @@ Verified on Windows 2026-12-23. Use the REL-290 publish command with output ./lo
 $d=(Resolve-Path logs/rel295/check).Path
 $p=Start-Process -FilePath (Join-Path $d 'OpdSimulator.App.exe') -WorkingDirectory $d -PassThru -WindowStyle Hidden
 ```
+
+### FIT-304 Windows x64 standalone verification
+Verified on Windows on 2026-12-24 with the local .NET 8 runtime packages cached. From the repository root in PowerShell run
+
+```powershell
+dotnet publish src/OpdSimulator.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -p:UseSharedCompilation=false -p:NuGetAudit=false --source "$HOME/.nuget/packages" -m:1 -o logs/fit304/final
+New-Item -ItemType Directory -Force logs/OPD-Delivery/ChiSquare | Out-Null
+Copy-Item logs/fit304/final/OpdSimulator.App.exe logs/OPD-Delivery/ChiSquare/OPD-Simulator.exe
+$folder=(Resolve-Path logs/OPD-Delivery/ChiSquare).Path; $app=Start-Process -FilePath "$folder/OPD-Simulator.exe" -WorkingDirectory $folder -WindowStyle Hidden -PassThru; for($i=0;$i -lt 60;$i++){Start-Sleep -Milliseconds 500; $app.Refresh(); if($app.HasExited -or $app.MainWindowHandle -ne 0){break}}; $app | Select-Object Id,HasExited,MainWindowTitle,Responding; if(!$app.HasExited){$app.CloseMainWindow()}; Get-Content "$folder/logs/app-*.log" -Tail 3
+```
+
+The check launches the packaged application, records the window title and responsiveness, then requests a normal close. Share only the executable.

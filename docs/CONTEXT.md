@@ -737,3 +737,15 @@ stop mode — not the fix for the histogram the owner saw.
 [VERIFIED] UI-294 The first markdown heading is selected on F1. The 20-visit sample has 26 waiting and 150 service minutes.
 
 [VERIFIED] REL-295 Seed 42 through 51, one vs two receptionists. Mean Wq 3.9143 vs 0.3168 minutes under cap 85.
+
+[VERIFIED] REP-297 Collected data differs from earlier walkthrough. The 130-cap study used 109 observed visits and ten runs, mean wait 1.290 minutes.
+
+[VERIFIED] User identified Frontend and QA as evaluation responsibilities. Use collected CSV with 130 cap for this demo.
+
+[VERIFIED] DOC-299 Ctrl+O opens preset management in MainWindow.axaml.cs. Input provides file upload.
+
+[VERIFIED] FIT-301 uses chi-square non-rejection at the configured alpha. Minute-resolution observations may contain ties; the existing continuous-fit test does not model timestamp rounding. Source: existing parser and chi-square implementation.
+
+[VERIFIED] DATA-302 is synthetic demonstration data, seed 42. The collected CSV is unchanged. CLI exponential p-values are 0.3699, 0.7449, 0.2956 and 0.8016 for arrivals, reception, screening and doctor.
+
+[VERIFIED] FIT-304 Windows integration check at alpha 0.05 with 1/2/3 servers. Collected file selected Exponential arrivals and Gamma services. Regenerated seed-42 synthetic 120 selected Exponential for all four series. The older exponential-arrivals file had no automatic service fits. The retained defaults are fallback settings.

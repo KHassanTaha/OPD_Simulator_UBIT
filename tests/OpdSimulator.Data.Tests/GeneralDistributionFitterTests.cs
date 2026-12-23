@@ -127,24 +127,42 @@ public class GeneralDistributionFitterTests
 
 
     [Fact]
-    public void FitBest_AicOrdering_LowerIsBetter_MatchesManualCalculation()
+    public void FitBest_AicAndBic_MatchManualCalculation()
     {
         var result = GeneralDistributionFitter.FitBest(Draw(
             new DistributionSpec(DistributionFamily.Exponential, 4.0), 1_000));
 
-        var best = Assert.IsType<DistributionFitResult>(result.Best);
+        var best = Assert.Single(result.AllCandidates.Where(c => c.Family == DistributionFamily.Exponential));
 
         // k = 1 for Exponential, so AIC must be exactly 2 − 2·ln L.
         Assert.Equal(2.0 - (2.0 * best.LogLikelihood), best.Aic, 6);
 
-        // "Lower is better" is a claim about the ranking, not just the number.
-        var viable = result.AllCandidates.Where(c => !c.Rejected).ToList();
-        Assert.Equal(best.Aic, viable.Min(c => c.Aic));
+        // AIC and BIC are diagnostics and do not determine the winner.
 
         // BIC = k·ln n − 2·ln L, with n = 1000.
         Assert.Equal(Math.Log(1_000) - (2.0 * best.LogLikelihood), best.Bic, 6);
     }
 
+
+    [Fact]
+    public void FitBest_PrefersExponentialWhenItPasses()
+    {
+        var result = GeneralDistributionFitter.FitBest(Draw(
+            new DistributionSpec(DistributionFamily.Exponential, 4.0), 1_000), 0.000001);
+        var exponential = Assert.Single(result.AllCandidates.Where(c => c.Family == DistributionFamily.Exponential));
+        Assert.False(exponential.ChiSquare!.RejectFit);
+        Assert.Equal(DistributionFamily.Exponential, result.Best!.Family);
+    }
+
+    [Fact]
+    public void FitBest_NoPassingChiSquare_ReturnsNoWinner()
+    {
+        var result = GeneralDistributionFitter.FitBest(Draw(
+            new DistributionSpec(DistributionFamily.Exponential, 4.0), 1_000), 0.999999999);
+        Assert.All(result.AllCandidates.Where(c => !c.Rejected),
+            c => Assert.True(c.ChiSquare!.RejectFit));
+        Assert.Null(result.Best);
+    }
 
     [Fact]
     public void Candidates_DoesNotContainDeterministic()
@@ -201,9 +219,13 @@ public class GeneralDistributionFitterTests
         var best = Assert.IsType<DistributionFitResult>(result.Best);
         Assert.Equal(expected, best.Family);
 
-        // The ranking must genuinely be an ordering, not a lucky first entry.
-        var viable = result.AllCandidates.Where(c => !c.Rejected).ToList();
-        Assert.Equal(best.Aic, viable.Min(c => c.Aic));
+        // Prefer Exponential when it passes, then compare equal-complexity fits.
+        var viable = result.AllCandidates.Where(c => !c.Rejected && c.ChiSquare is { RejectFit: false }).ToList();
+        Assert.Contains(best, viable);
+        if (viable.Any(c => c.Family == DistributionFamily.Exponential))
+            Assert.Equal(DistributionFamily.Exponential, best.Family);
+        else
+            Assert.Equal(viable.Max(c => c.ChiSquare!.PValue), best.ChiSquare!.PValue);
 
         // A winner that fails its own goodness-of-fit test would be an illusion.
         var chiSquare = Assert.IsType<ChiSquareResult>(best.ChiSquare);

@@ -27,9 +27,8 @@ public sealed record AutoFitReport(
 /// <summary>
 /// Chooses the family and spread that the uploaded data supports (Phase 9C,
 /// D-231). This service is deliberately thin: <see cref="GeneralDistributionFitter"/>
-/// already owns the candidate rules, the AIC ranking and the chi-square sanity
-/// check, so a second selection algorithm here would be a second thing to
-/// defend in the viva. Deterministic is not a candidate — it is a user choice.
+/// owns the chi-square selection rule, so the UI and CLI share the same
+/// decision. Deterministic is not a candidate — it is a user choice.
 /// </summary>
 public static class AutoFitService
 {

@@ -598,3 +598,15 @@ delivered on `feat/wait-histogram-bins` (D-253/D-254); 9A and 9C follow in plan 
 - [x] DONE 2026-12-23 20:58 UI-294 Guided Help, historical summary, formulas, spreadsheet and Theory
 - [x] DONE 2026-12-23 21:05 REL-295 Standalone refresh and academic project report
 - [x] DONE 2026-12-23 21:19 REL-296 Publish standalone package on separate branch
+- [x] DONE 2026-12-23 21:32 REP-297 Collected data study and Word/PDF report
+- [x] DONE 2026-12-23 22:21 VIVA-298 Frontend and QA study guide
+- [x] DONE 2026-12-23 22:36 DOC-299 Comprehensive user and technical documentation
+- [x] DONE 2026-12-23 23:42 DOC-300 Frontend prompt declaration
+
+- [x] DONE 2026-12-24 02:01 FIT-301 Chi-square selection. Full regression passed.
+
+- [x] DONE 2026-12-24 01:34 DATA-302 Generate and validate 120-row synthetic exponential example.
+
+- [x] DONE 2026-12-24 02:01 UI-303 Model labels and capacity feedback. Full regression passed.
+
+- [x] DONE 2026-12-24 02:01 FIT-304 CSV fit verification, alpha refresh and standalone EXE. Full regression passed.

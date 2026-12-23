@@ -282,6 +282,7 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     private void StartAutoFitPass()
     {
+        int generation = ++_autoFitGeneration;
         var binding = Config.Binding;
         if (binding is not { IsUsable: true })
         {
@@ -289,7 +290,6 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        int generation = ++_autoFitGeneration;
         double alpha = Config.SignificanceLevelForRun;
         Config.IsAutoFitting = true;
 
@@ -340,6 +340,7 @@ public partial class MainViewModel : ObservableObject
     {
         if (e.PropertyName is nameof(ConfigFieldViewModel.Value))
         {
+            StartAutoFitPass();
             SyncInputAnalysis();
         }
     }
