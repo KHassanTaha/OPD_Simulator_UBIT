@@ -4049,3 +4049,8 @@ D-289 follow-up 2026-12-23. Reuse Start eligibility because parameter constructi
 Use ignored logs/OPD-Delivery for self-contained win-x64 and viva PDF to keep generated files outside source control. Unlike tracked binaries they need separate sharing. Remove generated .log files only to preserve evidence.
 ### D-291 2026-12-23
 Use actual Avalonia captures and local speech for a low-cost narrated walkthrough. Edited views omit idle time and native picker interactions. Keep media ignored.
+
+### D-292 2026-12-23
+Reuse setup notation from the saved topology to avoid stale labels after edits. Wrap the summary rather than adding fixed columns. Clarify that the first letter describes external input. Keep existing metric keys for formatting and icons.
+
+D-292 refinement 2026-12-23. Use one label per system metric with the minute suffix preserved. Keep Wait (min) and place Wq in the stage key to fit narrow columns and avoid ambiguous table selection.

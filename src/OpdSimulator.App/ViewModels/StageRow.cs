@@ -468,7 +468,7 @@ public partial class StageRow : ObservableObject
     /// <summary>Maps a recorded arrival family to its Kendall first token.</summary>
     /// <param name="family">The engine-wide arrival family.</param>
     /// <returns>M, D or G.</returns>
-    private static string ArrivalToken(DistributionFamily family) => family switch
+    internal static string ArrivalToken(DistributionFamily family) => family switch
     {
         DistributionFamily.Exponential => "M",
         DistributionFamily.Deterministic => "D",

@@ -367,3 +367,5 @@ UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, R
 [x] UI-289 D-289 WidePreviewScrollsHeadersAndRowsTogether and SteadyStateButton_RunsAndPopulatesTheWidget cover AnalyticalValidationViewModel, DataPreviewTable, TheoryWorkedSolutionBuilder, InputTab, ResultsPanel, MainViewModel
 [x] REL-290 D-290 docs/DEV_LAUNCH.md | standalone window startup, PDF render and ignored-file checks
 [x] VID-291 D-291 logs/OPD-Delivery/OPD-Walkthrough.mp4 | VivaCapture temporary harness, FFmpeg audio and 22 section sync checks
+
+[x] UI-292 D-292 ResultsPanel.axaml, ResultsPanelViewModel.cs, StageRow.cs | SteadyStateButton_RunsAndPopulatesTheWidget, TableSerialAlignmentTests

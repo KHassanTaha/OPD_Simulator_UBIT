@@ -1715,3 +1715,6 @@ Open Server Gantt chart below Patient Gantt chart in Results. Compare servers on
 
 ### Reading wide previews and comparisons
 Drag the bottom scrollbar under Data preview to move headers and cells together. Expand How the distribution is selected for AIC, BIC and chi-square notation. In Analytical validation, run the comparison to see progress and then the stage table or the reason it is unavailable directly beneath the button. Δ% measures the relative gap in waiting time using unrounded values.
+
+### Reading the run header
+The model labels follow setup notation (external arrival family / service family / servers). M means exponential, D fixed and G general. Transfers follow upstream completions. FIFO serves in arrival order. Wq is mean waiting time, Lq mean queue length, W mean system time, X throughput, N served and T operating time. Compare expected load ρ with observed utilization U.

@@ -1,3 +1,5 @@
+2026-12-23 20:35 UI-292 Codex added stage model and queue discipline labels, system symbols and a stage notation key. Build clean, 1212 tests passed, overview screenshot checked.
+
 2026-12-23 16:39 VID-291 completed. Local narrated MP4 and 40-page PDF, seed 42, 1/2/3 servers. Capture test passed and source restored. No push.
 
 Session Handoff — 2026-12-23 16:27

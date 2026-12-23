@@ -729,3 +729,5 @@ stop mode — not the fix for the histogram the owner saw.
 
 [VERIFIED] REL-290 Windows x64 isolated executable responded without companion files. Delivery directory is ignored by Git.
 [VERIFIED] VID-291 Historical sample 109 records. Seed 42 generated 151, completed 85 and blocked 66. Gamma fit rejected by chi-square.
+
+[VERIFIED] UI-292 Results use recorded topology and setup family codes. The arrival code describes the external stream.

@@ -111,6 +111,9 @@
                                FontSize="21"
                                FontWeight="Bold"
                                Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <TextBlock Text="{Binding ModelSummary}" TextWrapping="Wrap" FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrushBrandGreenDark}"
+                               ToolTip.Tip="Configured model: external arrivals / service / servers. M = exponential, D = fixed, G = general. Downstream arrivals follow routing."/>
                     <TextBlock TextWrapping="Wrap" Text="{Binding EffectiveExitText}"
                                FontSize="{DynamicResource FontSizeCaption}"
                                Foreground="{DynamicResource BrushTextSecondary}"/>
@@ -276,7 +279,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <TextBlock Text="Per stage"
+                    <TextBlock Text="Per stage   ·   Wq = mean wait (min)   ·   ρ = expected load   ·   U = observed utilization" TextWrapping="Wrap"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource BrushTextPrimary}"/>
                     <!-- The "#" column is the 8Q.5 serial-number rule, applied here
@@ -288,10 +291,10 @@
                         <TextBlock Grid.Column="3" Text="c" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
                         <TextBlock Grid.Column="4" Text="μ" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
                         <TextBlock Grid.Column="5" Text="ρ" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="6" Text="Served" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="7" Text="Wait (min)" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="8" Text="Queue" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
-                        <TextBlock Grid.Column="9" Text="Util." FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="6" Text="Served (N)" TextWrapping="Wrap" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="7" Text="Wait (min)" TextWrapping="Wrap" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="8" Text="Queue (Lq)" TextWrapping="Wrap" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
+                        <TextBlock Grid.Column="9" Text="Util. (U)" TextWrapping="Wrap" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
                     </Grid>
                     <ItemsControl ItemsSource="{Binding StageRows}">
                         <ItemsControl.ItemTemplate>

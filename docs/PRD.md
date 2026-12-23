@@ -793,3 +793,5 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 [UPDATED] UI-289 2026-12-23 Provide horizontal preview scrolling, clear formula notation and visible outcomes for every validation attempt.
 [NEW] REL-290 2026-12-23 Replace scattered local release outputs for sharing with one ignored delivery directory containing the Windows EXE and viva PDF. Clear disposable logs.
 [NEW] VID-291 2026-12-23 Add a local narrated 5-7 minute demonstration of CSV import through export with 1/2/3 servers.
+
+[UPDATED] UI-292 2026-12-23 Show model and discipline in the results header and add notation to plain metric labels.

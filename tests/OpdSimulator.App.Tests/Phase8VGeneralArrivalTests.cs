@@ -380,6 +380,11 @@ public class Phase8VGeneralArrivalTests
                 main.AnalyticalValidation.IsEmpty,
                 $"steady-state run did not produce rows: {main.AnalyticalValidation.EmptyMessage}");
             Assert.Equal(3, main.AnalyticalValidation.Rows.Count);
+            Assert.Contains("M/M/1 · FIFO", main.Results.ModelSummary);
+            Assert.Contains("M/M/2 · FIFO", main.Results.ModelSummary);
+            Assert.Contains("M/M/3 · FIFO", main.Results.ModelSummary);
+            Assert.Contains(main.Results.SystemMetrics, row => row.Label.Contains("Wq"));
+            Assert.Contains(main.Results.SystemMetrics, row => row.Label.Contains("Lq"));
 
             BringAnalyticalWidgetIntoView(window);
             SaveFrame(window, "phase-8v-steady-state.png");
