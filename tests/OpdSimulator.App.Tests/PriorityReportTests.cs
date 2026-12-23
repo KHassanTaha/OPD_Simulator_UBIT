@@ -44,6 +44,14 @@ public sealed class PriorityReportTests
             main.Results.CompleteRun(outcome, parameters);
             window.UpdateLayout();
             Assert.True(main.Results.HasPriorityResults);
+            var gantt = window.GetVisualDescendants().OfType<Expander>()
+                .Single(e => e.Name == "JourneyExpander");
+            var journey = Assert.IsType<OpdSimulator.App.Controls.JourneyView>(gantt.Content);
+            Assert.Null(journey.Content);
+            gantt.IsExpanded = true;
+            window.UpdateLayout();
+            Assert.NotNull(journey.Content);
+            gantt.IsExpanded = false;
             var dialog = new OpdSimulator.App.Controls.CalculationsDialog
             {
                 Run = main.Results.ReportResult,

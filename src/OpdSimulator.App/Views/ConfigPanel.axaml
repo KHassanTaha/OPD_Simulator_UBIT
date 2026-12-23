@@ -576,10 +576,12 @@
              while Start is disabled. Suppressed until the user interacts with
              the panel so a fresh launch is not greeted by an error (Phase 8X);
              hides itself when nothing is missing. -->
-        <controls:ErrorBanner Grid.Row="1"
+        <ScrollViewer Grid.Row="1" MaxHeight="112" VerticalScrollBarVisibility="Auto">
+        <controls:ErrorBanner
                               Margin="{DynamicResource ThicknessWindowPadding}"
                               Message="{Binding StartBlockedBannerMessage}"
                               ToolTip.Tip="Shows which required inputs are missing before the simulation can start"/>
+        </ScrollViewer>
 
         <!-- Pinned primary action: stays visible while the config scrolls. -->
         <controls:PinnedFooterBar Grid.Row="2"

@@ -199,9 +199,9 @@
                 </StackPanel>
             </Grid>
 
-            <Expander Header="Patient Gantt chart" IsVisible="{Binding HasCalculations}"
+            <Expander x:Name="JourneyExpander" Header="Patient Gantt chart" IsVisible="{Binding HasCalculations}"
                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <controls:JourneyView DataContext="{Binding ReportResult}"/>
+                <controls:JourneyView DataContext="{Binding ReportResult}" IsVisible="{Binding #JourneyExpander.IsExpanded}"/>
             </Expander>
 
             <Border Classes="PanelCard" IsVisible="{Binding HasPriorityResults}">

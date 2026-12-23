@@ -4031,3 +4031,6 @@ Use the requested diagnostic arrival window for long-run eligibility, retaining 
 
 ### D-285 2026-12-22
 Emit the transfer before dispatch. Predict queue size from server availability without extra draws. Share patient-relative timelines and absolute interval labels from stored service spans. Round display only. Use pages to limit visual density instead of scaling all patients onto a page.
+
+### D-286 2026-12-23
+Use full-width setup and results on narrow windows, keeping both controls alive to preserve edits. Limit banner height. Skip unused debug formatting and defer rendering instead of changing event scheduling. Tradeoff is one extra tap to switch panes on compact layouts.

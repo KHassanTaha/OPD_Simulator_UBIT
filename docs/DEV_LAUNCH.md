@@ -806,3 +806,6 @@ Published 2026-12-22 on Windows using
 Rebuild after changing USER_MANUAL.md before running the embedded guide comparison.
 
 UI-285 Windows package verified 2026-12-23 with the QA-284 publish command and output directory ./logs/journey-release.
+
+### UI-286 small desktop check
+On Windows 2026-12-23 the QA-284 publish command with output ./logs/responsive-release produced a standalone EXE. If Start Calculation was below the work area in older builds, open Simulation setup in the compact layout. The original 1100 by 700 minimum is now 640 by 400 logical pixels.

@@ -783,3 +783,5 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 [UPDATED] QA-284 2026-12-22 Keep setup, model, servers and results consistent, validate requested long runs, clarify diagnostic cap and constant data and preserve preset precision.
 
 [UPDATED] UI-285 2026-12-22 Replace server-only view with patient Gantt on Results and PDF, route before destination service with arrow detail, whole minutes, HH:mm, labelled chart axes and paginated tables.
+
+[UPDATED] UI-286 2026-12-23 Replace oversized desktop minimum with adaptive navigation and reachable Start action. Avoid discarded diagnostics and eager charts. Preserve simulation outputs.

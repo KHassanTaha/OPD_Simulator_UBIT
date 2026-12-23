@@ -357,3 +357,5 @@ UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, R
 [x] QA-284 D-284 B01-B08 and C07. StageRowControl, StageRow, ConfigPanelViewModel, ConfigPanel, PresetMapping, Preset, Engine, SimulationResult, AnalyticalValidationService. Phase8KTests.GeneralPickerCommitsCountAndRestoresRefusal, SetupSummariesAndPresetPreserveEditedInputs, SeededFilePresetRestoresPatientRecords and Phase8CValidationTests.ComparisonUsesArrivalCutoffEvenWhenLastEventDiffers.
 
 [x] UI-285 D-285 Engine.cs, ResultsPanel, ResultsPanelViewModel, JourneyChart, JourneyView, MinuteDisplay, SimulationPdfReport, RunVisuals, ChartControlBuilder, RunPanels, CalculationsDialog. PriorityReportTests.PatientGanttMatchesTransfersAndPaginates, Phase8RTests, Phase8T2SessionTotalsTests, ResultsPanelBufferTraceTests.
+
+[x] UI-286 D-286 MainWindow, ConfigPanel, InputTab, GuidePanel, TheoryTab, Engine, ITraceSink, JourneyView, ResultsPanel and CollectionTraceSink. Phase3ShellTests.StartRemainsReachableAcrossWindowSizes, Phase9QTheoryTests.View_ResizingTheWindow_MovesTheWorkedTableWithoutClippingIt, PriorityReportTests.PriorityConfigurationReachesCoordinatorAndResults.

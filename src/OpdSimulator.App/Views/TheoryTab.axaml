@@ -6,12 +6,12 @@
              x:Class="OpdSimulator.App.Views.TheoryTab"
              x:DataType="viewModels:TheoryTabViewModel">
 
-        <Grid ColumnDefinitions="360,12,*">
+        <Grid ColumnDefinitions="360,12,*" x:Name="TheorySplit">
 
-                <Border Grid.Column="0"
+                <Border Grid.Column="0" MinWidth="240"
                         Classes="PanelCard"
                         Padding="16">
-            <ScrollViewer VerticalScrollBarVisibility="Auto"
+            <ScrollViewer x:Name="TheoryResultsScroll" VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Spacing="{DynamicResource SpaceM}">
 
@@ -159,9 +159,11 @@
                             Padding="{DynamicResource ThicknessCardPadding}"
                             IsVisible="{Binding HasSolution}">
                         <StackPanel Spacing="{DynamicResource SpaceXs}">
-                            <TextBlock Text="Worked substitutions"
+                            <TextBlock Text="Worked substitutions" TextWrapping="Wrap"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource BrushTextPrimary}"/>
+                            <ScrollViewer x:Name="WorkedTableScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" MinWidth="660" MaxWidth="950">
                                                         <Grid ColumnDefinitions="28,52,150,120,*,96" ColumnSpacing="8">
                                 <TextBlock Text="#" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
                                 <TextBlock Grid.Column="1" Text="Metric" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}"/>
@@ -205,6 +207,8 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                        </StackPanel>
+                        </ScrollViewer>
                         </StackPanel>
                     </Border>
 

@@ -16,7 +16,22 @@ public sealed class JourneyView : ContentControl
     {
         base.OnDataContextChanged(e);
         HorizontalContentAlignment = HorizontalAlignment.Stretch;
-        Content = DataContext is SimulationResult result ? Build(new JourneyChart(result)) : null;
+        Content = null;
+        EnsureChart();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsVisibleProperty)
+            EnsureChart();
+    }
+
+    private void EnsureChart()
+    {
+        if (IsVisible && Content is null && DataContext is SimulationResult result)
+            Content = Build(new JourneyChart(result));
     }
 
     private static Control Build(JourneyChart chart)

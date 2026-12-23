@@ -718,3 +718,5 @@ stop mode — not the fix for the histogram the owner saw.
 [UNVERIFIED] B01 original failing key and B07 exact cause. QA-Recheck-Files.zip unavailable.
 
 [VERIFIED] UI-285 Rounded journey endpoints can coincide even during a positive short wait. Geometry and queue statistics use the original times.
+
+[VERIFIED] 2026-12-23 UI-286 Windows Release benchmark against c25bcc3. Continuous 100000-minute FIFO, seed 42, 0.5 arrivals/minute, 0.8/0.8/0.6 service rates, 1/1/2 servers, screening exit 0.4, no trace sink. Two isolated batches per version in alternating order, one warmup and five timings per batch. Medians 685 and 964 ms before, 168 and 189 ms after. Current-thread allocations 324.0 MB to 101.1 MB. Identical patient record hashes for 50,269 patients, mean wait 4.400077174626593. These figures exclude the UI and exports.

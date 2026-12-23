@@ -1,3 +1,43 @@
+Session Handoff — 2026-12-23 15:32
+Branch: feature/priority-handling
+Status: Clean
+
+Done
+[x] UI-286 Responsive shell and execution overhead
+
+In Progress
+None
+What is complete: Compact pane switching, visible Start button, responsive Input, Help and Theory, deferred Gantt and trace formatting, Release benchmark and standalone package.
+What remains: None for tested Windows layouts.
+
+Next Session Should Start With
+Check other physical displays if available.
+Blocked
+None for UI-286.
+
+Git State
+Commits made this session: UI-286 local commit containing this entry.
+Pushed to origin: No, owner manages push.
+Uncommitted changes: Existing local CODEX_HANDOFF.md.
+
+Build & Test
+dotnet build: PASS
+dotnet test: PASS — 1211 passed, 0 failed
+Warnings: 0
+
+Files Touched
+src: MainWindow, ConfigPanel, InputTab, GuidePanel, TheoryTab, Engine, ITraceSink, CollectionTraceSink, JourneyView and ResultsPanel
+docs: PRD, TODO, REQUIREMENTS, PROGRESS, CONTEXT, DECISIONS, DEV_LAUNCH and USER_MANUAL
+tests: Phase3ShellTests, PriorityReportTests, Phase9QTheoryTests
+
+Decisions Made
+Adaptive panes and deferred work — DECISIONS.md#d-286-2026-12-23
+
+Assumptions Added/Changed
+[VERIFIED] Engine benchmark and record equivalence in CONTEXT.md.
+
+Notes for Next Session
+Latest EXE in logs/responsive-release. Headless resize tests include 640 by 400. Linux and real monitor DPI changes untested.
 Session Handoff — 2026-12-23 00:04
 Branch: feature/priority-handling
 Status: Clean
@@ -6427,3 +6467,5 @@ Not done, deliberately: no change to the D-137 steady-state gate, so the widget 
 2026-12-22 23:23 QA-284 Codex compared the HTML and PDF checks and updated model selection, setup summaries, validation window and preset shape handling. Build passed. Regression in progress.
 
 2026-12-23 UI-285 Codex verified the 123-patient UI page, route sequence, early exits and PDF layout. Standalone package published. Rechecking integer display assertions.
+
+2026-12-23 UI-286 Codex tested window bounds and Gantt deferral and published a separate Windows executable. Benchmarked original and updated Release engines with matching patient records.

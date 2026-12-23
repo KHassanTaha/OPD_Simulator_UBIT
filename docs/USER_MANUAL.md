@@ -1703,3 +1703,7 @@ In View Calculations, use Jump to section to open Performance charts, Patient re
 
 ### Patient Gantt chart
 Expand Patient Gantt chart on Results and page through 20 patients at a time. Each bar begins at arrival. The scale shows minutes since arrival, while the labels show absolute simulation minutes. Hover for service and waiting times. The black marker indicates exit. The PDF includes all journeys. Time labels round to whole minutes, clocks use HH:mm and calculations retain full precision. In Event Trace, END_SVC precedes ROUTE (for example Reception → Screening), followed by START_SVC when a server is available.
+
+### Compact windows
+On small desktops, the navigation rail collapses. When the two panes no longer fit, use Simulation setup and Overview & results to switch views. Start Calculation stays below the scrolling setup. Starting a run opens results. Switch back to edit without losing entries.
+Input stacks the preview and fit panels on narrow windows. In Theory, scroll the worked substitutions horizontally to see the remaining columns.
