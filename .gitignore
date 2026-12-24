@@ -24,6 +24,7 @@ packages/
 
 # Avalonia / publish output
 publish/
+Publish/
 *.publishsettings
 
 # OS

@@ -1,3 +1,9 @@
+## 2026-12-24 14:00 — REL-306 cross-platform standalone publish
+- Confirmed no new remote branches or open PRs beyond `main` `32a5b99`.
+- Published `Publish/win-x64/OpdSimulator.App.exe` and `Publish/linux-x64/OpdSimulator.App` (self-contained single-file).
+- Verified Linux executable starts from an isolated folder with only the binary (`Application started. Main window created.`). Windows exe was cross-published from Linux and not run on Windows here.
+- Exact commands and caveats recorded in `docs/DEV_LAUNCH.md` §REL-306; `Publish/` added to `.gitignore`.
+
 Session Handoff — 2026-12-24 02:01
 Branch: feat/standalone-release
 Status: Clean verification, local edits
