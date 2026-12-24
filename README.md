@@ -6,9 +6,7 @@ chi-square goodness-of-fit, and an Avalonia desktop UI. Configure one to three c
 
 ## Quick Start
 
-Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). Full
-Linux/Windows setup, sample-data walkthroughs and troubleshooting live in
-[`docs/DEV_LAUNCH.md`](docs/DEV_LAUNCH.md).
+Requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). Run these commands in Windows Command Prompt or a Linux terminal.
 
 ```bash
 git clone https://github.com/KHassanTaha/OPD_Simulator_UBIT.git opd-simulator
@@ -30,18 +28,8 @@ from the folder.
 
 | File | Purpose |
 |------|---------|
-| [`docs/DEV_LAUNCH.md`](docs/DEV_LAUNCH.md) | Launch from a dead state |
 | [`docs/USER_MANUAL.md`](docs/USER_MANUAL.md) | End-user guide |
 | [`AGENTS.md`](AGENTS.md) | Coding agent instructions |
-| [`docs/PRD.md`](docs/PRD.md) | Product requirements |
-| [`docs/CONTEXT.md`](docs/CONTEXT.md) | Theory and domain knowledge |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Design decision log |
-| [`docs/TODO.md`](docs/TODO.md) | Task list |
-| [`docs/PROGRESS.md`](docs/PROGRESS.md) | Progress log |
-| [`docs/BLOCKERS.md`](docs/BLOCKERS.md) | Active blockers |
-| [`docs/DEFINITION_OF_DONE.md`](docs/DEFINITION_OF_DONE.md) | Definition of done and acceptance checklist |
-| [`docs/WORKFLOW_DIAGRAM.md`](docs/WORKFLOW_DIAGRAM.md) | End-to-end system/workflow diagram |
-| [`docs/RESULTS_PANEL_STRUCTURE.md`](docs/RESULTS_PANEL_STRUCTURE.md) | Results-panel widget structure and grouping |
 
 ## Tech Stack
 
