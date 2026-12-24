@@ -848,3 +848,24 @@ $folder=(Resolve-Path logs/OPD-Delivery/ChiSquare).Path; $app=Start-Process -Fil
 ```
 
 The check launches the packaged application, records the window title and responsiveness, then requests a normal close. Share only the executable.
+
+### REL-306 cross-platform x64 standalone publish
+
+Built on Ubuntu 24.04 on 2026-12-24 from `main` `32a5b99` with .NET SDK 8.0.134. The Windows
+command alone is correct for Windows only; Linux needs the same publish with `-r linux-x64`.
+`-p:DebugType=None -p:DebugSymbols=false` keeps each output to one executable, and separate
+output folders keep the RIDs apart. `-p:IncludeNativeLibrariesForSelfExtract=true` is
+required on both platforms so native Avalonia/SkiaSharp libraries travel inside the single
+file. The Linux executable has no `.exe` suffix.
+
+```bash
+dotnet publish src/OpdSimulator.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -p:NuGetAudit=false -o Publish/win-x64
+dotnet publish src/OpdSimulator.App -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -p:NuGetAudit=false -o Publish/linux-x64
+```
+
+Outputs: `Publish/win-x64/OpdSimulator.App.exe` (PE32+ GUI x86-64) and
+`Publish/linux-x64/OpdSimulator.App` (ELF 64-bit x86-64). On Linux launch with
+`./OpdSimulator.App`. Verified on Ubuntu 24.04 on 2026-12-24: Linux executable copied alone
+into an empty folder started and logged `Application started. Main window created.` The
+Windows executable was cross-published from Linux and was not executed on Windows in this
+session. `Publish/` is ignored by git.

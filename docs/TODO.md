@@ -613,3 +613,4 @@ delivered on `feat/wait-histogram-bins` (D-253/D-254); 9A and 9C follow in plan 
 
 - [x] DONE 2026-12-24 02:01 FIT-304 CSV fit verification, alpha refresh and standalone EXE. Full regression passed.
 - [x] DONE 2026-12-24 04:30 UI-305 Remove per-member work descriptions from program UI and PDF report
+- [x] DONE 2026-12-24 14:00 REL-306 Cross-platform standalone publish (Windows + Linux x64); Linux launch verified

@@ -4103,3 +4103,10 @@ Rationale: Owner requested removing claims about what work each member did where
 Implementation: Removed `RunVisuals.Credits`, the Team contributions panel and section-picker entry, the PDF section and its Contributor helper, and updated the Help manual text. Added a regression assertion that the calculations dialog no longer renders the section or role text.
 Impact: Member attribution is limited to names. B-283 no longer blocks delivery.
 Alternative: Keeping names-only contribution lists was rejected because the section existed solely to attribute work.
+
+### D-306 2026-12-24
+Publish standalone single-file executables separately per runtime identifier: `win-x64` for `OpdSimulator.App.exe` and `linux-x64` for the Linux `OpdSimulator.App`, both self-contained with `IncludeNativeLibrariesForSelfExtract=true`, debug symbols disabled and separate output folders under `Publish/`.
+Rationale: A single `win-x64` publish produces only a Windows PE executable; Linux requires a Linux apphost/runtime pack. Disabling symbols leaves only one shareable file per platform, and separate folders prevent collisions.
+Implementation: Ran both publish commands on Ubuntu 24.04 from `main` `32a5b99`; verified the Linux binary starts from an empty folder with only the executable present. Recorded exact commands in `docs/DEV_LAUNCH.md` §REL-306 and added `Publish/` to `.gitignore`.
+Impact: Both platform deliverables are built from identical source; Windows runtime execution was not performed on this Linux host.
+Alternatives: Framework-dependent publish requires .NET 8 installed on target machines and produces multiple files; single-file `win-x64` alone does not satisfy Linux.
