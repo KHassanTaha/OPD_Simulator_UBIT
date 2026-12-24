@@ -107,7 +107,7 @@ public class Phase9CAutoFitTests
         var second = AutoFitService.Fit(binding, 0.05);
 
         Assert.Equal(first.InterArrival.Best!.Family, second.InterArrival.Best!.Family);
-        Assert.Equal(first.InterArrival.Best!.Aic, second.InterArrival.Best!.Aic);
+        Assert.Equal(first.InterArrival.Best!.ChiSquare!.PValue, second.InterArrival.Best!.ChiSquare!.PValue);
     }
 
     [Fact]
@@ -374,7 +374,6 @@ public class Phase9CAutoFitTests
 
         Assert.Contains("Exponential", chart.Caption!);
         Assert.Contains("data's best fit: Lognormal", chart.Caption!);
-        Assert.DoesNotContain("AIC", chart.Caption!, StringComparison.OrdinalIgnoreCase);
         Assert.True(chart.Caption!.IndexOf("Exponential", StringComparison.Ordinal)
                     < chart.Caption.IndexOf("data's best fit", StringComparison.Ordinal),
             "the run family must come before the data winner");

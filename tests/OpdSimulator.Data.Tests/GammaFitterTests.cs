@@ -7,18 +7,7 @@ using OpdSimulator.Data.Fitting;
 /// Guards the log-likelihood repair in <see cref="GammaFitter"/>.
 /// </summary>
 /// <remarks>
-/// WHY these tests exist: Gamma's density diverges at x = 0 whenever the fitted shape
-/// k &lt; 1, so log pdf(0) = +∞. AIC is 2k − 2·ln L, which made a single zero service
-/// time in an otherwise ordinary sample produce AIC = −∞. Because −∞ beats every real
-/// number, Gamma then won the <c>G/G/c</c> family search on any dataset containing a
-/// zero — a verdict decided by arithmetic rather than by fit quality. Found on
-/// samples/sample_patients.csv, where 60 screening services include zeros.
-/// <para>
-/// Every test below asserts a property a future edit could plausibly break: that the
-/// reported likelihood and the AIC derived from it are FINITE, and that the family
-/// search is decided by AIC rather than by a sentinel. A test that merely asserted
-/// "Gamma is returned" would have passed with the bug in place, because Gamma was in
-/// fact being returned — just for the wrong reason.
+/// Zero durations can lead to infinite density at the origin.
 /// </para>
 /// </remarks>
 public class GammaFitterTests
@@ -57,41 +46,26 @@ public class GammaFitterTests
     }
 
     [Fact]
-    public void GeneralFitter_Aic_IsFinite_ForEveryAcceptedCandidate_WhenSampleContainsZeros()
+    public void GeneralFitter_FiniteLikelihood_WhenSampleContainsZeros()
     {
-        // The observable consequence: any candidate that COMPETES in the search must
-        // report a finite AIC, because FitBest picks the lowest one and a -inf would
-        // win regardless of fit quality.
-        //
-        // Scoped to accepted candidates on purpose. A rejected candidate has no fit, so
-        // its AIC is NaN by design and ChooseBest never reads it — asserting across all
-        // candidates would be asserting that a rejected fit has a score, which is not
-        // the contract. (That distinction was found by this test failing first.)
         var samples = SampleWithZeros(60, 8);
 
         var result = GeneralDistributionFitter.FitBest(samples);
 
         var accepted = result.AllCandidates.Where(c => !c.Rejected).ToList();
         Assert.NotEmpty(accepted);
-        Assert.All(accepted, c =>
-            Assert.True(
-                double.IsFinite(c.Aic),
-                $"{c.Family} was accepted with a non-finite AIC ({c.Aic}); that decides the search by arithmetic, not fit."));
+        Assert.All(accepted, c => Assert.True(double.IsFinite(c.LogLikelihood)));
     }
 
     [Fact]
-    public void GammaFitter_Aic_IsNotMinusInfinity_SoGammaCannotWinEverySearch()
+    public void GammaFitter_PreservesZeroSamplesForChiSquare()
     {
-        // Pin the exact regression: before the repair this was -inf, which is lower
-        // than every real AIC, so Gamma won against Exponential/Normal/Uniform on any
-        // zero-containing sample no matter how badly it fitted.
         var samples = SampleWithZeros(60, 8);
 
         var gamma = new GammaFitter().Fit(samples);
 
-        // FittedDistribution computes AIC = 2k - 2*LogLikelihood in its constructor,
-        // so this asserts the value the family search actually reads.
-        Assert.True(double.IsFinite(gamma.AIC), $"AIC must be finite; was {gamma.AIC}.");
+        Assert.Equal(samples.Count, gamma.SampleSize);
+        Assert.Equal(samples.Count, ChiSquareTest.Run(samples, gamma, 0.05).Observed.Sum());
     }
 
     [Fact]
@@ -154,7 +128,6 @@ public class GammaFitterTests
 
         Assert.Equal(40, fit.SampleSize);
         Assert.True(double.IsFinite(fit.LogLikelihood));
-        Assert.True(double.IsFinite(fit.AIC));
 
         // Recomputing the naive all-samples sum must give the same answer, since the
         // exclusion removed nothing.

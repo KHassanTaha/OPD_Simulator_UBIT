@@ -41,7 +41,6 @@ public sealed class FittedDistribution
         InverseCdf = inverseCdf;
         SampleSize = sampleSize;
         LogLikelihood = logLikelihood;
-        AIC = 2 * parameters.Count - 2 * logLikelihood; // AIC = 2k − 2·LL
     }
 
     /// <summary>Distribution name as shown in the UI and export (e.g. "Exponential").</summary>
@@ -64,9 +63,6 @@ public sealed class FittedDistribution
 
     /// <summary>In-sample log-likelihood. Can be positive or +∞ when a density exceeds 1 at a sample (e.g. Gamma shape &lt; 1 near zero).</summary>
     public double LogLikelihood { get; }
-
-    /// <summary>Akaike information criterion = 2k − 2·LL; penalises extra parameters.</summary>
-    public double AIC { get; }
 
     /// <summary>
     /// Renders parameters as a compact, human- and export-friendly string.
@@ -91,15 +87,7 @@ public sealed class FittedDistribution
     /// configured spec through the same <see cref="ChiSquareTest"/> makes the verdict
     /// answer the question that was actually asked.
     /// </para>
-    /// <para>
-    /// WHY <see cref="LogLikelihood"/> IS NaN. A likelihood is the probability of a
-    /// sample under a distribution, and this distribution was not estimated from any
-    /// sample, so there is no honest value to report. NaN is used because it is already
-    /// this codebase's "no value" sentinel for a fit that did not happen — a rejected
-    /// candidate in <see cref="GeneralDistributionFitter"/> carries a NaN AIC for the
-    /// same reason. Consequently <see cref="AIC"/> is NaN too, and neither must be read
-    /// on a spec-derived instance: AIC compares competing <em>fits</em> of the same data
-    /// and there is nothing here to compare. The verification path reads only
+    /// <para>A configured distribution has no sample likelihood. Verification uses
     /// <see cref="Cdf"/> and <see cref="InverseCdf"/>.
     /// </para>
     /// </remarks>

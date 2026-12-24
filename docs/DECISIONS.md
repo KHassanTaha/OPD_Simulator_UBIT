@@ -4110,3 +4110,6 @@ Rationale: A single `win-x64` publish produces only a Windows PE executable; Lin
 Implementation: Ran both publish commands on Ubuntu 24.04 from `main` `32a5b99`; verified the Linux binary starts from an empty folder with only the executable present. Recorded exact commands in `docs/DEV_LAUNCH.md` §REL-306 and added `Publish/` to `.gitignore`.
 Impact: Both platform deliverables are built from identical source; Windows runtime execution was not performed on this Linux host.
 Alternatives: Framework-dependent publish requires .NET 8 installed on target machines and produces multiple files; single-file `win-x64` alone does not satisfy Linux.
+
+### D-307 2026-12-24
+Remove obsolete score fields and arithmetic instead of retaining unused diagnostics. Keep the independently reported log-likelihood and simplicity rule. CLI JSON consumers must stop reading the removed score key.

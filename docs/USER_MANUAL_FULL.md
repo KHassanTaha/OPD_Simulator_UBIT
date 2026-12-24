@@ -414,7 +414,7 @@ Full message-by-message table: `docs/USER_MANUAL.md` §9.
 
 A usable upload is fitted once in the background: the winning arrival and
 per-stage service families become the run's defaults, and each field says what
-the load decided (family, AIC, chi-square p-value). Changing a family, typing a
+the load decided (family, chi-square p-value). Changing a family, typing a
 μ or entering p_exit keeps your value and shows a warning naming the
 data winner and the consequence; **Use the data fit** restores the winner. The
 effective routing probabilities are disclosed even when the Parameters section

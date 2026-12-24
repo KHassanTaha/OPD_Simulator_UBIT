@@ -190,8 +190,7 @@ public class FittingTests
 
     /// <summary>
     /// A spec-derived distribution was not estimated from any sample, so it has no
-    /// likelihood. NaN is this codebase's "no value" sentinel (a rejected candidate
-    /// carries a NaN AIC), and the verification path must never read it.
+    /// likelihood. Verification uses only the configured distribution.
     /// </summary>
     [Fact]
     public void FromSpec_CarriesNoLikelihood_BecauseNothingWasFitted()
@@ -201,7 +200,6 @@ public class FittingTests
             42);
 
         Assert.True(double.IsNaN(built.LogLikelihood));
-        Assert.True(double.IsNaN(built.AIC));
         Assert.Equal(42, built.SampleSize);
     }
 

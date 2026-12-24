@@ -132,7 +132,7 @@ sample. `src/OpdSimulator.Data/Fitting/DistributionFitResult.cs` (`:26`) represe
 rejected candidates, so a rejected family still appears in the report with its
 reason. `src/OpdSimulator.Data/Fitting/FittedDistribution.cs` (`:16`) is the successful fit:
 parameters, the MathNet
-distribution, CDF and inverse CDF, sample size, log-likelihood and AIC
+distribution, CDF and inverse CDF, sample size, log-likelihood
 (`:48-69`). `ParametersText()` (`:75`) is the one place parameter formatting
 is decided, so every report and chart label agrees.
 `FittedDistribution.FromSpec` (`:111`) rebuilds a fitted distribution from a
@@ -179,12 +179,10 @@ computed once here; the GUI and CLI both read it rather than re-thresholding.
 
 The auto-fit orchestrator. `MinimumSampleCount` (`:47`) is the guard below
 which no fit is attempted. `FitBest` (`:93`) evaluates every candidate,
-rejects those the chi-square test refuses, and selects the winner by AIC.
+uses chi-square to exclude rejected families and prefers fewer parameters.
 `ToSpec` (`:277`) converts the winner into the persisted `DistributionSpec`.
 
-The ordering matters: AIC chooses among *acceptable* fits, it does not
-override a failed chi-square. A family that fits beautifully by AIC but fails
-the goodness-of-fit test is still rejected, and the report says why.
+Among eligible fits with p ≥ α, prefer fewer fitted parameters. Break equal-complexity ties by higher p, then stable candidate order.
 
 ### `src/OpdSimulator.Data/Fitting/GeneralFitResult.cs` (16 lines)
 

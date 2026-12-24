@@ -14,11 +14,7 @@ namespace OpdSimulator.Data.Tests;
 /// always fail.
 /// </para>
 /// <para>
-/// The recovery tests assert two things per family: that AIC ranks the generating
-/// family first, and that the winner also survives its own chi-square sanity check.
-/// The second half matters — a family can win on likelihood while the data still
-/// contradicts it, and a winner that fails its own goodness-of-fit test would mean the
-/// ranking is picking an illusion.
+/// Recovery checks verify the generating family and its goodness-of-fit decision.
 /// </para>
 /// </remarks>
 public class GeneralDistributionFitterTests
@@ -85,8 +81,7 @@ public class GeneralDistributionFitterTests
             c => Assert.Equal("expected bin count below 5", c.RejectionReason));
 
         // The fit itself was fine, so the diagnostics survive the rejection.
-        Assert.All(result.AllCandidates, c => Assert.True(double.IsFinite(c.Aic)));
-        Assert.All(result.AllCandidates, c => Assert.True(double.IsFinite(c.Bic)));
+        Assert.All(result.AllCandidates, c => Assert.NotNull(c.ChiSquare));
     }
 
     [Fact]
@@ -112,35 +107,27 @@ public class GeneralDistributionFitterTests
     }
 
     [Fact]
-    public void FitBest_AllCandidatesHaveBothAicAndBic()
+    public void FitBest_ReportsLikelihoodForAllFittedCandidates()
     {
         var result = GeneralDistributionFitter.FitBest(Draw(
             new DistributionSpec(DistributionFamily.Exponential, 4.0), 1_000));
 
         Assert.All(result.AllCandidates, c =>
         {
-            Assert.True(double.IsFinite(c.Aic), $"{c.Family}: AIC must be finite, was {c.Aic}.");
-            Assert.True(double.IsFinite(c.Bic), $"{c.Family}: BIC must be finite, was {c.Bic}.");
             Assert.True(double.IsFinite(c.LogLikelihood));
         });
     }
 
 
     [Fact]
-    public void FitBest_AicAndBic_MatchManualCalculation()
+    public void FitBest_ExponentialStatisticMatchesObservedCounts()
     {
-        var result = GeneralDistributionFitter.FitBest(Draw(
-            new DistributionSpec(DistributionFamily.Exponential, 4.0), 1_000));
-
-        var best = Assert.Single(result.AllCandidates.Where(c => c.Family == DistributionFamily.Exponential));
-
-        // k = 1 for Exponential, so AIC must be exactly 2 − 2·ln L.
-        Assert.Equal(2.0 - (2.0 * best.LogLikelihood), best.Aic, 6);
-
-        // AIC and BIC are diagnostics and do not determine the winner.
-
-        // BIC = k·ln n − 2·ln L, with n = 1000.
-        Assert.Equal(Math.Log(1_000) - (2.0 * best.LogLikelihood), best.Bic, 6);
+        var samples = Draw(new DistributionSpec(DistributionFamily.Exponential, 4.0), 1_000);
+        var result = GeneralDistributionFitter.FitBest(samples);
+        var chi = result.AllCandidates.Single(c => c.Family == DistributionFamily.Exponential).ChiSquare!;
+        double expected = (double)samples.Count / chi.Observed.Count;
+        Assert.Equal(chi.Observed.Sum(count => Math.Pow(count - expected, 2) / expected), chi.Statistic, 10);
+        Assert.Equal(chi.Observed.Count - 2, chi.DegreesOfFreedom);
     }
 
 
@@ -202,7 +189,6 @@ public class GeneralDistributionFitterTests
             Assert.True(c.Rejected);
             Assert.Equal(c.Family, c.Spec.Family); // the family is still identified
             Assert.True(double.IsNaN(c.Spec.Mean)); // but it holds no estimate
-            Assert.True(double.IsNaN(c.Aic));
             Assert.True(double.IsNaN(c.LogLikelihood));
         });
     }
@@ -230,7 +216,7 @@ public class GeneralDistributionFitterTests
         // A winner that fails its own goodness-of-fit test would be an illusion.
         var chiSquare = Assert.IsType<ChiSquareResult>(best.ChiSquare);
         Assert.True(chiSquare.PValue > chiSquare.Alpha,
-            $"{expected} won on AIC but its chi-square p-value {chiSquare.PValue:0.####} " +
+            $"{expected} was selected with chi-square p-value {chiSquare.PValue:0.####} " +
             $"does not exceed alpha {chiSquare.Alpha}.");
     }
 

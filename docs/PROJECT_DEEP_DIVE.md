@@ -969,8 +969,7 @@ charts need**. `FittedDistribution` (`Fitting/FittedDistribution.cs:27-75`)
 captures `LateX`, parameters, `Mean`, `StdDev`, and — the D-042 design —
 **CDF/inverse-CDF as delegates**, because `IContinuousDistribution` from
 MathNet has CDF but no inverse and the sampler needs `InverseCDF(U)`.
-`AIC` (`FittedDistribution.cs:43`) computes Akaike's Information Criterion
-for cross-family comparison; `ParametersText` renders e.g.
+`ParametersText` renders a fitted parameter such as
 `λ = 0.2500` for the results panel.
 
 ## 8.19 Fitting/ExponentialFitter.cs

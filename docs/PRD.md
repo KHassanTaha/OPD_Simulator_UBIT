@@ -814,3 +814,5 @@ Previously fixed navigation, stacked input analysis and run-time refusal. Provid
 [UPDATED] UI-303 2026-12-24 Previous: fitted rows retain G/G/c and overload messages show rho. New: display concrete supported notation after fitting, and identify overloaded stages with percentage and a check-data prompt. Preserve the rho >= 1 refusal.
 
 [UPDATED] FIT-304 2026-12-24 Replace chart-only alpha refresh with full automatic refitting. Verify imported data and publish a standalone EXE.
+
+[UPDATED] FIT-307 2026-12-24 Remove remaining AIC/BIC diagnostics from fit results and CLI output including JSON. Preserve chi-square selection.

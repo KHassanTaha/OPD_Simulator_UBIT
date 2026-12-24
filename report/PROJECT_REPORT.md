@@ -113,7 +113,7 @@ Verification combines analytical comparison, 1,058 recorded test cases, determin
 | DES, FEL | Discrete-event simulation; future-event list |
 | FIFO, OPD | First in, first out; Outpatient Department |
 | M/M/c, M/G/c, G/G/c | Poisson/exponential/general arrival and service families with `c` servers |
-| MLE, AIC | Maximum likelihood estimation; Akaike information criterion |
+| MLE | Maximum likelihood estimation |
 | CSV, XLSX | Comma-separated values; Microsoft Excel Open XML workbook |
 | MVVM | Model–View–ViewModel |
 | λ, μ, c | Arrival rate per minute; service rate per server per minute; parallel servers |
@@ -160,7 +160,7 @@ The problem is therefore a pipeline, not a loop: data → validation → preproc
 | O2 | Network generalisation | One-, two-, and three-stage models from one engine; per-stage ρ; refusal of unstable stages |
 | O3 | Clinic calendar | Mon–Thu and Sat, 08:15–11:00, 165 minutes; closed days skipped; service drains past 11:00 |
 | O4 | Data-driven parameters | CSV/XLSX loading, validation, inter-arrival and service extraction, `p_exit`, six families |
-| O5 | Statistical validation | Chi-square with verdict; AIC among accepted families; comparison with M/M/c, M/G/c, G/G/c |
+| O5 | Statistical validation | Chi-square with verdict; simplicity among eligible fits; comparison with M/M/c, M/G/c, G/G/c |
 | O6 | Usable, honest interface | Two paths, visible provenance, inline validation, metrics, charts, trace, explained Start gate |
 | O7 | Defensible project | Traceability, decision log, tests, launch guide, validation report, viva-ready explanations |
 
@@ -257,7 +257,7 @@ Four event types exist: an arrival and a service completion at each stage. Equal
 
 ## 2.5 Input modelling and goodness of fit
 
-Input modelling turns observations into a probability model [2]. For inter-arrival times the exponential MLE is the reciprocal of the sample mean, and the same logic gives a per-stage service rate. Normal and lognormal use MLE, gamma uses method of moments (its MLE has no closed form), uniform uses the observed range, and deterministic uses the mean. Each fit retains parameters, log-likelihood, and AIC.
+Input modelling turns observations into a probability model [2]. For inter-arrival times the exponential MLE is the reciprocal of the sample mean, and the same logic gives a per-stage service rate. Normal and lognormal use MLE, gamma uses method of moments (its MLE has no closed form), uniform uses the observed range, and deterministic uses the mean. Each fit retains parameters, and log-likelihood.
 
 The chi-square test bins observations and compares observed with expected counts [8]:
 
@@ -267,13 +267,7 @@ $$
 
 Degrees of freedom are `k − 1 − p`, where `p` is the number of fitted parameters; the p-value is the upper-tail probability, and a family is accepted when p ≥ α, with α = 0.05 by default. Bins are equal-probability with `k = ceil(sqrt(n))` clamped to 5–20, which keeps expected counts uniform and avoids empty tail bins that inflate the statistic.
 
-AIC ranks only families that passed the test:
-
-$$
-\text{AIC} = 2p - 2\ln \hat{L}.
-$$
-
-A better AIC with a failed test is still rejected: AIC answers "which acceptable model is best?", not "is this model acceptable?".
+Among eligible fits with p ≥ α, prefer fewer fitted parameters. Break equal-complexity ties by higher p, then stable candidate order.
 
 **Table 2.2 — Supported distribution families and fitting methods**
 
@@ -398,7 +392,7 @@ flowchart TD
 | Server counts ci | Data-implied default, user-editable | Typed per stage |
 | Stage list | Column pairs detected in the file | Typed rows |
 | `p_exit` | Fitted over screened patients, or override | Typed value |
-| Service family | Auto-fit winner by AIC among accepted families | Selected family and spread |
+| Service family | Auto-fit winner by simplicity among eligible fits | Selected family and spread |
 | Arrival family | Selected or fitted family | Selected family |
 | Seed, horizon, cap, trace | User values | User values |
 
@@ -605,7 +599,7 @@ flowchart TD
     V -->|clean| P["Preprocess: inter-arrivals,<br/>service times, p_exit"]
     P --> G["GeneralDistributionFitter<br/>candidate families"]
     G --> C["Chi-square per candidate"]
-    C --> A["AIC among accepted families"]
+    C --> A["simplicity among eligible fits"]
     A --> B["DataBindingResult"]
     B --> CFG["Configuration fields<br/>and provenance"]
     T["Typed parameters"] --> CFG
@@ -624,9 +618,9 @@ The analyser computes two arrival-rate estimates: an **MLE** value `1 / mean(wit
 
 ## 4.7 Fitting and chi-square
 
-For each series the fitter rejects series below the minimum count, fits every valid candidate, bins with equal-probability edges, computes counts and the Pearson statistic, computes degrees of freedom and p-value, rejects families below α, chooses the lowest AIC among survivors, and persists the winner as a `DistributionSpec`. Bins use `k = ceil(sqrt(n))` clamped to 5–20, and degrees of freedom subtract one for the sample and one per fitted parameter. The verdict is computed once and read by both GUI and CLI; neither re-thresholds it.
+For each series the fitter rejects series below the minimum count, fits every valid candidate, bins with equal-probability edges, computes counts and the Pearson statistic, computes degrees of freedom and p-value, rejects families below α, chooses the simplest eligible fit, and persists the winner as a `DistributionSpec`. Bins use `k = ceil(sqrt(n))` clamped to 5–20, and degrees of freedom subtract one for the sample and one per fitted parameter. The verdict is computed once and read by both GUI and CLI; neither re-thresholds it.
 
-The ordering is deliberate: AIC chooses among **acceptable** fits and never overrides a failed test. That is the difference between model selection and model checking, and it is worth defending in the viva.
+If no candidate qualifies, the current selection stays in place with a warning.
 
 ## 4.8 Architecture
 
@@ -728,7 +722,7 @@ The decision log holds 90 identifiers referenced in C# and XAML.
 
 ## 4.12 Summary
 
-The design separates the engine from data preparation and presentation. The engine is a single-threaded DES loop with a FEL, validated topology, FIFO queues, parallel servers, calendar gate, and time-weighted metrics. The data layer preserves raw text until validation, fits six families, and applies chi-square before AIC. The UI converges two configuration paths on one parameter object.
+The design separates the engine from data preparation and presentation. The engine is a single-threaded DES loop with a FEL, validated topology, FIFO queues, parallel servers, calendar gate, and time-weighted metrics. The data layer preserves raw text until validation, fits six families, and applies chi-square for selection. The UI converges two configuration paths on one parameter object.
 
 ---
 
@@ -810,7 +804,7 @@ Four details matter. **Server selection:** a service ending with a non-empty que
 
 **Preprocessing.** `InterArrivalCalculator` differences consecutive arrivals, `ServiceTimeCalculator` computes end − start per stage, and `PExitCalculator` estimates `p_exit` over rows whose departure stage is Screening or Doctor. `TimeParser` accepts the fixture forms, including Excel day fractions, and returns minutes since midnight. A row whose end precedes its start is a validation error, not a negative service time.
 
-**Fitting.** Each family has an `IDistributionFitter` (exponential, normal, lognormal by MLE; gamma by moments; uniform from range; deterministic from mean). `GeneralDistributionFitter.FitBest` fits candidates, runs chi-square, rejects failures, and selects the lowest AIC among survivors; `ToSpec` persists the winner. `FittedDistribution` keeps parameters, the MathNet distribution, CDF and inverse CDF, sample size, log-likelihood, and AIC, so charts and text share one parameter path.
+**Fitting.** Each family has an `IDistributionFitter` (exponential, normal, lognormal by MLE; gamma by moments; uniform from range; deterministic from mean). `GeneralDistributionFitter.FitBest` fits candidates, runs chi-square, rejects failures, and selects the simplest eligible fit; `ToSpec` persists the winner. `FittedDistribution` keeps parameters, the MathNet distribution, CDF and inverse CDF, sample size, and log-likelihood, so charts and text share one parameter path.
 
 **Chi-square.** `BinSelector` builds equal-probability edges from the inverse CDF; `ChiSquareTest` computes counts, the Pearson statistic, degrees of freedom, and the p-value; `ChiSquareResult` carries statistic, df, p-value, α, and verdict. The verdict is computed once and read everywhere.
 
@@ -995,7 +989,7 @@ Verification combines 1,058 recorded cases, three analytical validations, determ
 |------------|--------|----------|
 | CSV/XLSX loading, validation, preprocessing | Implemented | Loaders, validator, fixtures |
 | `p_exit` estimation | Implemented | PExitCalculator, validation fixtures |
-| Six families, chi-square, AIC among accepted | Implemented | Fitters, BinSelector, ChiSquareTest |
+| Six families, chi-square and simplicity preference | Implemented | Fitters, BinSelector, ChiSquareTest |
 | Single- and multi-stage DES | Implemented | Engine, M1 regression, network tests |
 | Per-stage and per-server utilisation | Implemented | Engine metrics, utilisation chart |
 | Probabilistic exit after Screening | Implemented | Routing tests, validation fixtures |
@@ -1039,7 +1033,7 @@ The caveats are those of §6.3. Every row uses `c = 1`, and a 200,000-minute hor
 |-----------|--------|---------|------|
 | Generality vs simplicity | N-stage engine from the start | One loop for one to three stages | More indices and routing cases to test |
 | Data-driven vs manual | Both paths on one parameter object | Runs with or without a file | More UI state and precedence rules |
-| Rigour vs speed | Chi-square before AIC; refuse unstable stages | A fit is never accepted because it looks good | More computation and refusal paths |
+| Rigour vs speed | Chi-square screening; refuse unstable stages | A fit is never accepted because it looks good | More computation and refusal paths |
 | Transparency vs polish | Calculations dialog, provenance badges | Every number is defensible | More text and state to keep consistent |
 | Determinism vs extensibility | Preserve exponential draw order | Old runs stay bit-identical | New families cannot perturb the stream |
 | Headless tests vs real display | Avalonia headless with Skia | CI runs without a display | Some visual and keyboard defects need a human |
@@ -1230,7 +1224,7 @@ The GUI launch and analytical commands were exercised in the recorded gate; outp
 4. **Why refuse ρ ≥ 1?** Steady-state formulas do not exist, and a finite run would be dominated by an ever-growing queue; the refusal names every offender.
 5. **Why distinguish scored and rejected rows?** Validation must reject incomplete routing rows (a Doctor visit without Screening) rather than silently dropping them, so the fitted rates describe only valid patients.
 6. **Why is queue length time-weighted, and why does operating time exclude the empty tail?** Sampling at event times is biased by event frequency; the area under the step function divided by operating time is exact. Utilisation should measure the period served, not idle time after the last patient.
-7. **Why chi-square before AIC, and why equal-probability bins?** Chi-square tests acceptability and AIC chooses among acceptable families; equal-probability bins keep expected counts uniform and avoid empty tail bins.
+7. **Why equal-probability bins?** Each bin has the same expected count. The fitter checks that each expected count reaches five.
 8. **Why method of moments for gamma, and why two arrival estimates?** The gamma MLE has no closed form; within-session gaps and arrivals over operating minutes answer different questions, and the user chooses.
 9. **What would you do with more time?** Token generator, Windows verification, keyboard pass, c = 2/3 validation, replications, performance benchmarks.
 

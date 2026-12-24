@@ -157,7 +157,7 @@ internal static class FitCommand
                          + (mode == "mean"
                              ? $"  (implied mean-mode view)"
                              : $"  → implied rate 1/mean = {1.0 / samples.Average():0.###}/{FittingTimeUnits.RateUnit(unit)}"));
-        stdout.WriteLine($"  log-likelihood = {fit.LogLikelihood:0.###}   AIC = {fit.AIC:0.###}");
+        stdout.WriteLine($"  log-likelihood = {fit.LogLikelihood:0.###}");
         stdout.WriteLine($"  χ² = {chi.Statistic:0.###}, df = {chi.DegreesOfFreedom}, p = {chi.PValue:0.####}"
                          + $" → {chi.Decision} at α = {chi.Alpha:0.##}");
     }
@@ -177,7 +177,6 @@ internal static class FitCommand
             ["distribution"] = fit.Name,
             ["parameters"] = fit.Parameters,
             ["logLikelihood"] = fit.LogLikelihood,
-            ["aic"] = fit.AIC,
             ["chiSquare"] = new Dictionary<string, object?>
             {
                 ["statistic"] = chi.Statistic,

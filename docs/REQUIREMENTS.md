@@ -389,3 +389,5 @@ UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, R
 [x] UI-303 D-303 src/OpdSimulator.App/ViewModels/StageRow.cs; ConfigPanelViewModel.cs; SimulationCoordinator.cs | Phase8KTests.FittedExponentialService_ShowsConcreteShortcut; Phase5RunFlowTests.Overload_BlocksStartAndNamesStageAndPercentage
 
 [x] FIT-304 D-304 MainViewModel, ConfigPanelViewModel, StageRow | Phase9CAutoFitTests.AutoFit_AlphaChangeAndReload_RetireOldSelections and Windows standalone startup
+
+[x] FIT-307 D-307 GeneralDistributionFitter, FittedDistribution, FitCommand | regression and CLI checks

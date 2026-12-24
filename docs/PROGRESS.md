@@ -1,3 +1,5 @@
+2026-12-24 14:09 FIT-307 Codex removed information criteria from fit records, computations and CLI output. Release build clean. 1199 tests passed. CLI fixture check verified four chi-square results and the updated JSON schema. Branch refactor/remove-information-criteria.
+
 ## 2026-12-24 14:00 — REL-306 cross-platform standalone publish
 - Confirmed no new remote branches or open PRs beyond `main` `32a5b99`.
 - Published `Publish/win-x64/OpdSimulator.App.exe` and `Publish/linux-x64/OpdSimulator.App` (self-contained single-file).
