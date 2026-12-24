@@ -869,3 +869,10 @@ Outputs: `Publish/win-x64/OpdSimulator.App.exe` (PE32+ GUI x86-64) and
 into an empty folder started and logged `Application started. Main window created.` The
 Windows executable was cross-published from Linux and was not executed on Windows in this
 session. `Publish/` is ignored by git.
+
+REL-308 verified on Windows 2026-12-24. The Linux output passed static ELF and native library checks only. Offline publish and Windows startup check from repository root in PowerShell
+
+```powershell
+foreach($rid in 'win-x64','linux-x64'){dotnet publish src/OpdSimulator.App -c Release -r $rid --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false -p:NuGetAudit=false -m:1 -p:UseSharedCompilation=false --source "$HOME/.nuget/packages" -o "Publish/$rid" > "logs/rel308-$rid.txt" 2>&1; Get-Content "logs/rel308-$rid.txt" -Tail 6}
+$folder=(New-Item -ItemType Directory -Force logs/rel308-smoke).FullName; Copy-Item Publish/win-x64/OpdSimulator.App.exe $folder; $app=Start-Process -FilePath "$folder/OpdSimulator.App.exe" -WorkingDirectory $folder -WindowStyle Hidden -PassThru; for($i=0;$i -lt 90;$i++){Start-Sleep -Milliseconds 500; $app.Refresh(); if($app.HasExited -or $app.MainWindowHandle -ne 0){break}}; $app | Select-Object HasExited,MainWindowTitle,Responding; if(!$app.HasExited){$app.CloseMainWindow()}; Get-Content "$folder/logs/app-*.log" -Tail 2
+```

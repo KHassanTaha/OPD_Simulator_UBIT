@@ -213,25 +213,25 @@ Fitting distribution: Exponential  (α = 0.05)
 Inter-arrival time   (n = 19)
   fitted: Exponential  rate = 0.2
   sample mean = 5 min  → implied rate 1/mean = 0.2/min
-  log-likelihood = -49.579   AIC = 101.159
+  log-likelihood = -49.579
   χ² = 76, df = 3, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 Service stage 'doctor'   (n = 6)
   fitted: Exponential  rate = 0.2
   sample mean = 5 min  → implied rate 1/mean = 0.2/min
-  log-likelihood = -15.657   AIC = 33.313
+  log-likelihood = -15.657
   χ² = 24, df = 3, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 Service stage 'reception'   (n = 20)
   fitted: Exponential  rate = 0.5
   sample mean = 2 min  → implied rate 1/mean = 0.5/min
-  log-likelihood = -33.863   AIC = 69.726
+  log-likelihood = -33.863
   χ² = 80, df = 3, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 Service stage 'screening'   (n = 20)
   fitted: Exponential  rate = 0.25
   sample mean = 4 min  → implied rate 1/mean = 0.25/min
-  log-likelihood = -47.726   AIC = 97.452
+  log-likelihood = -47.726
   χ² = 80, df = 3, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 p_exit = 0.7  (Screening 14, Doctor 6, Reception excluded 0)
@@ -263,13 +263,13 @@ Fitting distribution: Exponential  (α = 0.05)
 Inter-arrival time   (n = 49)
   fitted: Exponential  rate = 0.371
   sample mean = 2.694 min  → implied rate 1/mean = 0.371/min
-  log-likelihood = -97.558   AIC = 197.116
+  log-likelihood = -97.558
   χ² = 52, df = 5, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 Service stage 'screening'   (n = 50)
   fitted: Exponential  rate = 0.25
   sample mean = 4 min  → implied rate 1/mean = 0.25/min
-  log-likelihood = -119.315   AIC = 240.629
+  log-likelihood = -119.315
   χ² = 36.72, df = 6, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 p_exit = 0  (Screening 0, Doctor 50, Reception excluded 0)
@@ -281,13 +281,13 @@ Fitting distribution: Normal  (α = 0.05)
 Inter-arrival time   (n = 49)
   fitted: Normal  mean = 2.694, stddev = 2.242
   sample mean = 2.694 min  → implied rate 1/mean = 0.371/min
-  log-likelihood = -109.1   AIC = 222.199
+  log-likelihood = -109.1
   χ² = 52, df = 4, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 Service stage 'screening'   (n = 50)
   fitted: Normal  mean = 4, stddev = 3.206
   sample mean = 4 min  → implied rate 1/mean = 0.25/min
-  log-likelihood = -129.202   AIC = 262.404
+  log-likelihood = -129.202
   χ² = 38.32, df = 5, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 p_exit = 0  (Screening 0, Doctor 50, Reception excluded 0)
@@ -299,13 +299,13 @@ Fitting distribution: Lognormal  (α = 0.05)
 Inter-arrival time   (n = 49)
   fitted: Lognormal  mu = 0.701, sigma = 0.739
   sample mean = 2.694 min  → implied rate 1/mean = 0.371/min
-  log-likelihood = -89.101   AIC = 182.202
+  log-likelihood = -89.101
   χ² = 53.143, df = 4, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 Service stage 'screening'   (n = 50)
   fitted: Lognormal  mu = 1.036, sigma = 0.865
   sample mean = 4 min  → implied rate 1/mean = 0.25/min
-  log-likelihood = -115.5   AIC = 235
+  log-likelihood = -115.5
   χ² = 34.8, df = 5, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 p_exit = 0  (Screening 0, Doctor 50, Reception excluded 0)
@@ -317,13 +317,13 @@ Fitting distribution: Gamma  (α = 0.05)
 Inter-arrival time   (n = 49)
   fitted: Gamma  shape = 1.443, rate = 0.536
   sample mean = 2.694 min  → implied rate 1/mean = 0.371/min
-  log-likelihood = -93.679   AIC = 191.358
+  log-likelihood = -93.679
   χ² = 53.143, df = 4, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 Service stage 'screening'   (n = 50)
   fitted: Gamma  shape = 1.556, rate = 0.389
   sample mean = 4 min  → implied rate 1/mean = 0.25/min
-  log-likelihood = -116.586   AIC = 237.173
+  log-likelihood = -116.586
   χ² = 31.92, df = 5, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 p_exit = 0  (Screening 0, Doctor 50, Reception excluded 0)
@@ -335,13 +335,13 @@ Fitting distribution: Uniform  (α = 0.05)
 Inter-arrival time   (n = 49)
   fitted: Uniform  min = 1, max = 11
   sample mean = 2.694 min  → implied rate 1/mean = 0.371/min
-  log-likelihood = -112.827   AIC = 229.653
+  log-likelihood = -112.827
   χ² = 82.286, df = 4, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 Service stage 'screening'   (n = 50)
   fitted: Uniform  min = 1, max = 12
   sample mean = 4 min  → implied rate 1/mean = 0.25/min
-  log-likelihood = -119.895   AIC = 243.79
+  log-likelihood = -119.895
   χ² = 46.64, df = 5, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 p_exit = 0  (Screening 0, Doctor 50, Reception excluded 0)
@@ -355,25 +355,25 @@ Fitting distribution: Exponential  (α = 0.05)
 Inter-arrival time   (n = 49)
   fitted: Exponential  rate = 0.371
   sample mean = 2.694 min  → implied rate 1/mean = 0.371/min
-  log-likelihood = -97.558   AIC = 197.116
+  log-likelihood = -97.558
   χ² = 52, df = 5, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 Service stage 'doctor'   (n = 50)
   fitted: Exponential  rate = 0.2
   sample mean = 5 min  → implied rate 1/mean = 0.2/min
-  log-likelihood = -130.472   AIC = 262.944
+  log-likelihood = -130.472
   χ² = 33.2, df = 6, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 Service stage 'reception'   (n = 50)
   fitted: Exponential  rate = 0.5
   sample mean = 2 min  → implied rate 1/mean = 0.5/min
-  log-likelihood = -84.657   AIC = 171.315
+  log-likelihood = -84.657
   χ² = 201.84, df = 6, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 Service stage 'screening'   (n = 50)
   fitted: Exponential  rate = 0.25
   sample mean = 4 min  → implied rate 1/mean = 0.25/min
-  log-likelihood = -119.315   AIC = 240.629
+  log-likelihood = -119.315
   χ² = 36.72, df = 6, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 p_exit = 0  (Screening 0, Doctor 50, Reception excluded 0)
@@ -401,20 +401,20 @@ Fitting distribution: Exponential  (α = 0.05)
 Inter-arrival time   (n = 59)
   fitted: Exponential  rate = 0.868
   sample mean = 1.153 min  → implied rate 1/mean = 0.868/min
-  log-likelihood = -∞   AIC = ∞
+  log-likelihood = -∞
   χ² = 166.492, df = 6, p = 0 → Reject at α = 0.05
 Stage 'doctor': no usable service rows (skipped).
 ─────────────────────────────────────────────────────
 Service stage 'reception'   (n = 60)
   fitted: Exponential  rate = 0.405
   sample mean = 2.467 min  → implied rate 1/mean = 0.405/min
-  log-likelihood = -114.172   AIC = 230.344
+  log-likelihood = -114.172
   χ² = 83.467, df = 6, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 Service stage 'screening'   (n = 60)
   fitted: Exponential  rate = 0.331
   sample mean = 3.017 min  → implied rate 1/mean = 0.331/min
-  log-likelihood = -126.249   AIC = 254.498
+  log-likelihood = -126.249
   χ² = 97.067, df = 6, p = 0 → Reject at α = 0.05
 ─────────────────────────────────────────────────────
 p_exit = 1  (Screening 60, Doctor 0, Reception excluded 0)

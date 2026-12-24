@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Generates samples/sample_3stage_variable.csv, the G/G/c auto-fit success fixture.
+"""Generates samples/sample_3stage_variable.csv, the G/G/c variable service fixture.
 
 Usage:  python3 scripts/generate-3stage-variable-fixture.py
 Output: samples/sample_3stage_variable.csv  (deterministic, seed 42)
 
 WHY THIS FILE EXISTS
 --------------------
-Phase 8K's G/G/c auto-fit searches the five continuous families by AIC and applies
+Phase 8K's G/G/c auto-fit searches the five continuous families by chi-square and applies
 the winner. That success path had no fixture to run against, and the reason is
 worth recording because it is a property of the existing data, not a gap in it:
 
@@ -57,19 +57,9 @@ most to discriminate between.
 
 CHI-SQUARE p-VALUES ARE ~0 ON THIS FIXTURE, AND THAT IS REPORTED NOT FIXED
 -------------------------------------------------------------------------
-Every stage's lowest-AIC family comes back with p = 0.0000, i.e. the
-goodness-of-fit test REJECTS the family the fitter selected. The cause is the
-whole-minute lattice: rounding to integers makes the observations discrete, and
-no continuous family fits a discrete sample, so the chi-square correctly says
-"not this continuous model" while AIC still ranks one of them least-bad.
-
-This is left as-is deliberately. Making the p-values pretty would mean choosing
-a seed or a rounding rule for the purpose of producing a flattering number, and
-Phase 8K's own test ruling forbids pinning a "good" p-value. It is also the more
-instructive outcome: the badge reports AIC and the p-value side by side, so the
-app shows that SELECTING a family by AIC and ACCEPTING it by goodness-of-fit are
-two different questions with two different answers. That is a viva answer, not a
-defect. See D-152.
+Every stage has whole-minute service times. Rounding can cause continuous
+models to fail the chi-square test. If all candidates fail, auto-fit reports
+no winner. Keep the original seed and rounding to demonstrate this case.
 
 p_exit IS ZERO HERE, DELIBERATELY
 ---------------------------------
@@ -85,7 +75,7 @@ TWO DETAILS THAT LOOK LIKE BUGS AND ARE NOT
    probability 1 - e^(-0.5) = 39% at a 2-minute mean, and a zero-minute service
    is a data-quality artefact rather than a measurement. It also matters
    technically: a zero sends Gamma's density to +infinity at the origin and
-   produced the AIC = -inf defect fixed in D-156.
+   produced the non-finite score defect fixed in D-156.
 2. Times are written as whole minutes because the loader's clock format is
    H:MM. The variance the auto-fit needs survives the rounding; the chi-square
    bin count is computed on the loaded values, so it sees the same integers.

@@ -391,3 +391,6 @@ UI-283 [x] RunVisuals.cs, RunPanels.cs, SimulationResult.cs, PatientRecord.cs, R
 [x] FIT-304 D-304 MainViewModel, ConfigPanelViewModel, StageRow | Phase9CAutoFitTests.AutoFit_AlphaChangeAndReload_RetireOldSelections and Windows standalone startup
 
 [x] FIT-307 D-307 GeneralDistributionFitter, FittedDistribution, FitCommand | regression and CLI checks
+[x] REL-308 D-306 Publish/win-x64 and Publish/linux-x64 | package checks
+
+| DOC-309 | [x] | docs/USER_MANUAL.md, release/OPD-Simulator.zip | Text scan, embedded Help and ZIP checks, 1199 tests passed | D-309 |

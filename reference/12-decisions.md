@@ -131,7 +131,7 @@ the explicit path re-introduces the defect.
 |---|---|---|
 | D-231 | The family choice runs off the UI thread on load, with a generation counter so a newer file wins. | `src/OpdSimulator.App/ViewModels/MainViewModel.cs:196`, `:225-264`; `src/OpdSimulator.App/Services/AutoFitService.cs:34` |
 | D-232 | Data-derivable fields carry provenance (default vs user-set vs fitted). | `src/OpdSimulator.App/Models/FieldProvenance.cs:10` |
-| D-235 | The winning arrival family and AIC are exposed for the Input Analysis caption. | `src/OpdSimulator.App/ViewModels/ConfigPanelViewModel.cs:1163` |
+| D-235 | The winning arrival family and chi-square p-value are exposed for the Input Analysis caption. | `src/OpdSimulator.App/ViewModels/ConfigPanelViewModel.cs:1163` |
 | D-237 | A fit that cannot choose a family discloses why and writes nothing. | `src/OpdSimulator.App/Services/AutoFitService.cs:40` |
 | D-245 | A stage reverts to its previous model when a fitted spec is rejected. | `src/OpdSimulator.App/ViewModels/StageRow.cs:742` |
 

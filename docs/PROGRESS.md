@@ -1,4 +1,8 @@
-2026-12-24 14:09 FIT-307 Codex removed information criteria from fit records, computations and CLI output. Release build clean. 1199 tests passed. CLI fixture check verified four chi-square results and the updated JSON schema. Branch refactor/remove-information-criteria.
+2026-12-24 14:31 DOC-309 Codex refreshed fit references and the bundled report. Release build clean, 1199 tests passed. Verified both embedded manuals and Windows ZIP contents. Linux checked statically.
+
+2026-12-24 14:13 REL-308 Published standalone x64 builds at c92f9e4. Windows isolated window startup passed. Linux ELF and bundled runtime and Skia verified, no desktop runtime test.
+
+2026-12-24 14:09 FIT-307 Codex removed obsolete scores from fit records, computations and CLI output. Release build clean. 1199 tests passed. CLI fixture check verified four chi-square results and the updated JSON schema. Branch refactor/remove-information-criteria.
 
 ## 2026-12-24 14:00 — REL-306 cross-platform standalone publish
 - Confirmed no new remote branches or open PRs beyond `main` `32a5b99`.
@@ -801,7 +805,7 @@ In Progress
 9C.7 — stage-list reconciliation is partial (names adopted in place, count not adopted); owner ruling needed (B-014).
 
 What is complete:
-Steps 9C.4–9C.6, 9C.8 and 9C.9 are implemented and verified. One load runs a single pure off-thread `AutoFitService.Fit` pass; winners become the run's arrival and per-stage service families through the 9P `ApplyFittedShape` seam (never μ, never `ApplyFittedSpec`). Every auto-filled field discloses its family, AIC and χ² p-value; an explicit edit is `UserSet`, is honoured by the run, warns with the data winner and is cleared by `[Use the data fit]`. Effective p_exit/p_bypass are always disclosed; their fields are written from the fit only while the Parameters channel is live. The Input Analysis caption appends `· data's best fit: Family (AIC n)` only on override; the 8Z wait histogram is untouched. All provenance is in-memory only.
+Steps 9C.4–9C.6, 9C.8 and 9C.9 are implemented and verified. One load runs a single pure off-thread `AutoFitService.Fit` pass; winners become the run's arrival and per-stage service families through the 9P `ApplyFittedShape` seam (never μ, never `ApplyFittedSpec`). Every auto-filled field discloses its family and χ² p-value; an explicit edit is `UserSet`, is honoured by the run, warns with the data winner and is cleared by `[Use the data fit]`. Effective p_exit/p_bypass are always disclosed; their fields are written from the fit only while the Parameters channel is live. The Input Analysis caption appends `· data's best fit: Family` only on override; the 8Z wait histogram is untouched. All provenance is in-memory only.
 
 ### Verification table (§18)
 | Requirement | How verified | Evidence |
@@ -3500,7 +3504,7 @@ The first proposal let a stage enter μ *and* the family's raw parameters and re
 Test count is 19 over the 482 baseline, landing on the specified 501 exactly. The first draft of `Phase8KTests.cs` used two 6-case `[Theory]`s and standalone methods, which reported 32 cases and a 515 total; those are now single cases looping internally, so the suite count reflects behaviours specified rather than families enumerated.
 
 ### Not yet done
-8K.6 (G/G/c auto-fit — nothing subscribes to `AutoFitRequested` yet), 8K.7 (per-stage verification and AIC/p-value badge), 8K.8 (manual gate, screenshots, docs, final commit). `ServiceDistribution` / `MainViewModel` shim reads are still in place and are part of 8K.6.
+8K.6 (G/G/c auto-fit — nothing subscribes to `AutoFitRequested` yet), 8K.7 (per-stage verification and chi-square p-value badge), 8K.8 (manual gate, screenshots, docs, final commit). `ServiceDistribution` / `MainViewModel` shim reads are still in place and are part of 8K.6.
 
 ---
 
@@ -3699,7 +3703,7 @@ Branch: fix/post-merge-8e
 Status: In-Progress (committed and pushed; awaiting owner review/merge per §11.5)
 
 Done
-- Phase 8H — `GeneralDistributionFitter`: the auto-fit path that picks a family from data by AIC (D-145)
+- Phase 8H — `GeneralDistributionFitter`: the auto-fit path that picks a family from data (D-145)
 - Phase 8H — added the missing `Data → Core` project reference, the one edge AGENTS §4 always claimed
 - Phase 8H — `DistributionFitResult` + `GeneralFitResult` records, and the five family candidates with Deterministic excluded
 - Phase 8H — 13 tests including five synthetic-family recoveries and both sides of the `< 5` expected-bin-count boundary
@@ -3723,7 +3727,7 @@ Blocked
 None.
 
 Git State
-Commits made this session: `ea4aaa2` feat: general distribution fitter with AIC model selection (Phase 8H)
+Commits made this session: `ea4aaa2` feat: general distribution fitter with automatic model selection (Phase 8H)
 
 Pushed to origin: Yes — `ea4aaa2` on `fix/post-merge-8e`.
 
@@ -3748,17 +3752,17 @@ docs/TODO.md: modified (Phase 8H row [x])
 docs/PROGRESS.md: modified (this handoff)
 
 Decisions Made
-- D-145 — `GeneralDistributionFitter` selects a family by AIC over the existing Data fitters; Deterministic is excluded because it is a user choice, not a fit result; Data now references Core
+- D-145 — `GeneralDistributionFitter` selects a family over the existing Data fitters; Deterministic is excluded because it is a user choice, not a fit result; Data now references Core
 
 Assumptions Added/Changed
 - None. No new domain assumptions were introduced; 8H adds infrastructure only and changes no CONTEXT.md assumption.
 
 Notes for Next Session
-- **The Gamma/exponential margin is the number to remember: 1.87 AIC.** On exponential data the winner beats Gamma by under 2 AIC, because Gamma with k≈1 is nearly exponential. The test is deterministic at seed 42 so it will not flake, but do not present that recovery as robust evidence. Every other family wins by 100+ AIC. Gamma's own recovery wins by 394.6.
+- Gamma with shape near one closely resembles the exponential distribution.
 - **`ToSpec` is a translation layer, not a convenience.** The fitters report MathNet's shape–**rate** for Gamma and (μ, σ) of *ln X* for Lognormal; Core's samplers want shape–**scale** and mean/sd *of X*. Both are the D-144 trap in reverse. Do not "simplify" by passing fitted parameters straight through.
-- **Two rejection paths, deliberately different.** A candidate rejected before fitting has `Spec.Mean = NaN`; one rejected after fitting keeps its real diagnostics. `FitBest_RejectedBeforeFit_CarriesPlaceholderSpecWithNaNMean` and `FitBest_SmallSample_ExpectedBinCountBelow5_RejectsEveryCandidate` pin both. If you ever see NaN AICs in a report, the candidate never fitted.
+- **Two rejection paths, deliberately different.** A candidate rejected before fitting has `Spec.Mean = NaN`; one rejected after fitting keeps its real diagnostics. `FitBest_RejectedBeforeFit_CarriesPlaceholderSpecWithNaNMean` and `FitBest_SmallSample_ExpectedBinCountBelow5_RejectsEveryCandidate` pin both.
 - **Family identity is still a string in Data's public API** (`IDistributionFitter.Name`, used by `App/Services/FitsService.cs` and `Cli/Commands/FitCommand.cs`) and an enum in Core. `GeneralDistributionFitter.ToFamily` is the only bridge. Left alone because 8H forbids touching App and Cli — worth closing in a later phase.
-- **AIC picks the winner; a chi-square rejection does not disqualify.** A family whose p-value is below alpha can still win on likelihood, because the brief specified rejection only on the `< 5` rule. All five recovery winners pass their own chi-square, but a real dataset could in principle be won by a family its own test rejects. Flagged in D-145 as a known limitation.
+- Historical selection rule superseded by D-301. A rejected family cannot win.
 - **"n ≥ 20" does not mean "a usable fit".** With equal-probability bins the `< 5` rule also fires at n ∈ {20…24} and {26…29}. Both boundaries are pinned by tests.
 - `Data.Tests` sees Core transitively through Data; no test-project reference was added, and none is needed unless that changes.
 

@@ -750,4 +750,4 @@ stop mode — not the fix for the histogram the owner saw.
 
 [VERIFIED] FIT-304 Windows integration check at alpha 0.05 with 1/2/3 servers. Collected file selected Exponential arrivals and Gamma services. Regenerated seed-42 synthetic 120 selected Exponential for all four series. The older exponential-arrivals file had no automatic service fits. The retained defaults are fallback settings.
 
-[VERIFIED] FIT-307 CLI JSON retains logLikelihood and chi-square results. Consumers of the removed aic property need to update. Verified with sample_3stage_gof.csv.
+[VERIFIED] FIT-307 CLI JSON retains logLikelihood and chi-square results. Consumers of the removed score field need to update. Verified with sample_3stage_gof.csv.
