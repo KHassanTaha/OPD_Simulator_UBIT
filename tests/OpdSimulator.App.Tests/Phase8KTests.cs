@@ -666,13 +666,8 @@ public class Phase8KTests
     public void AutoFit_Succeeds_SetsBadgeAndShowsConfiguredNotation()
     {
         // Why it matters: this is the whole point of G/G/c. The user names no family,
-        // the fitter picks one from the data, and the panel has to say which — with a
-        // number the user can check.
-        //
-        // Deliberately NOT asserting a particular winning family or a "good" p-value
-        // (owner ruling): both are properties of the data, not of the code. What must
-        // hold is that a family was chosen, that the reported AIC is a real number, and
-        // that the user's G/G/1 request is still on screen afterwards.
+        // the fitter selects one from the data.
+        // A successful fit shows its p-value and the configured model shortcut.
         var (panel, row) = ScreeningWithData();
         Assert.Null(row.AutoFitBadge);
 
@@ -831,10 +826,7 @@ public class Phase8KTests
     }
 
     /// <summary>
-    /// Asserts a user-facing string carries no non-finite number. Phase 8K's gate item
-    /// 3(j): an AIC of -inf, +inf or NaN is always a bug, and it reached the UI once
-    /// already (D-156), so it is checked at the point it would be read rather than only
-    /// at the fitter that produced it.
+    /// Checks that the fit badge displays only finite numbers.
     /// </summary>
     private static void AssertNoNonFiniteNumber(string text)
     {

@@ -7,7 +7,6 @@ general queueing literature is marked.
 |---|---|---|
 | **α (alpha)** | Significance level for every chi-square verdict; default 0.05 | `src/OpdSimulator.App/Services/FitsService.cs:16` |
 | **Admitted** | An arrival that passed the calendar window and the daily cap; results report it per session | `src/OpdSimulator.Core/Engine/SimulationResult.cs:84` |
-| **AIC** | Akaike information criterion; the selector among chi-square-acceptable fits | `src/OpdSimulator.Data/Fitting/GeneralDistributionFitter.cs:93` |
 | **Amber** | Stability band for 0.9 ≤ ρ < 1.0 | `src/OpdSimulator.Core/Engine/StabilityVerdict.cs:12` |
 | **Backlog** | Queue + in-service patients at the close of a session's arrivals | `src/OpdSimulator.Core/Engine/SimulationResult.cs:116` |
 | **Bypass (p_bypass)** | Share of patients routed past the skipped stage straight to the terminal stage | `src/OpdSimulator.Core/Stages/NetworkTopology.cs:42` |

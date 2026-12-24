@@ -7,15 +7,7 @@ using OpdSimulator.Data.Fitting;
 /// Pins the protection <see cref="LognormalFitter"/> already had, so it cannot be lost.
 /// </summary>
 /// <remarks>
-/// WHY this file exists even though no production code changed: the sibling defect fixed
-/// in <see cref="GammaFitter"/> was a non-finite log-likelihood corrupting AIC, and
-/// Lognormal is exposed to the same arithmetic — MathNet's <c>LogNormal.Density(0)</c>
-/// is 0, so log(0) = −∞ and the likelihood sum would be −∞, giving AIC = +∞. Lognormal
-/// does not need the same repair because it refuses the whole family when any sample
-/// is non-positive, so the corrupted sum is never reached. That refusal was load-bearing
-/// and undocumented as such; these tests make the guarantee explicit so a future
-/// "optimisation" that aligns Lognormal with Gamma's exclude-and-fit behaviour has to
-/// notice that it is removing a guard.
+/// Lognormal fitting requires strictly positive values because it uses log durations.
 /// <para>
 /// The two fitters' different behaviour is deliberate, not an inconsistency to be
 /// averaged away: for Lognormal a zero is unrepresentable in the estimator itself
@@ -78,11 +70,8 @@ public class LognormalFitterTests
     }
 
     [Fact]
-    public void GeneralFitter_NoAcceptedCandidateReportsNonFiniteAic_WhenZerosPresent()
+    public void GeneralFitter_EligibleCandidatesHaveValidPValues_WhenZerosPresent()
     {
-        // The property the Gamma fix restored, asserted across the whole search so a
-        // future family added to CandidateArray is covered by the same guarantee. Only
-        // accepted candidates are scored; a rejected one carries NaN by design.
         var samples = Enumerable.Range(1, 40).Select(i => 1.0 + (i % 5)).ToList();
         samples.Add(0.0);
         samples.Add(0.0);
@@ -91,9 +80,6 @@ public class LognormalFitterTests
 
         var accepted = result.AllCandidates.Where(c => !c.Rejected).ToList();
         Assert.NotEmpty(accepted);
-        Assert.All(accepted, c =>
-            Assert.True(
-                double.IsFinite(c.Aic),
-                $"{c.Family} was accepted with a non-finite AIC ({c.Aic})."));
+        Assert.All(accepted, c => Assert.InRange(c.ChiSquare!.PValue, 0.0, 1.0));
     }
 }

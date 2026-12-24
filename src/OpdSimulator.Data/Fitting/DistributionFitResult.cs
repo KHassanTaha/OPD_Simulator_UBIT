@@ -12,10 +12,6 @@ using OpdSimulator.Core.Distributions;
 /// <param name="Spec">The fitted parameters, ready to build
 /// a sampler from.</param>
 /// <param name="LogLikelihood">Sum of log-pdf at each sample.</param>
-/// <param name="Aic">Akaike Information Criterion
-/// (2k − 2·ln L).</param>
-/// <param name="Bic">Bayesian Information Criterion
-/// (k·ln n − 2·ln L).</param>
 /// <param name="ChiSquare">Chi-square goodness of fit. Null
 /// when the family is Deterministic or when the fit was
 /// rejected before chi-square.</param>
@@ -27,8 +23,6 @@ public sealed record DistributionFitResult(
     DistributionFamily Family,
     DistributionSpec Spec,
     double LogLikelihood,
-    double Aic,
-    double Bic,
     ChiSquareResult? ChiSquare,
     bool Rejected,
     string? RejectionReason);

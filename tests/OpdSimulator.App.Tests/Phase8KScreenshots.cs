@@ -25,8 +25,7 @@ namespace OpdSimulator.App.Tests;
 /// DIFFERENT families at once, which is the thing 8J's single-family model could
 /// not represent.</item>
 /// <item><c>phase-8k-gg1-autofit.png</c> — a G/G/1 stage after the family search
-/// ran: the fitted family, its finite AIC and its p-value in the badge, with the
-/// user's G/G/1 notation still on screen.</item>
+/// ran, showing the fitted family and its chi-square p-value.</item>
 /// <item><c>phase-8k-verification-mixed.png</c> — the simulation-verification
 /// cards after a real mixed-family run, i.e. D-157's configured-spec verdicts.</item>
 /// <item><c>phase-8k-gamma-uniform-parameters.png</c> — the two families whose

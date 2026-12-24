@@ -102,13 +102,13 @@ distribution family is chosen separately by the auto-fit:
 `GeneralDistributionFitter.FitBest` (`src/OpdSimulator.Data/Fitting/GeneralDistributionFitter.cs:93`)
 evaluates every family, runs `ChiSquareTest.Run`
 (`src/OpdSimulator.Data/Fitting/ChiSquareTest.cs:33`) on each, rejects the
-failures, and selects the lowest AIC among the survivors. `ToSpec`
+failures, and selects the simplest eligible fit. `ToSpec`
 (`src/OpdSimulator.Data/Fitting/GeneralDistributionFitter.cs:277`) produces the `DistributionSpec` the run
 will carry.
 
 The winning spec is applied to the stage row by `StageRow.ApplyFittedSpec`
 (`src/OpdSimulator.App/ViewModels/StageRow.cs:832`), which also records the
-AIC and the fit badge (`:204`, `:218`).
+chi-square p-value in the fit badge (`:204`, `:218`).
 
 ### Step 6: binding
 

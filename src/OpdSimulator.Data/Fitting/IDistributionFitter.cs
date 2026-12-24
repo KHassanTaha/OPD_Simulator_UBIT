@@ -6,9 +6,7 @@ namespace OpdSimulator.Data.Fitting;
 /// <remarks>
 /// One implementation per supported family (Exponential, Normal, Log-normal,
 /// Gamma, Uniform). Fitting is MLE or method-of-moments (see each fitter's docs);
-/// the returned <see cref="FittedDistribution"/> bundles parameters, likelihood
-/// and AIC so downstream consumers and the chi-square test need no special cases
-/// per family.
+/// the result exposes the same parameter and probability interfaces for each family.
 /// </remarks>
 public interface IDistributionFitter
 {

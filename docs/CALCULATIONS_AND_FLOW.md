@@ -66,10 +66,6 @@ Terms are listed alphabetically. Each entry gives the term, a plain-language
 definition, and the section where it is used. If you meet a term in the body of
 the document before you look it up here, it will be explained again at that point.
 
-**Akaike Information Criterion** — A single number that scores how well a
-statistical model explains a set of measurements, after subtracting a penalty for
-how many adjustable settings the model needed. Lower is better. Section 2.7.
-
 **Alpha (α)** — The Greek letter alpha, read aloud "AL-fuh", used for the
 significance level: the threshold a p-value is compared against. The program uses
 0.05. Section 2.6.
@@ -82,10 +78,6 @@ with the Greek letter lambda (λ). Section 2.4.
 
 **Auto-fit** — Letting the program choose which distribution shape matches the
 data, instead of the user naming one. Section 6.
-
-**Bayesian Information Criterion** — A score like the Akaike Information
-Criterion, but with a harsher penalty for extra adjustable settings. Lower is
-better. Section 2.7.
 
 **Bin** — One of several labelled buckets that a set of measurements is sorted
 into, so the program can count how many landed in each. Section 2.6.
@@ -1347,7 +1339,7 @@ add up all the logarithms.
 Service stage 'screening'   (n = 20)
   fitted: Exponential  rate = 0.25
   sample mean = 4 min  → implied rate 1/mean = 0.25/min
-  log-likelihood = -47.726   AIC = 97.452
+  log-likelihood = -47.726
 ```
 
 ### 2.5.2 Normal
@@ -1408,7 +1400,7 @@ family Normal:
 
 ```text
   fitted: Normal  mean = 4, stddev = 3.206
-  log-likelihood = -129.202   AIC = 262.404
+  log-likelihood = -129.202
   χ² = 38.32, df = 5, p = 0 → Reject at α = 0.05
 ```
 
@@ -1470,7 +1462,7 @@ family Lognormal:
 
 ```text
   fitted: Lognormal  mu = 1.036, sigma = 0.865
-  log-likelihood = -115.5   AIC = 235
+  log-likelihood = -115.5
   χ² = 34.8, df = 5, p = 0 → Reject at α = 0.05
 ```
 
@@ -1525,10 +1517,7 @@ digits than that.
 **A deliberate asymmetry, worth stating plainly.** If a measured value is zero, the
 Gamma Probability Density Function **diverges** at zero whenever the fitted shape
 is below 1 — it goes to infinity. Taking the logarithm gives infinity, adding them
-up gives infinity, and the Akaike Information Criterion in Section 2.7 then becomes
-minus infinity, which beats every real number. The Gamma family would then win the
-family search on **any** data containing a single zero, regardless of how well it
-actually fits. This is not a guess; it was observed on a sample file.
+up gives an infinite log-likelihood.
 
 The program therefore excludes zeros from the Gamma **log-likelihood sum** while
 still computing the moment estimates from the full sample. This is a numerical
@@ -1561,7 +1550,7 @@ family Gamma:
 
 ```text
   fitted: Gamma  shape = 1.556, rate = 0.389
-  log-likelihood = -116.586   AIC = 237.173
+  log-likelihood = -116.586
   χ² = 31.92, df = 5, p = 0 → Reject at α = 0.05
 ```
 
@@ -1604,7 +1593,7 @@ family Uniform:
 
 ```text
   fitted: Uniform  min = 1, max = 12
-  log-likelihood = -119.895   AIC = 243.79
+  log-likelihood = -119.895
   χ² = 46.64, df = 5, p = 0 → Reject at α = 0.05
 ```
 
@@ -1900,212 +1889,13 @@ public static int BinCount(int sampleSize)
 
 ## 2.7 Comparing candidate distributions
 
-**What this step does:** It fits several families to the same data and ranks them,
-so the program can say which one describes the data best.
+The app fits Exponential, Normal, Lognormal, Gamma and Uniform separately for external arrival gaps and for each stage’s service times. Deterministic is a manual choice.
 
-**Why it matters:** Section 2.6 answers "is this family good enough?". This
-section answers the better question: "of all the families, which one is best?"
+A series needs at least 20 observations. The expected count must reach five per bin. The Pearson test rejects candidates with p below the chosen significance level. Among eligible fits with p ≥ α, prefer fewer fitted parameters. Break equal-complexity ties by higher p, then stable candidate order.
 
-### The problem with just using the likelihood
+For example, when both Exponential and Gamma pass, Exponential has one free parameter and Gamma has two. The program selects Exponential. This is a simplicity preference. A large p-value does not prove a model is true.
 
-The obvious approach is to fit each family and pick the one with the highest
-likelihood. That is wrong, and the reason is worth understanding because it is
-general.
-
-A family with **more adjustable settings** can always fit the data better. It can
-bend itself around the measurements instead of forcing them into a shape. So the
-family with the most settings will usually win on raw likelihood — not because it
-describes the data better, but because it has more freedom to cheat.
-
-The fix is to **charge the family for its freedom**.
-
-### The Akaike Information Criterion
-
-**In plain language.** A single score that rewards a model for explaining the data
-well and **charges it for every adjustable setting it used**. Lower is better.
-
-Its name is the Akaike Information Criterion. Two places in the source name it, in
-two spellings: the property on a single fit is `AIC`, and the property on the
-ranked result is `Aic`. The headless program prints it under three capital letters,
-which is where you will meet it in the committed run.
-
-**The formula.**
-
-```text
-Akaike Information Criterion = (2 x number_of_settings) - (2 x log_likelihood)
-```
-
-Note the sign, because it is the opposite of the rule the reader expects. The log
-likelihood is a large negative number, and this formula **subtracts** it. That
-flips its direction: a better fit has a log likelihood *nearer zero*, so it
-contributes a *smaller* number, so the score comes out **lower**. That is the whole
-reason lower is better here, even though higher was better for the raw likelihood.
-
-The penalty term works the other way — more settings means a larger score. So the
-score rises when a family merely has more freedom, and falls when a family genuinely
-explains the data better. It is that contest, and not a rule that always goes one
-way, that makes the score meaningful.
-
-**Worked example, comparing two families on the same fifty screening measurements
-from File B.** The two log likelihoods and the two setting counts are:
-
-| Family | Settings | Log likelihood |
-|---|---|---|
-| Exponential | 1 | -119.315 |
-| Lognormal | 2 | -115.5 |
-
-For the Exponential family:
-
-```text
-score = (2 x 1) - (2 x -119.315)
-      = 2 + 238.63
-      = 240.63
-```
-
-For the Lognormal family:
-
-```text
-score = (2 x 2) - (2 x -115.5)
-      = 4 + 231
-      = 235
-```
-
-The Lognormal family scores **235** against the Exponential family's **240.63**.
-Lower wins, so the Lognormal family describes File B's screening times better.
-
-Both numbers match the committed run exactly.
-
-### The Bayesian Information Criterion
-
-**In plain language.** The same idea, with a heavier charge. Instead of adding
-two per setting, it adds the natural logarithm of the number of measurements. With
-a sample of any decent size, that is a much bigger charge, so this score punishes
-extra settings harder.
-
-**The formula.**
-
-```text
-Bayesian Information Criterion
-    = (number_of_settings x natural_logarithm_of(number_of_measurements))
-      - (2 x log_likelihood)
-```
-
-**Worked example, the same two families.** With fifty measurements, the natural
-logarithm of 50 is approximately 3.912. For the Exponential family, with one
-setting:
-
-```text
-score = (1 x 3.912) - (2 x -119.315)
-      = 3.912 + 238.63
-      = 242.542
-```
-
-For the Lognormal family, with two settings:
-
-```text
-score = (2 x 3.912) - (2 x -115.5)
-      = 7.824 + 231
-      = 238.824
-```
-
-Same winner, larger gap. Both scores are strictly larger than the Akaike
-Information Criterion scores for the same families, because the natural logarithm
-of 50 is larger than 2. That is expected: this criterion charges more.
-
-### Why the automatic fitter uses both
-
-Because they can disagree, and the disagreement is informative. The Akaike
-Information Criterion charges 2 per setting. The Bayesian Information Criterion
-charges the natural logarithm of the sample size per setting, which is more for
-any sample above about 8. So the second criterion is harsher on extra settings, and
-can prefer a simpler family when the two families fit almost equally well.
-
-The automatic fitter in Section 6 therefore sorts by the Akaike Information
-Criterion first and uses the Bayesian Information Criterion only to break a tie.
-
-**Two thresholds the automatic fitter applies, both of them refusals rather than
-adjustments.** They exist so that the fitter reports "not enough to go on" instead
-of a confident number built on too little. They fire at different moments, which
-matters for reading the output.
-
-| Threshold | Value | When it is checked | What happens below it |
-|---|---|---|---|
-| Minimum number of measurements | 20 | Before any family is fitted | No family is fitted at all. Each is reported as rejected with the reason `insufficient samples (< 20)`. |
-| Smallest acceptable expected bin count | 5 | After a family is fitted, before it is ranked | That family is rejected with the reason `expected bin count below 5`, and the next family is considered. |
-
-The first threshold is why File A is the smallest file this document uses for
-fitting: it has exactly twenty screening measurements, which is the minimum, not a
-comfortable margin above it. The second is the stricter half of a two-part guard —
-the chi-square test on its own refuses below 1, and the automatic fitter refuses
-below 5.
-
-### The full comparison, as the committed run reports it
-
-All five families, all fitted to the same fifty screening measurements from File
-B. This is the complete output, copied from `docs/sample_run_reference.txt`, block
-"B2":
-
-| Family | Fitted settings | Log likelihood | Akaike score |
-|---|---|---|---|
-| Exponential | rate = 0.25 | -119.315 | 240.629 |
-| Normal | mean = 4, spread = 3.206 | -129.202 | 262.404 |
-| Lognormal | mu = 1.036, sigma = 0.865 | -115.5 | 235 |
-| Gamma | shape = 1.556, rate = 0.389 | -116.586 | 237.173 |
-| Uniform | min = 1, max = 12 | -119.895 | 243.79 |
-
-Sorted best to worst: **Lognormal, Gamma, Exponential, Uniform, Normal.**
-
-The reading: the Lognormal family explains these fifty screening measurements best,
-and the Normal family explains them worst. The Normal family's poor showing is not
-surprising — a bell shape cannot describe a set with a long slow tail, which real
-screening times have.
-
-**One honest caveat about this particular table.** Every one of the five chi-square
-verdicts in that block reads "Reject". Section 2.6 explains why: these are small
-samples from synthetic teaching files, and a good ranking among bad candidates is
-still a set of bad candidates. A ranking says which of these five is the least
-wrong. It does not say any of them is right. Section 6 explains what the automatic
-fitter does with that situation.
-
-**Code reference.** `FittedDistribution`, in
-`src/OpdSimulator.Data/Fitting/FittedDistribution.cs`, computes the Akaike score
-for a single fit:
-
-```csharp
-AIC = 2 * parameters.Count - 2 * logLikelihood; // AIC = 2k − 2·LL
-```
-
-`GeneralDistributionFitter`, in
-`src/OpdSimulator.Data/Fitting/GeneralDistributionFitter.cs`, computes **both**,
-because it is the only place that compares across families:
-
-```csharp
-int k = ParameterCount(family);
-double logLikelihood = fit.LogLikelihood;
-double aic = (2 * k) - (2 * logLikelihood);
-double bic = (k * Math.Log(samples.Count)) - (2 * logLikelihood);
-```
-
-The result is stored on the record `DistributionFitResult`, whose properties are
-named `Aic`, `Bic`, `LogLikelihood`, `ChiSquare`, `Rejected`, and
-`RejectionReason`. `GeneralDistributionFitter.ChooseBest` is the ranking, in three
-lines:
-
-```csharp
-var ranked = candidates
-    .Where(c => !c.Rejected)
-    .OrderBy(c => c.Aic)
-    .ThenBy(c => c.Bic)
-    .ThenByDescending(c => c.ChiSquare?.PValue ?? double.NegativeInfinity)
-    .ToList();
-```
-
-Lowest Akaike score first; ties broken by the Bayesian score; further ties broken
-by the larger p-value, meaning the family that failed to be rejected more
-comfortably.
-
----
-
+If no candidate qualifies, the app displays a warning and retains the configured family. Manual overrides still apply. See `GeneralDistributionFitter.ChooseBest`.
 ## 2.8 The observation window and two arrival rates
 
 **What this step does:** It works out how much **operating** time the loaded data
@@ -2286,7 +2076,7 @@ The committed output shows all three stages of it: the log likelihood, the error
 line, and the failure to write the report.
 
 ```text
-  log-likelihood = -∞   AIC = ∞
+  log-likelihood = -∞
 ```
 
 ```text

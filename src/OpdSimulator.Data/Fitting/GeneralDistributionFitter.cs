@@ -9,10 +9,7 @@ using OpdSimulator.Core.Distributions;
 /// <remarks>
 /// <para>
 /// This is the auto-fit path (G/G/1): given observations, it decides which family
-/// describes them instead of trusting a user-picked family. It orchestrates the
-/// existing per-family fitters — it never re-derives an MLE — and adds the two
-/// things the individual fitters do not provide: diagnostics (AIC/BIC)
-/// and a chi-square sanity check.
+/// describes the sample. Individual fitters estimate parameters before chi-square testing.
 /// </para>
 /// <para>
 /// <b>Orchestration lives here, not in the Engine.</b> Core does not reference Data,
@@ -115,7 +112,7 @@ public static class GeneralDistributionFitter
         return new GeneralFitResult(best, candidates);
     }
 
-    /// <summary>Free parameter count k, the AIC/BIC penalty term.</summary>
+    /// <summary>Prefer fewer free parameters among eligible fits.</summary>
     private static int ParameterCount(DistributionFamily family) => family switch
     {
         // Exponential is the only one-parameter family: λ is fully determined by x̄.
@@ -160,11 +157,7 @@ public static class GeneralDistributionFitter
 
         if (!IsUsable(spec))
             return RejectedWithoutFit(family, "fitted parameters are not finite");
-
-        int k = ParameterCount(family);
         double logLikelihood = fit.LogLikelihood;
-        double aic = (2 * k) - (2 * logLikelihood);
-        double bic = (k * Math.Log(samples.Count)) - (2 * logLikelihood);
 
         ChiSquareResult chiSquare;
         try
@@ -176,18 +169,16 @@ public static class GeneralDistributionFitter
             // ChiSquareTest throws on an unusable alpha, too few expected counts, or
             // degenerate degrees of freedom. The fit itself is still valid, so it is kept
             // and only the candidate is disqualified.
-            return RejectedAfterFit(family, $"chi-square test unavailable: {ex.Message}", spec, logLikelihood, aic, bic, null);
+            return RejectedAfterFit(family, $"chi-square test unavailable: {ex.Message}", spec, logLikelihood, null);
         }
 
         if (chiSquare.Expected.Min() < MinimumExpectedBinCount)
-            return RejectedAfterFit(family, "expected bin count below 5", spec, logLikelihood, aic, bic, chiSquare);
+            return RejectedAfterFit(family, "expected bin count below 5", spec, logLikelihood, chiSquare);
 
         return new DistributionFitResult(
             Family: family,
             Spec: spec,
             LogLikelihood: logLikelihood,
-            Aic: aic,
-            Bic: bic,
             ChiSquare: chiSquare,
             Rejected: false,
             RejectionReason: null);
@@ -219,8 +210,6 @@ public static class GeneralDistributionFitter
             // mistaken for an estimate; callers must check Rejected before using the spec.
             Spec: new DistributionSpec(family, double.NaN),
             LogLikelihood: double.NaN,
-            Aic: double.NaN,
-            Bic: double.NaN,
             ChiSquare: null,
             Rejected: true,
             RejectionReason: reason);
@@ -240,16 +229,12 @@ public static class GeneralDistributionFitter
         string reason,
         DistributionSpec spec,
         double logLikelihood,
-        double aic,
-        double bic,
         ChiSquareResult? chiSquare)
     {
         return new DistributionFitResult(
             Family: family,
             Spec: spec,
             LogLikelihood: logLikelihood,
-            Aic: aic,
-            Bic: bic,
             ChiSquare: chiSquare,
             Rejected: true,
             RejectionReason: reason);

@@ -161,8 +161,8 @@ separate tracked file.
 | `tests/OpdSimulator.Data.Tests/LoaderTests.cs` | 7 | CSV header/rows, missing trailing field → empty string, first-worksheet Excel read, factory dispatch by extension, missing file |
 | `tests/OpdSimulator.Data.Tests/DataValidatorTests.cs` | 18 | Every rule: missing column, unmatched stage column, empty row, missing cell, invalid departure stage, out-of-order arrival, end-before-start, all issues collected, throwing vs non-throwing API, and the owner's validity table of rejected rows |
 | `tests/OpdSimulator.Data.Tests/FittingTests.cs` | 15 | Each fitter recovers its parameters within 5 %; `FromSpec` conversions for all five families; `FromSpec` carries no likelihood; rejected spec names the missing field |
-| `tests/OpdSimulator.Data.Tests/GeneralDistributionFitterTests.cs` | 13 | Family selection on 2,000-sample synthetic data per family; sample-size floor; AIC ordering against a manual calculation; `Deterministic` is not a candidate; a rejected candidate carries a NaN mean |
-| `tests/OpdSimulator.Data.Tests/GammaFitterTests.cs` | 7 | Zeros are excluded from likelihood but kept for the moment match; AIC stays finite so Gamma cannot win by default |
+| `tests/OpdSimulator.Data.Tests/GeneralDistributionFitterTests.cs` | 13 | Family selection on 2,000-sample synthetic data per family; sample-size floor; manual chi-square recomputation; `Deterministic` is not a candidate; a rejected candidate carries a NaN mean |
+| `tests/OpdSimulator.Data.Tests/GammaFitterTests.cs` | 7 | Zeros are excluded from likelihood but kept for the moment match; zero observations remain in chi-square counts |
 | `tests/OpdSimulator.Data.Tests/LognormalFitterTests.cs` | 5 | Any non-positive sample is refused with the named reason |
 | `tests/OpdSimulator.Data.Tests/ChiSquareTests.cs` | 4 | √n bin rule clamped to 5–20; every sample binned; exponential data not rejected; uniform data rejected against an exponential |
 | `tests/OpdSimulator.Data.Tests/PreprocessTests.cs` | 10 | Inter-arrival gap, stage detection by column pair, p_exit counting, computed-column export, bypass counted separately, undefined p_exit when every row bypassed |

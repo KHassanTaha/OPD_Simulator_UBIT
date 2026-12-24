@@ -65,7 +65,7 @@ the chosen distribution is a believable model of the data ("p ≥ 0.05 → fits"
 ## Step 4 — A distribution is fitted (optional but automatic)
 
 For each series we fit candidate distributions by maximum likelihood (exponential,
-normal, lognormal, gamma, uniform), test each with chi-square, and rank them by AIC.
+normal, lognormal, gamma, uniform) and test each with chi-square.
 The best one wins. You can also just pick a family yourself from the dropdown — this
 is **Path A (fit from data)**. If you'd rather type λ and μ by hand with no file at
 all, that's **Path B (manual entry)**. Both paths end in the same settings object and
@@ -285,8 +285,7 @@ fit rejected iff p < α                       (:72)   — α = 0.05 default (Fit
 Exponential/Normal/Lognormal/Gamma/Uniform (`:52-59`); Deterministic excluded
 (`:23-26`); a fit/χ² exception marks that candidate rejected rather than crashing
 (`:139-180`); extra rejection if minimum expected bin count < 5 (`:50`, `:183-184`);
-`AIC = 2k − 2 ln L` (`:167`), `BIC = k ln n − 2 ln L` (`:168`); winner = lowest AIC →
-lowest BIC → highest p (`:200-209`).
+Among eligible fits with p ≥ α, prefer fewer fitted parameters. Break equal-complexity ties by higher p, then stable candidate order.
 
 `FittedDistribution.cs:28-45` captures MathNet density/CDF/inverse-CDF;
 `FromSpec` (`:111+`) rebuilds a configured distribution for output-side verification
@@ -672,7 +671,7 @@ the FR-UI-17 error treatment.
 | Command | Output |
 |---|---|
 | `simulate-params` / `simulate-data` / `simulate-network` | run + metrics; `simulate-network` prints resolved `Sessions`, window, cap (`SimulateNetworkCommand.cs:222-238`) |
-| `fit` | per-dataset fit: `n`, params, sample mean, log-likelihood, AIC, χ², df, p, decision (`FitCommand.cs:129-141`); writes `logs/fit-yyyyMMdd-HHmmss.json` with bin edges/observed/expected and p_exit/p_bypass (`:143-231`) |
+| `fit` | per-dataset fit: `n`, params, sample mean, log-likelihood, χ², df, p, decision (`FitCommand.cs:129-141`); writes `logs/fit-yyyyMMdd-HHmmss.json` with bin edges/observed/expected and p_exit/p_bypass (`:143-231`) |
 | `trace` | deterministic text trace, default `detailed`, `--real-start` 08:15, `TextWriterTraceSink`, 10,000-minute horizon (`TraceCommand.cs:124-181`) |
 | `export` | one row per patient: `patient_id, departure_stage, arrival_minutes, inter_arrival_minutes`, then per-stage `_start/_end/_service_minutes`; invariant culture, `0.######` (`DataExporter.cs:42-91`) |
 | `verify` | prints every `ValidationIssue`; exit 0 clean / 1 issues / 2 usage |

@@ -266,8 +266,7 @@ which was the actual bug in the earlier draft where a row could name both a μ
 and a raw parameter.
 
 **Route 2, from the data.** Load a file, set a stage to `G/G/c`, and the
-simulator runs an AIC search across all six families against that stage's
-historical service times. It then keeps your `G/G/c` on screen, shows a badge
+simulator tests five candidate families against the stage’s service times using chi-square. When a fit qualifies, it shows a badge
 naming the winner, fills μ **only if you left it blank**, and copies across
 the spread the winning family needs. The family is the fitter's decision; the
 μ stays yours.
