@@ -45,7 +45,6 @@ public sealed class PresetLifecycleTests
             },
             RunMode = "ClinicDay",
             Days = "5",
-            DailyCap = "85",
             StartDay = "Monday",
             Duration = "OneHour",
             CustomMinutes = "10000",

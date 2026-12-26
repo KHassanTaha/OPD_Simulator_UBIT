@@ -129,7 +129,6 @@ public class Phase9PResolutionTests
         vm.ParametersIsOptionalEnabled = true;
         vm.ManualLambda.Value = "0.5";
         vm.PExit.Value = "0.4";
-        vm.DailyCap.Value = ""; // unlimited: the 85 default would cap offered load
 
         var topology = ExpectedTopology(vm, exitProbability: 0.4);
 
@@ -240,8 +239,8 @@ public class Phase9PResolutionTests
         // while the banner said nothing at all, leaving the user with a dead button
         // and no explanation.
         var vm = ManualPanel();
-        vm.SignificanceLevel.Value = "1.5";
-        vm.ValidateSignificanceLevel();
+        vm.PExit.Value = "1.5";
+        vm.ValidatePExit();
 
         Assert.False(vm.StartIsEnabled);
         Assert.False(string.IsNullOrWhiteSpace(vm.StartBlockedMessage));

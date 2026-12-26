@@ -95,7 +95,7 @@ public class Phase8LScreenshot
                 binding,
                 "Exponential",
                 panel.StageServiceFamilies,
-                panel.SignificanceLevelForRun);
+                FitsService.DefaultAlpha);
 
             // The list the APP hands the tab — panel rows straight through
             // StageServiceFamilies — must carry three DISTINCT families. Asserting

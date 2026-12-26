@@ -125,23 +125,6 @@ public class Phase8T2SessionMetricsTests
     }
 
     [Fact]
-    public void SessionAfterACapLimitedSession_StillReportsItsOwnFigures()
-    {
-        // The daily cap resets each session (D-009), so a capped run must NOT be
-        // read as "session 2 served nobody" — it served its own single patient. This
-        // is the case a sample-order inference would get wrong: the second session's
-        // one wait would otherwise be attributed to the first session's block.
-        var topology = NetworkTopology.CreateSingleStage(0.4, 0.8, serverCount: 1, "Reception");
-        var result = new Engine(new SeededRandomSource(), Log)
-            .Run(topology, new ClinicCalendar(), generatorDays: 2, dailyCap: 1, seed: 42);
-
-        var stage = Assert.Single(result.StageMetrics);
-        Assert.Equal(2, stage.PatientsServedBySession.Count);
-        Assert.Equal(new[] { 1, 1 }, stage.PatientsServedBySession);
-        Assert.All(stage.MeanWaitMinutesBySession, mean => Assert.NotNull(mean));
-    }
-
-    [Fact]
     public void HorizonRun_ReportsOneImplicitSessionWithWholeRunFigures()
     {
         // A horizon run has no operating sessions, but the per-session shape must

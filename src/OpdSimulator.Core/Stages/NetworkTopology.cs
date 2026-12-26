@@ -38,18 +38,13 @@ public sealed class NetworkTopology
     /// probabilistically (Screening = 1); −1 for no probabilistic exit.</param>
     /// <param name="exitProbability">Probability p_exit that a patient leaves after the exit stage,
     /// in [0, 1). Ignored when <paramref name="exitStageIndex"/> is −1.</param>
-    /// <param name="screeningArrivalCap">Maximum admitted rate into
-    /// <paramref name="screeningCapStageIndex"/> in patients per minute — the daily cap
-    /// divided by the session length. null for no cap (D-190).</param>
-    /// <param name="screeningCapStageIndex">Index of the stage the admitted-load cap applies
-    /// to. −1 when no cap is configured.</param>
+    /// <param name="arrivalDistribution">Optional inter-arrival distribution spec; null keeps
+    /// the classic exponential (Poisson) arrival process.</param>
     public NetworkTopology(
         double arrivalRate,
         IReadOnlyList<StageSpec> stageSpecs,
         int exitStageIndex = -1,
         double exitProbability = 0.0,
-        double? screeningArrivalCap = null,
-        int screeningCapStageIndex = -1,
         DistributionSpec? arrivalDistribution = null)
     {
         if (arrivalRate <= 0)
@@ -65,19 +60,6 @@ public sealed class NetworkTopology
         _stageSpecs = stageSpecs.ToArray();
         ExitStageIndex = exitProbability > 0.0 ? exitStageIndex : -1;
         ExitProbability = exitProbability;
-
-        // Admitted-load cap (D-190). A cap is meaningless without a stage to apply
-        // it to and without a positive rate, so both are checked together rather
-        // than letting a null rate fall through and quietly disable the cap.
-        if (screeningArrivalCap is { } cap && !(cap > 0))
-            throw new ArgumentOutOfRangeException(nameof(screeningArrivalCap), cap, "The admitted-load cap must be strictly positive.");
-        if (screeningArrivalCap is not null && (screeningCapStageIndex < 0 || screeningCapStageIndex >= stageSpecs.Count))
-            throw new ArgumentOutOfRangeException(nameof(screeningCapStageIndex), screeningCapStageIndex, "The capped stage must exist inside the stage list.");
-        if (screeningArrivalCap is null && screeningCapStageIndex != -1)
-            throw new ArgumentException("A capped stage index was supplied without a cap rate.", nameof(screeningCapStageIndex));
-
-        ScreeningArrivalCap = screeningArrivalCap;
-        ScreeningCapStageIndex = screeningArrivalCap is not null ? screeningCapStageIndex : -1;
 
         // Arrival process (D-211). Null keeps the classic Poisson process, which is
         // what every pre-8V caller means and what the M/M/c model assumes.
@@ -148,24 +130,6 @@ public sealed class NetworkTopology
     public double ExitProbability { get; }
 
     /// <summary>
-    /// Maximum admitted rate into <see cref="ScreeningCapStageIndex"/> in patients
-    /// per minute, or null when no admitted-load cap is configured (D-190).
-    /// </summary>
-    /// <remarks>
-    /// Set from the daily cap divided by the session length, so the two can never
-    /// disagree. When present, <see cref="EffectiveArrivalRate"/> returns the rate a
-    /// stage will actually see rather than the rate demand would place on it, which
-    /// is what the stability check and the reported metrics both need.
-    /// </remarks>
-    public double? ScreeningArrivalCap { get; }
-
-    /// <summary>
-    /// Index of the stage the admitted-load cap applies to, or −1 when no cap is
-    /// configured (D-190).
-    /// </summary>
-    public int ScreeningCapStageIndex { get; }
-
-    /// <summary>
     /// Inflow rate λᵢ at the given stage (D-007): the external rate propagated
     /// through every earlier stage, with the exit probability at the exit stage.
     /// </summary>
@@ -173,23 +137,6 @@ public sealed class NetworkTopology
     /// <returns>λᵢ in patients per minute.</returns>
     /// <exception cref="ArgumentOutOfRangeException">If the index is outside the topology.</exception>
     public double EffectiveArrivalRate(int stageIndex)
-        => ComputeArrivalRate(stageIndex, applyCap: true);
-
-    /// <summary>
-    /// The inflow a stage would see with no admitted-load cap applied — the rate
-    /// demand places on it before the cap turns patients away (D-190).
-    /// </summary>
-    /// <remarks>
-    /// Reported alongside the capped rate when a run is refused, so the user can see
-    /// how much of the overload the cap is absorbing rather than only the remainder.
-    /// </remarks>
-    /// <param name="stageIndex">Zero-based index of the stage.</param>
-    /// <returns>Uncapped λᵢ in patients per minute.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">If the index is outside the topology.</exception>
-    public double OfferedArrivalRate(int stageIndex)
-        => ComputeArrivalRate(stageIndex, applyCap: false);
-
-    private double ComputeArrivalRate(int stageIndex, bool applyCap)
     {
         if (stageIndex < 0 || stageIndex >= _stageSpecs.Length)
             throw new ArgumentOutOfRangeException(nameof(stageIndex), stageIndex, "Stage index outside the topology.");
@@ -214,22 +161,6 @@ public sealed class NetworkTopology
             else if (i + 1 < mass.Length)
             {
                 mass[i + 1] += incoming;
-            }
-        }
-
-        // Admitted-load cap (D-190). A daily cap of N over a session of T minutes
-        // admits at most N/T per minute, so the capped inflow is clamped here and
-        // every downstream stage inherits the reduction.
-        if (applyCap && ScreeningArrivalCap is { } capRate && stageIndex >= ScreeningCapStageIndex)
-        {
-            double capMass = capRate / ArrivalRate;
-            double offered = mass[ScreeningCapStageIndex];
-            if (offered > capMass && offered > 0)
-            {
-                double admittedShare = capMass / offered;
-                for (int j = ScreeningCapStageIndex + 1; j <= stageIndex; j++)
-                    mass[j] *= admittedShare;
-                mass[ScreeningCapStageIndex] = capMass;
             }
         }
 
@@ -280,9 +211,7 @@ public sealed class NetworkTopology
             double rho = RhoFor(i);
             if (rho >= 1.0)
                 unstable.Add(new UnstableStage(
-                    _stageSpecs[i].Name, EffectiveArrivalRate(i), _stageSpecs[i].ServerCount, _stageSpecs[i].ServiceRate, rho,
-                    ScreeningArrivalCap is null ? null : OfferedArrivalRate(i),
-                    ScreeningArrivalCap));
+                    _stageSpecs[i].Name, EffectiveArrivalRate(i), _stageSpecs[i].ServerCount, _stageSpecs[i].ServiceRate, rho));
         }
 
         if (unstable.Count > 0)

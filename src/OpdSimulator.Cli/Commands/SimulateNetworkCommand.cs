@@ -33,7 +33,7 @@ using Serilog;
 internal static class SimulateNetworkCommand
 {
     private const string Usage =
-        "Usage: dotnet run --project src/OpdSimulator.Cli -- simulate-network --lambda 0.2 --c 1,2,3 --mu 0.5,0.25,0.2 [--stages Reception,Screening,Doctor] [--p-exit 0.7] [--days N] [--start-day Monday] [--cap N] [--horizon <minutes>] [--seed <int>] [--verbose]\n" +
+        "Usage: dotnet run --project src/OpdSimulator.Cli -- simulate-network --lambda 0.2 --c 1,2,3 --mu 0.5,0.25,0.2 [--stages Reception,Screening,Doctor] [--p-exit 0.7] [--days N] [--start-day Monday] [--horizon <minutes>] [--seed <int>] [--verbose]\n" +
         "  --lambda        external arrival rate λ₀, patients/minute (required)\n" +
         "  --c             one server count per stage (required)\n" +
         "  --mu            one service rate μᵢ per stage, patients/minute/server (required)\n" +
@@ -42,7 +42,6 @@ internal static class SimulateNetworkCommand
         "  --days N        run N operating sessions (open Mon–Thu + Sat, window 08:15–11:00;\n" +
         "                  Friday and Sunday are skipped, so 4 from Saturday is Sat/Mon/Tue/Wed)\n" +
         "  --start-day     weekday the first session falls on, used with --days (default Monday)\n" +
-        "  --cap N         admission cap per operating session, used with --days (default unlimited)\n" +
         "  --horizon       arrival-generation window in minutes, used without --days (default 10000)\n" +
         "  --seed          random seed, default 42 (FR-VAL-3)\n" +
         "  --verbose       print pre-run routing-derived ρᵢ per stage (B3)";
@@ -143,23 +142,6 @@ internal static class SimulateNetworkCommand
             startDay = day;
         }
 
-        int? dailyCap = null;
-        string? capText = GetOption(args, "--cap");
-        if (capText is not null)
-        {
-            if (daysText is null)
-            {
-                stderr.WriteLine("--cap requires --days (the cap resets per operating session).");
-                return 2;
-            }
-            if (!int.TryParse(capText, NumberStyles.None, CultureInfo.InvariantCulture, out int cap) || cap < 1)
-            {
-                stderr.WriteLine($"Invalid --cap value '{capText}' (must be a positive integer).");
-                return 2;
-            }
-            dailyCap = cap;
-        }
-
         int generatorDays = 0;
         if (daysText is not null && (!int.TryParse(daysText, NumberStyles.None, CultureInfo.InvariantCulture, out generatorDays) || generatorDays < 1))
         {
@@ -189,11 +171,11 @@ internal static class SimulateNetworkCommand
         try
         {
             SimulationResult result = generatorDays > 0
-                ? engine.Run(topology, new ClinicCalendar(startDayOfWeek: startDay ?? DayOfWeek.Monday), generatorDays, seed, dailyCap)
+                ? engine.Run(topology, new ClinicCalendar(startDayOfWeek: startDay ?? DayOfWeek.Monday), generatorDays, seed)
                 : engine.Run(topology, seed, horizon);
 
             if (generatorDays > 0)
-                PrintDayModel(stdout, generatorDays, startDay ?? DayOfWeek.Monday, dailyCap, result.Sessions);
+                PrintDayModel(stdout, generatorDays, startDay ?? DayOfWeek.Monday, result.Sessions);
 
             Program.PrintNetworkMetrics(stdout, result);
             return 0;
@@ -228,7 +210,6 @@ internal static class SimulateNetworkCommand
         TextWriter stdout,
         int generatorDays,
         DayOfWeek startDay,
-        int? dailyCap,
         IReadOnlyList<ClinicSession> sessions)
     {
         stdout.WriteLine("── Clinic day model ──");
@@ -236,7 +217,6 @@ internal static class SimulateNetworkCommand
         stdout.WriteLine($"  First session weekday: {startDay}");
         stdout.WriteLine($"  Open weekdays        : Mon, Tue, Wed, Thu, Sat");
         stdout.WriteLine($"  Arrival window       : 08:15 – 11:00 (services drain past it)");
-        stdout.WriteLine($"  Per-session cap      : {(dailyCap.HasValue ? dailyCap.ToString() : "unlimited")}");
         // The resolved sessions are printed rather than left for the reader to infer from
         // the start weekday, because that inference is the bug this phase fixed.
         stdout.WriteLine(

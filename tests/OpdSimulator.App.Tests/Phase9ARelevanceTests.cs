@@ -265,7 +265,6 @@ public class Phase9ARelevanceTests
         vm.ApplyLoadedFile(Sample("sample_3stage_variable.csv"));
         Assert.True(vm.Binding?.IsUsable == true, "the three-stage sample must analyse cleanly");
         vm.ParametersIsOptionalEnabled = true;
-        vm.DailyCap.Value = ""; // set first: the cap changes the topology's admitted load
         vm.ManualLambda.Value = "0.5";
         vm.PExit.Value = "0.4";
 

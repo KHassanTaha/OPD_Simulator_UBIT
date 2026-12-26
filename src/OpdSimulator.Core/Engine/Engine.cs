@@ -204,7 +204,7 @@ public sealed class Engine
         if (maxCompletedPatients is < 1)
             throw new ArgumentOutOfRangeException(nameof(maxCompletedPatients), maxCompletedPatients, "The completion cap must be at least 1.");
 
-        return RunCore(topology, seed, horizonMinutes, null, generatorDays: 0, dailyCap: null, traceSink, maxCompletedPatients);
+        return RunCore(topology, seed, horizonMinutes, null, generatorDays: 0, traceSink, maxCompletedPatients);
     }
 
     /// <summary>
@@ -231,23 +231,21 @@ public sealed class Engine
     /// <para>
     /// Operating time (D-018) is summed per operating session: first admitted
     /// arrival to last service end within that session, so overnight gaps never
-    /// dilute utilisation. The optional <paramref name="dailyCap"/> resets each
-    /// session (D-009).
+    /// dilute utilisation.
     /// </para>
     /// </remarks>
     /// <param name="topology">The ordered stage configuration to simulate.</param>
     /// <param name="calendar">The clinic schedule (weekdays + arrival window).</param>
     /// <param name="generatorDays">Number of operating sessions over which arrivals are generated; closed weekdays between them are skipped and not counted (FR-SIM-12).</param>
     /// <param name="seed">Random seed for reproducibility (FR-VAL-3, default 42).</param>
-    /// <param name="dailyCap">Maximum admissions per operating session; null = unlimited.</param>
     /// <param name="traceSink">Optional sink that receives the human-readable
     /// event trace (<see cref="ITraceSink"/>); null disables tracing.</param>
     /// <returns>The collected statistics of the run, including <see cref="SimulationResult.AdmittedPerSession"/>.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="topology"/> or <paramref name="calendar"/> is null.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">If <paramref name="generatorDays"/> &lt; 1 or <paramref name="dailyCap"/> &lt; 1.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">If <paramref name="generatorDays"/> &lt; 1.</exception>
     /// <exception cref="UnstableSystemException">If any stage has ρ ≥ 1 (FR-VAL-1).</exception>
     public SimulationResult Run(NetworkTopology topology, ClinicCalendar calendar, int generatorDays,
-        int seed = SeededRandomSource.DefaultSeed, int? dailyCap = null, ITraceSink? traceSink = null)
+        int seed = SeededRandomSource.DefaultSeed, ITraceSink? traceSink = null)
     {
         if (topology is null)
             throw new ArgumentNullException(nameof(topology));
@@ -255,12 +253,10 @@ public sealed class Engine
             throw new ArgumentNullException(nameof(calendar));
         if (generatorDays < 1)
             throw new ArgumentOutOfRangeException(nameof(generatorDays), generatorDays, "At least one operating session must be generated.");
-        if (dailyCap is < 1)
-            throw new ArgumentOutOfRangeException(nameof(dailyCap), dailyCap, "The daily cap must be at least 1.");
 
         // The trace sink is forwarded (default null keeps calendar runs
         // trace-free exactly as before), matching the horizon overload.
-        return RunCore(topology, seed, horizonMinutes: 0, calendar, generatorDays, dailyCap, traceSink, maxCompletedPatients: null);
+        return RunCore(topology, seed, horizonMinutes: 0, calendar, generatorDays, traceSink, maxCompletedPatients: null);
     }
 
     private SimulationResult RunCore(
@@ -269,7 +265,6 @@ public sealed class Engine
         double horizonMinutes,
         ClinicCalendar? calendar,
         int generatorDays,
-        int? dailyCap,
         ITraceSink? traceSink,
         int? maxCompletedPatients)
     {
@@ -295,16 +290,16 @@ public sealed class Engine
         }
         else
         {
-            _log.Information("Simulation start: stages={Stages} λ0={ArrivalRate} seed={Seed} sessions={Sessions} window={Window} cap={Cap} start-day={StartDay} ρs=[{Rhos}]",
+            _log.Information("Simulation start: stages={Stages} λ0={ArrivalRate} seed={Seed} sessions={Sessions} window={Window} start-day={StartDay} ρs=[{Rhos}]",
                 string.Join(" → ", topology.StageSpecs.Select(s => $"{s.Name}(c={s.ServerCount}, μ={s.ServiceRate:F3})")),
                 topology.ArrivalRate, seed, generatorDays,
                 $"{calendar.FormatClock(0)}–{calendar.FormatClock(calendar.OpenDurationMinutes)}",
-                dailyCap?.ToString() ?? "∞", calendar.StartDayOfWeek,
+                calendar.StartDayOfWeek,
                 string.Join(",", Enumerable.Range(0, topology.StageSpecs.Count).Select(i => topology.RhoFor(i).ToString("0.##"))));
         }
 
         // Fresh per-run runtime state: queues and servers never leak between runs.
-        var gate = calendar is null ? null : new CalendarGate(calendar, generatorDays, dailyCap, topology.StageSpecs.Count);
+        var gate = calendar is null ? null : new CalendarGate(calendar, generatorDays, topology.StageSpecs.Count);
 
         // Number of operating sessions the per-session series carry: the calendar's
         // own count, or one implicit session for a horizon run (FR-STAT-9).
@@ -493,10 +488,10 @@ public sealed class Engine
             }
 
             // One (time, length) and one busy-server point per state-changing
-            // event per stage. Gated arrivals (outside the opening window or over
-            // the daily cap) change nothing: they are counted as not admitted, but
-            // sampling them would scatter flat zero points across closed nights
-            // and days and stretch the charts' operating axis with dead time.
+            // event per stage. Gated arrivals (outside the operating window)
+            // change nothing: they are counted as not admitted, but sampling them
+            // would scatter flat zero points across closed nights and days and
+            // stretch the charts' operating axis with dead time.
             if (evt.Type != EventType.Arrival || admittedArrival)
             {
                 for (int i = 0; i < stages.Length; i++)
@@ -705,7 +700,6 @@ public sealed class Engine
             RequestedHorizonMinutes = gate is null ? horizonMinutes : null,
             StageMetrics = stageMetrics,
             AdmittedPerSession = gate?.AdmittedPerSession ?? Array.Empty<int>(),
-            ScreeningAdmittedPerSession = gate?.ScreeningAdmittedPerSession ?? Array.Empty<int>(),
             NotAdmittedArrivals = gate?.NotAdmittedArrivals ?? 0,
             BacklogPerSession = backlogPerSession,
             DrainPerSession = drainPerSession,
@@ -715,7 +709,6 @@ public sealed class Engine
                 ? gate.Sessions[0].DayOfWeek
                 : null,
             GeneratorDays = gate?.SessionCount ?? 0,
-            DailyCap = gate?.DailyCap,
             GeneratedInterArrivalSamples = generatedInterArrivals,
             GeneratedServiceSamplesByStage = generatedServiceSamplesByStage,
         };
@@ -748,11 +741,11 @@ public sealed class Engine
         if (!admitted)
         {
             // FR-STAT-10: the generator produced this arrival and the calendar
-            // gate refused it. One total covers both reasons (outside the
-            // window / over the Screening cap); D-202 keeps the split out.
+            // gate refused it (outside the opening window on a closed day or
+            // outside the session's arrival window).
             gate?.NoteNotAdmitted();
             _blocked.Add(new PatientRecord(evt.PatientId, priority, clock, null, true, 0, 0));
-            _log.Debug("    -> arrival not admitted (outside the window, or over the daily screening cap): patient={PatientId}", evt.PatientId);
+            _log.Debug("    -> arrival not admitted (outside the opening window): patient={PatientId}", evt.PatientId);
         }
         else
         {
@@ -1152,7 +1145,6 @@ public sealed class Engine
         private readonly IReadOnlyList<ClinicSession> _sessions;
 
         private readonly int[] _admittedPerSession;
-        private readonly int[] _screeningAdmittedPerSession;
         private int _notAdmittedArrivals;
         private readonly double?[] _sessionFirstArrival;
         private readonly double[] _sessionLastServiceEnd;
@@ -1172,14 +1164,11 @@ public sealed class Engine
         /// <param name="calendar">The clinic schedule.</param>
         /// <param name="sessionCount">Number of operating sessions to generate arrivals for.
         /// Closed weekdays between them are stepped over and not counted (FR-SIM-12).</param>
-        /// <param name="dailyCap">Maximum <b>Screening-bound</b> admissions per session;
-        /// null = unlimited (D-190).</param>
-        public CalendarGate(ClinicCalendar calendar, int sessionCount, int? dailyCap, int stageCount)
+        public CalendarGate(ClinicCalendar calendar, int sessionCount, int stageCount)
         {
             _calendar = calendar;
             _sessions = calendar.EnumerateSessions(sessionCount);
             SessionCount = _sessions.Count;
-            DailyCap = dailyCap;
 
             // Arrivals stop at the arrival-window end of the LAST operating session,
             // which is not the last block: a 4-session run from Saturday spans five
@@ -1188,7 +1177,6 @@ public sealed class Engine
             StopTime = CloseTimeForSession(SessionCount - 1);
 
             _admittedPerSession = new int[SessionCount];
-            _screeningAdmittedPerSession = new int[SessionCount];
             _sessionFirstArrival = new double?[SessionCount];
             _sessionLastServiceEnd = new double[SessionCount];
             _sessionStageLastServiceEnd = new double[SessionCount][];
@@ -1206,12 +1194,6 @@ public sealed class Engine
         /// <summary>The resolved operating sessions, in order.</summary>
         public IReadOnlyList<ClinicSession> Sessions => _sessions;
 
-        /// <summary>
-        /// Maximum Screening-bound admissions per operating session, or null when
-        /// unlimited.
-        /// </summary>
-        public int? DailyCap { get; }
-
         /// <summary>Clock time after which no further arrivals are scheduled.</summary>
         public double StopTime { get; }
 
@@ -1225,19 +1207,7 @@ public sealed class Engine
         /// <summary>
         /// Every admitted arrival so far in the current operating session.
         /// </summary>
-        /// <remarks>
-        /// This is the counter the admission metrics report, and it deliberately
-        /// still counts <i>all</i> arrivals. The daily cap reads a different
-        /// counter — <see cref="ScreeningAdmittedThisSession"/> — so that turning the cap
-        /// on cannot silently change what "admitted" means in the results (D-190).
-        /// </remarks>
         public int AdmittedThisSession { get; private set; }
-
-        /// <summary>
-        /// Admissions so far in the current operating session that are bound for
-        /// Screening — the only arrivals the daily cap constrains (D-190).
-        /// </summary>
-        public int ScreeningAdmittedThisSession { get; private set; }
 
         /// <summary>
         /// The instant arrivals close for the given operating session: the end of
@@ -1261,13 +1231,9 @@ public sealed class Engine
         /// <summary>Admitted arrivals per operating session over the whole run.</summary>
         public int[] AdmittedPerSession => _admittedPerSession;
 
-        /// <summary>Screening-bound admissions per operating session over the whole run.</summary>
-        public int[] ScreeningAdmittedPerSession => _screeningAdmittedPerSession;
-
         /// <summary>
         /// Arrivals generated and refused over the whole run (FR-STAT-10): the
-        /// arrival was outside an opening window, or the session's Screening cap
-        /// was already met. One total by design; the split is out of scope (D-202).
+        /// arrival fell outside an open-day arrival window.
         /// </summary>
         public int NotAdmittedArrivals => _notAdmittedArrivals;
 
@@ -1295,8 +1261,7 @@ public sealed class Engine
 
             if (CurrentSessionIndex != previous)
             {
-                AdmittedThisSession = 0; // the cap resets each operating session (D-009)
-                ScreeningAdmittedThisSession = 0; // and so does the counter it actually constrains (D-190)
+                AdmittedThisSession = 0;
             }
         }
 
@@ -1315,24 +1280,15 @@ public sealed class Engine
         /// Attempts to admit an arrival at <paramref name="clock"/>.
         /// </summary>
         /// <param name="clock">The arrival's simulation time.</param>
-        /// <param name="screeningBound">Whether the patient is routed into Screening.
-        /// Only these arrivals consume a place under the daily cap (D-190).</param>
-        /// <returns>True if the arrival is inside an open-day window and, when it is
-        /// Screening-bound, under the daily cap; false (gated out) otherwise.</returns>
-        public bool TryAdmit(double clock, bool screeningBound = true)
+        /// <returns>True if the arrival is inside an open-day window; false
+        /// (gated out) otherwise.</returns>
+        public bool TryAdmit(double clock)
         {
             if (!_calendar.IsInArrivalWindow(clock))
-                return false;
-            if (screeningBound && DailyCap is { } cap && ScreeningAdmittedThisSession >= cap)
                 return false;
 
             AdmittedThisSession++;
             _admittedPerSession[CurrentSessionIndex]++;
-            if (screeningBound)
-            {
-                ScreeningAdmittedThisSession++;
-                _screeningAdmittedPerSession[CurrentSessionIndex]++;
-            }
             _sessionFirstArrival[CurrentSessionIndex] ??= clock;
             return true;
         }

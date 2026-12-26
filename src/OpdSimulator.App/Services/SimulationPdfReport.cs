@@ -35,7 +35,7 @@ public static class SimulationPdfReport
             report.Flow(result.StageMetrics.Select(stage => stage.StageName).ToArray(), network.ExitStageIndex, network.ExitProbability);
             if (network.ExitStageIndex >= 0)
                 report.Line($"Exit after {network.StageSpecs[network.ExitStageIndex].Name}: probability {network.ExitProbability:F3}");
-            report.Line($"Admission cap per session: {result.DailyCap?.ToString() ?? "Unlimited"}; stage waiting queues: unlimited.");
+            report.Line("Stage waiting queues: unlimited.");
             foreach (var stage in network.StageSpecs)
                 report.Line($"{stage.Name}: {stage.ServerCount} servers; {MinuteDisplay.Calculation(CalculationsTextBuilder.DescribeDistribution(stage.EffectiveServiceDistribution))}; discipline {stage.Discipline}");
             report.Line(result.PriorityWeights.Count > 0
@@ -58,7 +58,7 @@ public static class SimulationPdfReport
             report.Line($"Highest observed utilisation: {bottleneck.StageName} ({bottleneck.StageUtilisation:P1}).");
             var longestWait = result.StageMetrics.MaxBy(stage => stage.AverageWaitMinutes)!;
             report.Line($"Longest mean queue wait: {longestWait.StageName} ({longestWait.AverageWaitMinutes:F0} min).");
-            report.Line($"Admission gate refused {result.NotAdmittedArrivals} external arrivals (closed window or cap).");
+            report.Line($"Admission gate refused {result.NotAdmittedArrivals} external arrivals (closed day or outside the opening window).");
         }
         report.StartChartSection();
         var visuals = new RunVisuals(result);

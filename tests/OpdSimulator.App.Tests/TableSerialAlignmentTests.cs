@@ -5,7 +5,6 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
-using Avalonia.Threading;
 using Avalonia.VisualTree;
 using OpdSimulator.Core.Engine;
 using OpdSimulator.App.Services;
@@ -102,48 +101,6 @@ public class TableSerialAlignmentTests
         results.StartRun();
         results.CompleteRun(outcome);
         return results;
-    }
-
-    /// <summary>
-    /// Gives the analytical-validation table rows, which the default harness run
-    /// cannot produce.
-    /// </summary>
-    /// <remarks>
-    /// <c>AnalyticalValidationService.Compare</c> refuses any run shorter than
-    /// <see cref="AnalyticalValidationService.MinimumSteadyStateMinutes"/> (100,000
-    /// minutes), because M/M/c closed forms describe steady state and a 165-minute
-    /// clinic day is not it. That refusal is correct production behaviour, so the
-    /// harness — which runs one clinic day — legitimately shows an empty analytical
-    /// table. This re-runs the comparison against the same stage metrics stamped
-    /// with a steady-state operating time, exactly as Phase 8C's own tests do.
-    /// </remarks>
-    private static void AttachSteadyStateAnalyticalRows(
-        ResultsPanelViewModel vm, SimulationResult actual)
-    {
-        var steady = new SimulationResult
-        {
-            StageMetrics = actual.StageMetrics,
-            OperatingTimeMinutes = AnalyticalValidationService.MinimumSteadyStateMinutes,
-        };
-
-        // ρ = 0.20 / 0.20 / 0.25 against the harness run's λ=0.1 and μ=0.5/0.25/0.2
-        // with 1/2/2 servers, so every stage is stable and Compare keeps all three.
-        var inputs = new List<(double Lambda, double Mu, int Servers)>
-        {
-            (0.1, 0.5, 1), (0.1, 0.25, 2), (0.1, 0.2, 2),
-        };
-
-        vm.AnalyticalValidation.ApplyAsync(
-            steady,
-            "Exponential",
-            new[] { "Exponential", "Exponential", "Exponential" },
-            inputs);
-
-        // ApplyAsync computes off-thread and posts back to the UI thread.
-        for (int i = 0; i < 50 && !vm.AnalyticalValidation.HasRows; i++)
-        {
-            Dispatcher.UIThread.RunJobs();
-        }
     }
 
     /// <summary>
@@ -374,19 +331,17 @@ public class TableSerialAlignmentTests
     [AvaloniaFact]
     public void NumericColumns_AreRightAligned()
     {
-        var vm = CompletedRun(out var actual);
+        var vm = CompletedRun(out _);
         var window = Host(vm);
         try
         {
             var panel = window.GetVisualDescendants().OfType<ResultsPanel>().First();
-            AttachSteadyStateAnalyticalRows(vm, actual);
             window.UpdateLayout();
             // (marker, numeric columns) per table.
             var tables = new (string Marker, int[] Numeric, string? SectionTitle)[]
             {
                 ("Wait (min)", new[] { 0, 2, 3, 4, 5, 6, 7, 8, 9 }, null),   // per stage
                 ("Distribution", new[] { 0, 3, 4, 5 }, null),                   // chi-square: χ², df, p
-                ("M/M/c wait", new[] { 0, 2, 3, 4, 5, 6 }, null),               // analytical: all five
                 ("#", new[] { 0, 3, 4, 5, 6, 7 }, "Per-session totals"),        // per-session: serial and numerics
             };
 
@@ -433,19 +388,17 @@ public class TableSerialAlignmentTests
     [AvaloniaFact]
     public void TextColumns_AreLeftAligned()
     {
-        var vm = CompletedRun(out var actual);
+        var vm = CompletedRun(out _);
         var window = Host(vm);
         try
         {
             var panel = window.GetVisualDescendants().OfType<ResultsPanel>().First();
-            AttachSteadyStateAnalyticalRows(vm, actual);
             window.UpdateLayout();
             // (marker, text columns) per table.
             var tables = new (string Marker, int[] Text, string? SectionTitle)[]
             {
                 ("Wait (min)", new[] { 1 }, null),                  // per stage: Stage
                 ("Distribution", new[] { 1, 2, 6 }, null),          // chi-square: Series, Distribution, Decision
-                ("M/M/c wait", new[] { 1 }, null),                   // analytical: Stage
                 ("Session", new[] { 1, 2 }, "Per-session totals"),  // per-session totals: Session, Stage
             };
 

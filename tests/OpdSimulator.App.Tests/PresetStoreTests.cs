@@ -27,7 +27,6 @@ public sealed class PresetStoreTests
             ManualLambda = "0.3",
             ManualMuPerStage = "0.5,0.5,0.5",
             PExit = "0.4",
-            SignificanceLevel = "0.05",
             StageCount = "3",
             Stages = new[]
             {
@@ -448,7 +447,6 @@ public sealed class PresetStoreTests
         original.ManualLambda.Value = "2.5";
         original.ManualMuPerStage.Value = "3,4";
         original.PExit.Value = "0.25";
-        original.SignificanceLevel.Value = "0.01";
         original.StageCount.Value = "2";
         original.StageRows[0].StageName = "Triage";
         original.StageRows[0].Servers.Value = "2";
@@ -460,7 +458,6 @@ public sealed class PresetStoreTests
         original.StageRows[1].ServiceFamily = DistributionFamily.Gamma;
         original.IsMultiDay = true;
         original.Days.Value = "4";
-        original.DailyCap.Value = "60";
         original.StartDay = "Saturday";
         original.Seed.Value = "7";
         original.TraceLevel = "Standard";

@@ -17,7 +17,7 @@ public class Phase9CAutoFitTests
     private const int SampleCount = 5_000;
 
     [Fact]
-    public void AutoFit_AlphaChangeAndReload_RetireOldSelections()
+    public void AutoFit_Reload_RetiresOldSelections()
     {
         var main = new MainViewModel();
         var config = main.Config;
@@ -32,15 +32,6 @@ public class Phase9CAutoFitTests
         }
 
         config.ApplyLoadedFile(Path.Combine(root, "tests", "Fixtures", "sample_3stage_gof.csv"));
-        WaitForFit();
-        Assert.True(config.HasArrivalDataFit);
-        Assert.NotNull(config.StageRows[1].AutoFitBadge);
-        config.SignificanceLevel.Value = "0.999999999";
-        WaitForFit();
-        Assert.False(config.HasArrivalDataFit);
-        Assert.Null(config.StageRows[1].AutoFitBadge);
-        Assert.False(config.StageRows[1].HasDataFit);
-        config.SignificanceLevel.Value = "0.05";
         WaitForFit();
         Assert.True(config.HasArrivalDataFit);
         Assert.NotNull(config.StageRows[1].AutoFitBadge);
@@ -115,7 +106,7 @@ public class Phase9CAutoFitTests
     {
         var config = LoadedConfig("sample_3stage_gof.csv");
 
-        var report = AutoFitService.Fit(config.Binding!, config.SignificanceLevelForRun);
+        var report = AutoFitService.Fit(config.Binding!, FitsService.DefaultAlpha);
         config.ApplyAutoFit(report);
 
         var parameters = Assert.IsType<SimulationParameters>(config.TryBuildRunParameters());
@@ -134,7 +125,7 @@ public class Phase9CAutoFitTests
     {
         var config = LoadedConfig("sample_3stage_gof.csv");
 
-        var report = AutoFitService.Fit(config.Binding!, config.SignificanceLevelForRun);
+        var report = AutoFitService.Fit(config.Binding!, FitsService.DefaultAlpha);
         config.ApplyAutoFit(report);
 
         var family = report.InterArrival.Best?.Family;
@@ -166,7 +157,7 @@ public class Phase9CAutoFitTests
         }
         var before = config.StageRows.Select(r => r.MuValue).ToList();
 
-        var report = AutoFitService.Fit(config.Binding!, config.SignificanceLevelForRun);
+        var report = AutoFitService.Fit(config.Binding!, FitsService.DefaultAlpha);
         config.ApplyAutoFit(report);
 
         Assert.Equal(before, config.StageRows.Select(r => r.MuValue));
@@ -216,7 +207,7 @@ public class Phase9CAutoFitTests
     public void ApplyAutoFit_SecondApply_WritesNothing()
     {
         var config = LoadedConfig("sample_3stage_variable.csv");
-        var report = AutoFitService.Fit(config.Binding!, config.SignificanceLevelForRun);
+        var report = AutoFitService.Fit(config.Binding!, FitsService.DefaultAlpha);
 
         config.ApplyAutoFit(report);
         int changes = config.StageRows.Sum(r => CountFamilyChanges(r, () => config.ApplyAutoFit(report)));
@@ -410,7 +401,7 @@ public class Phase9CAutoFitTests
     public void OverrideArrivalFamily_WarningNamesTheDataWinner_AndResetRestoresIt()
     {
         var config = LoadedConfig("sample_3stage_gof.csv");
-        var report = AutoFitService.Fit(config.Binding!, config.SignificanceLevelForRun);
+        var report = AutoFitService.Fit(config.Binding!, FitsService.DefaultAlpha);
         config.ApplyAutoFit(report);
         var winner = Assert.IsType<DistributionFitResult>(report.InterArrival.Best);
         string winnerName = winner.Family.ToString();
@@ -479,7 +470,7 @@ public class Phase9CAutoFitTests
     private static ConfigPanelViewModel FittedConfig()
     {
         var config = LoadedConfig("sample_3stage_gof.csv");
-        config.ApplyAutoFit(AutoFitService.Fit(config.Binding!, config.SignificanceLevelForRun));
+        config.ApplyAutoFit(AutoFitService.Fit(config.Binding!, FitsService.DefaultAlpha));
         return config;
     }
 

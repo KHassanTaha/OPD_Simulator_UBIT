@@ -382,26 +382,6 @@ public class EngineTests
     }
 
     [Fact]
-    public void Run_Calendar_Cap_BindsEveryOpenDay_ResetsDaily()
-    {
-        // Cap = 4 with ~82 arrivals/session: every session must hit exactly the cap
-        // (subsequent Poisson arrivals in that session are gated out). Proves the
-        // cap resets per operating session (D-009) — and that no closed day
-        // contributes a zero row that would make the count of capped sessions
-        // disagree with the number of sessions requested.
-        var calendar = new ClinicCalendar();
-
-        var result = new Engine(new SeededRandomSource(), Log)
-            .Run(ClinicNetwork(), calendar, generatorDays: 7, seed: 42, dailyCap: 4);
-
-        Assert.Equal(new[] { 4, 4, 4, 4, 4, 4, 4 }, result.AdmittedPerSession);
-        Assert.Equal(4 * 7, result.TotalPatientsServed); // 7 sessions × cap
-        Assert.Equal(4, result.DailyCap);
-        Assert.Equal(7, result.GeneratorDays);
-        Assert.Equal(7, result.Sessions.Count);
-    }
-
-    [Fact]
     public void Run_Calendar_SameSeed_TwoRuns_ProduceIdenticalSessionAdmissions()
     {
         var calendar = new ClinicCalendar();
@@ -430,14 +410,12 @@ public class EngineTests
     }
 
     [Fact]
-    public void Run_Calendar_RejectsInvalidDayCountsAndCaps()
+    public void Run_Calendar_RejectsInvalidDayCounts()
     {
         var calendar = new ClinicCalendar();
         var topology = NetworkTopology.CreateSingleStage(0.5, 1.2, serverCount: 1, "Reception");
 
         Assert.Throws<ArgumentOutOfRangeException>(
             () => new Engine(new SeededRandomSource(), Log).Run(topology, calendar, generatorDays: 0));
-        Assert.Throws<ArgumentOutOfRangeException>(
-            () => new Engine(new SeededRandomSource(), Log).Run(topology, calendar, generatorDays: 1, dailyCap: 0));
     }
 }

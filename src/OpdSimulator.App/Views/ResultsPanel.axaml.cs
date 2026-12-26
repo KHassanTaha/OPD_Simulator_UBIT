@@ -42,16 +42,11 @@ public partial class ResultsPanel : UserControl
         }
     }
 
-    private void RevealValidation() =>
-        Avalonia.Threading.Dispatcher.UIThread.Post(() => ValidationOutput.BringIntoView(),
-            Avalonia.Threading.DispatcherPriority.Loaded);
-
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
         if (_results is not null)
         {
             _results.CalculationsRequested -= OnCalculationsRequested;
-            _results.AnalyticalValidation.RevealOutput -= RevealValidation;
         }
 
         // The view model announces the request; opening the window is the view's
@@ -60,7 +55,6 @@ public partial class ResultsPanel : UserControl
         if (_results is not null)
         {
             _results.CalculationsRequested += OnCalculationsRequested;
-            _results.AnalyticalValidation.RevealOutput += RevealValidation;
         }
     }
 

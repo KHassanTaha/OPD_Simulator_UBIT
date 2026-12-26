@@ -32,7 +32,7 @@ public class Phase9CScreenshots
             config.ApplyLoadedFile(Sample("sample_3stage_gof.csv"));
             // Apply synchronously so the structural assertions do not race the
             // background load pass; the frame shows the same view-model state.
-            config.ApplyAutoFit(AutoFitService.Fit(config.Binding!, config.SignificanceLevelForRun));
+            config.ApplyAutoFit(AutoFitService.Fit(config.Binding!, FitsService.DefaultAlpha));
 
             var winner = config.StageRows.First(r => r.BestFitFamily is not null);
             var other = Enum.GetValues<Core.Distributions.DistributionFamily>()

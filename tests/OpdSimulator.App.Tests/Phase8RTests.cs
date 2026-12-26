@@ -12,37 +12,10 @@ using Xunit;
 namespace OpdSimulator.App.Tests;
 
 /// <summary>
-/// Phase 8R: the admitted-load cap and the
-/// close-of-session backlog/drain figures (D-189 … D-191).
+/// Phase 8R: close-of-session backlog and drain figures (D-189 … D-191).
 /// </summary>
-/// <remarks>
-/// <para>
-/// The reference numbers the owner worked out by hand for the clinic capture are
-/// NOT hardcoded here as answers. The file is re-analysed at run time and the
-/// cap-derived rate is recomputed from the session length, so a change to the
-/// fitting or to the routing shows up as a failing assertion instead of being
-/// papered over by a literal that happens to match. Literals appear only where
-/// they are the CONTRACT — the cap default of 85 and the configured 165-minute
-/// session — never where they are the RESULT.
-/// </para>
-/// <para>
-/// The capture itself is real patient data and is deliberately uncommitted, so
-/// <see cref="RealCapture_TwoStageCapRunIsStableAtTwoAndThreeServers"/> returns
-/// early when it is absent rather than asserting against a committed fixture that
-/// never reaches the two-stage shape (D-178). Every behaviour it demonstrates is
-/// also covered below on constructed data that CI can run.
-/// </para>
-/// </remarks>
 public class Phase8RTests
 {
-    /// <summary>The clinic capture's filename inside <c>samples/</c>. Uncommitted by design.</summary>
-    private const string CaptureFileName = "opd_collection_28_sep_2026_1.csv";
-
-    /// <summary>
-    /// The configured session length in minutes. A CONTRACT, not a result: the cap
-    /// rate is this file's daily cap divided by it.
-    /// </summary>
-    private const double SessionMinutes = 165;
 
     private static readonly Serilog.ILogger NullLogger = new LoggerConfiguration()
         .MinimumLevel.Fatal()
@@ -71,132 +44,6 @@ public class Phase8RTests
 
 
     [Fact]
-    public void ConfigPanel_CapFieldDefaultsToEightyFiveAndFollowsTheSessionModes()
-    {
-        var vm = new ConfigPanelViewModel();
-
-        // D-190: a fresh launch carries the documented default, not a blank field.
-        Assert.Equal("85", vm.DailyCap.Value);
-        Assert.Equal(ConfigPanelViewModel.DefaultDailyCap, vm.DailyCap.Value);
-
-        // Both calendar modes leave a backlog: one session leaves a queue just as a
-        // week of sessions does.
-        Assert.True(vm.IsSingleDay);
-        Assert.True(vm.DailyCapVisible);
-
-        vm.IsMultiDay = true;
-        vm.IsSingleDay = false;
-        Assert.True(vm.DailyCapVisible);
-
-        // A diagnostic trace has no session and no gate, so a visible cap would
-        // describe a limit the run does not apply.
-        vm.IsMultiDay = false;
-        vm.IsDiagnosticTrace = true;
-        vm.IsSingleDay = false;
-        Assert.False(vm.DailyCapVisible);
-    }
-
-    [Fact]
-    public void ConfigPanel_BlankCapIsUnlimitedAndNonPositiveValuesAreRejected()
-    {
-        var vm = new ConfigPanelViewModel();
-
-        // Blank means "no cap", which is different from "invalid" — the run simply
-        // admits everyone who arrives.
-        vm.DailyCap.Value = string.Empty;
-        vm.ValidateDailyCap();
-        Assert.False(vm.DailyCap.HasError);
-
-        foreach (var bad in new[] { "0", "-5", "12.5", "abc" })
-        {
-            vm.DailyCap.Value = bad;
-            vm.ValidateDailyCap();
-            Assert.True(vm.DailyCap.HasError, $"'{bad}' must be rejected as a per-session patient count");
-        }
-
-        vm.DailyCap.Value = "85";
-        vm.ValidateDailyCap();
-        Assert.False(vm.DailyCap.HasError);
-    }
-
-
-
-    [Fact]
-    public void CappedTopology_ClampsTheCappedInflowAndReducesDownstream()
-    {
-        // λ₀ = 1.0 against a cap of 0.5/min: the stage can only take half the demand
-        // and nothing downstream may pretend otherwise.
-        var topology = new NetworkTopology(
-            arrivalRate: 1.0,
-            [
-                new StageSpec("Screening", serverCount: 2, serviceRate: 1.0),
-                new StageSpec("Doctor", serverCount: 3, serviceRate: 1.0),
-            ],
-            exitStageIndex: 0, exitProbability: 0.0,
-            screeningArrivalCap: 0.5, screeningCapStageIndex: 0);
-
-        Assert.Equal(0.5, topology.EffectiveArrivalRate(0), 9);   // capped
-        Assert.Equal(1.0, topology.OfferedArrivalRate(0), 9);     // demand before the cap
-        Assert.Equal(0.5, topology.EffectiveArrivalRate(1), 9);   // inherits the reduction
-        Assert.Equal(1.0, topology.OfferedArrivalRate(1), 9);
-    }
-
-
-    [Fact]
-    public void Refusal_ReportsBothTheFittedAndTheCapDerivedRate()
-    {
-        // A cap of 85 over 165 minutes admits ~0.515/min; asked to clear 0.2/min with
-        // one slow server the run must refuse AND say which figure it decided on. A
-        // user staring at λ = 0.200 otherwise has no way to tell it was 0.670 before
-        // the cap short of assuming the fit is wrong (D-190).
-        double capRate = 85 / SessionMinutes;
-        var ex = Assert.Throws<UnstableSystemException>(() => new NetworkTopology(
-            arrivalRate: 1.0,
-            [new StageSpec("Screening", serverCount: 1, serviceRate: 0.4)],
-            exitStageIndex: -1, exitProbability: 0.0,
-            screeningArrivalCap: capRate, screeningCapStageIndex: 0).Validate());
-
-        Assert.Contains("Screening", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("ρ", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("before the daily cap", ex.Message, StringComparison.Ordinal);
-        Assert.Contains(
-            capRate.ToString("F3", System.Globalization.CultureInfo.InvariantCulture),
-            ex.Message,
-            StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void UncappedRefusal_MessageCarriesNoCapWording()
-    {
-        // With no cap there is nothing to explain, so the message must not talk about
-        // one — otherwise a user who never set a cap reads about it anyway.
-        var ex = Assert.Throws<UnstableSystemException>(() => new NetworkTopology(
-            arrivalRate: 1.0,
-            [new StageSpec("Screening", serverCount: 1, serviceRate: 0.4)],
-            exitStageIndex: -1, exitProbability: 0.0).Validate());
-
-        Assert.DoesNotContain("cap", ex.Message, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void CapRateComesFromTheCalendarSessionLength_NotALiteral()
-    {
-        // The same daily cap over a different session length must give a different
-        // rate. Were 165 hardcoded anywhere in the path, this would not move.
-        var full = new ClinicCalendar();
-        var hourOnly = new ClinicCalendar(
-            startDayOfWeek: DayOfWeek.Monday,
-            windowStartMinutes: 8 * 60 + 15,
-            windowEndMinutes: 9 * 60 + 15);
-
-        Assert.Equal(SessionMinutes, full.OpenDurationMinutes, 6);
-        Assert.Equal(60, hourOnly.OpenDurationMinutes, 6);
-        Assert.NotEqual(85 / hourOnly.OpenDurationMinutes, 85 / full.OpenDurationMinutes, 6);
-    }
-
-
-
-    [Fact]
     public void HorizonRun_ASystemThatKeepsUpHasNothingToClearAtTheHorizon()
     {
         // The inverse of the backlog case, and the one that can be asserted exactly:
@@ -222,22 +69,21 @@ public class Phase8RTests
         // A multi-day run reports a figure per session so the UI can average them,
         // instead of quoting one day's number as if it described the week.
         var topology = new NetworkTopology(
-            arrivalRate: 1.0,
+            arrivalRate: 0.5,
             [
                 new StageSpec("Screening", serverCount: 1, serviceRate: 0.6),
                 new StageSpec("Doctor", serverCount: 2, serviceRate: 0.6),
             ],
-            exitStageIndex: 0, exitProbability: 0.5,
-            screeningArrivalCap: 85 / SessionMinutes, screeningCapStageIndex: 0);
+            exitStageIndex: 0, exitProbability: 0.5);
 
         var result = NewEngine().Run(
-            topology, new ClinicCalendar(), generatorDays: 3, seed: 11, dailyCap: 85);
+            topology, new ClinicCalendar(), generatorDays: 3, seed: 11);
 
         Assert.Equal(3, result.BacklogPerSession.Count);
         Assert.Equal(3, result.DrainPerSession.Count);
         Assert.All(result.BacklogPerSession, b => Assert.True(b >= 0, $"backlog cannot be negative, got {b}"));
         Assert.All(result.DrainPerSession, d => Assert.True(d >= 0, $"drain cannot be negative, got {d}"));
-        Assert.True(result.DrainPerSession.Any(d => d > 0), "a capped, slow system must have drained something");
+        Assert.True(result.DrainPerSession.Any(d => d > 0), "a slow system must have drained something");
     }
 
 

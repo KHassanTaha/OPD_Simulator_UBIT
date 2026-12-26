@@ -42,23 +42,6 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public TheoryTabViewModel TheoryTab { get; } = new();
 
-    /// <summary>
-    /// Output-side chi-square verification of the last run's generated samples
-    /// (Phase 8B). Owned here and shared with <see cref="ResultsPanelViewModel"/>
-    /// so the Results widget binds it under the panel's DataContext; populated
-    /// when a run completes, cleared on Clear All and on a refused run.
-    /// </summary>
-    public SimulationVerificationViewModel SimulationVerification { get; } = new();
-
-    /// <summary>
-    /// Analytical validation of the last run against the closed-form M/M/c
-    /// metrics (Phase 8C). Owned here and shared with
-    /// <see cref="ResultsPanelViewModel"/> so the Results widget binds it under
-    /// the panel's DataContext; populated when a comparable run completes,
-    /// cleared on Clear All and on a refused run.
-    /// </summary>
-    public AnalyticalValidationViewModel AnalyticalValidation { get; } = new();
-
     /// <summary>Raised when the view model asks the shell to select a tab index (RULING 2, Phase 7D).</summary>
     public event EventHandler<int>? TabSelectionChanged;
 
@@ -154,12 +137,6 @@ public partial class MainViewModel : ObservableObject
         // this accessor, so the fit captions and the λ/μ fields cannot disagree.
         InputTab.TimeUnitAccessor = () => Config.TimeUnit;
 
-        // The verification widget lives in the Results panel, whose DataContext
-        // is the ResultsPanelViewModel; share the single instance so its XAML
-        // can bind it (Phase 8B).
-        Results.SimulationVerification = SimulationVerification;
-        Results.AnalyticalValidation = AnalyticalValidation;
-
         // FR-UI-19: a preset captures the Results panel's visible widgets and
         // restores them on load; the Config panel exposes the accessor so the
         // preset code stays in one place and neither panel keeps a copy.
@@ -168,11 +145,9 @@ public partial class MainViewModel : ObservableObject
 
         Config.RunRequested += OnRunRequested;
         Config.SimulationInputChanged += (_, _) => Results.ClearRunError();
-        AnalyticalValidation.SteadyStateValidationRequested += OnSteadyStateValidationRequested;
         Config.RunInputChanged += ClearRunOutput;
         Config.PropertyChanged += OnConfigPropertyChanged;
         Config.DataBindingChanged += OnConfigDataBindingChanged;
-        Config.SignificanceLevel.PropertyChanged += OnSignificanceLevelChanged;
         // Phase 8L: a row's family is an input to the Input tab's per-stage
         // chi-square, so a family edit refreshes it.
         Config.StageServiceFamiliesChanged += OnStageServiceFamiliesChanged;
@@ -314,7 +289,7 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        double alpha = Config.SignificanceLevelForRun;
+        double alpha = FitsService.DefaultAlpha;
         Config.IsAutoFitting = true;
 
         Task.Run(() =>
@@ -357,19 +332,6 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The significance level feeds the chi-square verdict captions on the
-    /// Input Analysis cards, so an α edit refreshes them too.
-    /// </summary>
-    private void OnSignificanceLevelChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(ConfigFieldViewModel.Value))
-        {
-            StartAutoFitPass();
-            SyncInputAnalysis();
-        }
-    }
-
-    /// <summary>
     /// Re-derives the Input Analysis charts from the current binding and the
     /// distribution choices the run will use. Runs the fit on the background
     /// thread and builds the chart controls on the UI thread (G5).
@@ -386,7 +348,7 @@ public partial class MainViewModel : ObservableObject
             Config.Binding,
             Config.InterArrivalDistribution ?? "Exponential",
             Config.StageServiceFamilies,
-            Config.SignificanceLevelForRun,
+            FitsService.DefaultAlpha,
             InputTab.SelectedFittingUnit,
             Config.CurrentDataFitCaptions);
 
@@ -483,8 +445,7 @@ public partial class MainViewModel : ObservableObject
 
     private void ClearRunOutput()
     {
-        if (Results.HasRun || SimulationVerification.HasCharts ||
-            AnalyticalValidation.IsSteadyStateRunning || !AnalyticalValidation.IsEmpty)
+        if (Results.HasRun)
         {
             ResetRunOutput();
         }
@@ -495,9 +456,6 @@ public partial class MainViewModel : ObservableObject
         // A queued worker callback can outlive the input set that launched it.
         ++_runGeneration;
         Results.Reset();
-        AnalyticalValidation.IsSteadyStateRunning = false;
-        SimulationVerification.Clear();
-        AnalyticalValidation.Clear();
     }
 
     /// <summary>
@@ -534,9 +492,7 @@ public partial class MainViewModel : ObservableObject
         Results.StartRun();
         int generation = _runGeneration;
         var binding = Config.Binding;
-        var alpha = Config.SignificanceLevelForRun;
         var source = DescribeParameterSource();
-        Results.SetChiSquareAlpha(alpha);
 
         Task.Run(() =>
         {
@@ -547,7 +503,7 @@ public partial class MainViewModel : ObservableObject
                     status => Dispatcher.UIThread.Post(() =>
                     {
                         if (generation == _runGeneration && Results.IsBusy) Results.StatusText = status;
-                    }), alpha);
+                    }));
             }
             catch (Exception ex)
             {
@@ -564,166 +520,7 @@ public partial class MainViewModel : ObservableObject
             {
                 if (generation != _runGeneration) return;
                 Results.CompleteRun(outcome, parameters, source, binding);
-                ApplyVerification(outcome, parameters);
-                ApplyAnalyticalValidation(outcome, parameters);
             });
         });
-    }
-
-    /// <summary>
-    /// Populates the output-side verification widget from the finished run
-    /// (Phase 8B, updated by 8K). Each stage is verified against its own
-    /// configured service spec. A refused/crashed run clears the widget.
-    /// </summary>
-    /// <param name="outcome">The completed run outcome.</param>
-    /// <param name="parameters">The parameters the run used (supplies the configured families).</param>
-    private void ApplyVerification(RunOutcome outcome, SimulationParameters parameters)
-    {
-        if (outcome.Result is null)
-        {
-            SimulationVerification.Clear();
-            return;
-        }
-
-        // Per-stage specs, not one family repeated: 8K lets each stage differ, and the
-        // verifier must test each stage against the distribution that stage actually
-        // used. The old Repeat(shim) path made a Normal stage verify as if it were the
-        // first stage's family.
-        SimulationVerification.ApplyAsync(
-            outcome.Result,
-            parameters.InterArrivalDistribution,
-            parameters.ServiceFamilies,
-            Config.SignificanceLevelForRun);
-    }
-
-    /// <summary>
-    /// Populates the analytical-validation widget from the finished run
-    /// (Phase 8C). The per-stage λ, μ and c are read back from the run's own
-    /// <see cref="StageMetrics"/> so the comparison is apples-to-apples with the
-    /// simulated numbers (including the exit-probability-adjusted downstream
-    /// arrival rates). A refused/crashed run clears the widget; a run that fails
-    /// the M/M/c assumptions yields an empty table plus the explanatory message.
-    /// </summary>
-    /// <param name="outcome">The completed run outcome.</param>
-    /// <param name="parameters">The parameters the run used (supplies the configured families).</param>
-    private void ApplyAnalyticalValidation(RunOutcome outcome, SimulationParameters parameters)
-    {
-        if (outcome.Result is null)
-        {
-            AnalyticalValidation.Clear();
-            return;
-        }
-
-        // The service refuses the models whose assumptions the run violates and
-        // names the reason. It is handed BOTH the family names and the specs: the
-        // specs are authoritative for Cs² and for the family the engine actually
-        // sampled, and the names keep a spec-less caller (the CLI) working. The
-        // arrival spec carries Ca²; passing the name alone was what forced Ca² = 1
-        // for every run before D-211.
-        var serviceFamilies = parameters.ServiceFamilies
-            .Select(spec => spec.Family.ToString())
-            .ToList();
-        var stageInputs = outcome.Result.StageMetrics
-            .Select(m => (m.ArrivalRate, m.ServiceRate, m.ServerCount))
-            .ToList();
-        AnalyticalValidation.ApplyAsync(
-            outcome.Result,
-            parameters.InterArrivalDistribution,
-            serviceFamilies,
-            stageInputs,
-            parameters.ServiceFamilies,
-            parameters.ArrivalDistribution);
-    }
-
-    /// <summary>
-    /// Runs the widget's dedicated steady-state validation (D-137).
-    /// </summary>
-    /// <remarks>
-    /// <para>
-    /// The run is a COPY of the current parameters with the mode forced to
-    /// DiagnosticTrace and the horizon to the steady-state threshold. That keeps
-    /// the clinic-day results the user asked for on screen while still giving the
-    /// closed forms a run long enough to be compared — the alternative, refusing
-    /// forever on a 165-minute session, is what made the widget unusable in the
-    /// demo (B-014).
-    /// </para>
-    /// <para>
-    /// The copy keeps the same seed and every distribution, so the comparison
-    /// describes the configuration on screen, not a different model.
-    /// </para>
-    /// </remarks>
-    private async Task RunSteadyStateValidationAsync()
-    {
-        int generation = _runGeneration;
-        AnalyticalValidation.IsSteadyStateRunning = true;
-        try
-        {
-            if (!Config.StartCalculationCommand.CanExecute(null) || Config.TryBuildRunParameters() is not { } parameters)
-            {
-                AnalyticalValidation.ApplyRows(Array.Empty<ComparisonRow>(),
-                    string.IsNullOrWhiteSpace(Config.StartBlockedMessage)
-                        ? "Check the marked fields in Simulation Setup, then try again."
-                        : Config.StartBlockedMessage);
-                return;
-            }
-
-            var validationParameters = parameters with
-            {
-                RunMode = RunMode.DiagnosticTrace,
-                HorizonMinutes = AnalyticalValidationService.MinimumSteadyStateMinutes,
-                GeneratorDays = 1,
-                DailyCap = null,
-            };
-
-            var binding = Config.Binding;
-            var alpha = Config.SignificanceLevelForRun;
-            RunOutcome outcome = await Task.Run(() => SimulationCoordinator.Run(
-                validationParameters, binding, _ => { }, alpha));
-            if (generation != _runGeneration) return;
-
-            if (outcome.Result is not { } result)
-            {
-                AnalyticalValidation.ApplyRows(Array.Empty<ComparisonRow>(),
-                    outcome.Error ?? "No result returned. Check the simulation setup.");
-                return;
-            }
-
-            // Publish the small comparison before clearing the progress indicator.
-            AnalyticalValidation.Apply(result, validationParameters.InterArrivalDistribution,
-                validationParameters.ServiceFamilies.Select(spec => spec.Family.ToString()).ToArray(),
-                result.StageMetrics.Select(m => (m.ArrivalRate, m.ServiceRate, m.ServerCount)).ToArray(),
-                validationParameters.ServiceFamilies, validationParameters.ArrivalDistribution);
-        }
-        finally
-        {
-            if (generation == _runGeneration) AnalyticalValidation.IsSteadyStateRunning = false;
-        }
-    }
-
-    /// <summary>
-    /// Event-handler wrapper for <see cref="RunSteadyStateValidationAsync"/>.
-    /// </summary>
-    /// <remarks>
-    /// An <c>async void</c> handler is the one place the pattern is correct: the
-    /// framework gives an event no task to await. The try/catch is the price —
-    /// without it an exception from the background run would reach the unhandled
-    /// exception handler and crash the app (AGENTS §12.3).
-    /// </remarks>
-    private async void OnSteadyStateValidationRequested(object? sender, EventArgs e)
-    {
-        int generation = _runGeneration;
-        try
-        {
-            await RunSteadyStateValidationAsync();
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "Steady-state validation run failed");
-            if (generation != _runGeneration) return;
-            AnalyticalValidation.IsSteadyStateRunning = false;
-            AnalyticalValidation.ApplyRows(
-                Array.Empty<ComparisonRow>(),
-                "The steady-state validation run failed unexpectedly. See logs/errors-*.log for details.");
-        }
     }
 }

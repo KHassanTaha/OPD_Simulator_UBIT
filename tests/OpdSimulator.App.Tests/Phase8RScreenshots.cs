@@ -14,9 +14,8 @@ using Xunit;
 namespace OpdSimulator.App.Tests;
 
 /// <summary>
-/// Phase 8R visual gate evidence (D-190, D-191): the cap field as a user sees it,
-/// the backlog/drain table beside the metrics it complements, and the two-stage
-/// clinic network.
+/// Phase 8R visual gate evidence (D-191): the backlog/drain table beside the
+/// metrics it complements, and the two-stage clinic network.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -37,46 +36,6 @@ public class Phase8RScreenshots
     private const string ClinicCapture = "opd_collection_28_sep_2026_1.csv";
 
     [AvaloniaFact]
-    public void Render_CapField_SavePhase8rCapFieldPng()
-    {
-        var window = new MainWindow();
-        ((OpdSimulator.App.ViewModels.MainViewModel)window.DataContext!).Config.GoToStepCommand.Execute("2");
-        window.Show();
-        try
-        {
-            var main = RequireMain(window);
-
-            // A fresh launch already carries the documented default (FR-UI-21), so the
-            // frame shows the field the way the user first meets it.
-            Assert.Equal(ConfigPanelViewModel.DefaultDailyCap, main.Config.DailyCap.Value);
-
-            window.UpdateLayout();
-            var text = RenderedText(window);
-
-            // The label is persistent, not a placeholder (AGENTS §16.7), the example
-            // format is in the watermark, and the scope is stated where it is read.
-            Assert.Contains("Maximum patients admitted per session", text);
-            Assert.Contains("85", text);
-
-            // Phase 9P: this used to assert a capital-S "Screening" and pass only
-            // because the ρ summary listed stage names ("Reception: —  Screening: …").
-            // That summary now renders a single "—" when there is no topology, so the
-            // assertion is aimed at what the test actually means: the caption saying
-            // the cap is scoped to screening-bound patients.
-            Assert.Contains("only to patients bound for screening", text, StringComparison.OrdinalIgnoreCase);
-
-            // The cap is offered for both calendar modes (D-190).
-            Assert.True(main.Config.DailyCapVisible);
-
-            Save(window, "phase-8r-cap-field.png");
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    [AvaloniaFact]
     public void Render_BacklogAndDrainTable_SavePhase8rBacklogDrainPng()
     {
         var window = new MainWindow();
@@ -85,15 +44,14 @@ public class Phase8RScreenshots
         {
             var main = RequireMain(window);
 
-            // A capped two-stage run: the figures under test only appear once there
-            // is a session that closes with work outstanding.
-            var parameters = TwoStageCappedParameters();
+            // A two-stage run: the figures under test appear once there is a
+            // session that closes with work outstanding.
+            var parameters = TwoStageParameters();
             var outcome = SimulationCoordinator.Run(parameters, binding: null);
             Assert.Null(outcome.Error);
 
             var result = outcome.Result!;
             Assert.Equal(2, result.StageMetrics.Count);
-            Assert.Equal(85, result.ScreeningAdmittedPerSession[0]);
 
             main.Results.StartRun();
             main.Results.CompleteRun(outcome);
@@ -111,7 +69,10 @@ public class Phase8RScreenshots
 
             // The table is populated from the engine, not left as empty scaffolding:
             // a closed session with a backlog must show a non-zero drain somewhere.
-            Assert.Contains(result.StageMetrics.Max(s => s.DrainMinutes).ToString("0.#"), text);
+            // The UI is the source of truth for minute rounding (MinuteDisplay.Round).
+            double maxDrain = result.StageMetrics.Max(s => s.DrainMinutes);
+            Assert.True(maxDrain > 0, "precondition: the run must leave a backlog to drain");
+            Assert.Contains(MinuteDisplay.Round(maxDrain.ToString("0.###")), text);
 
             Save(window, "phase-8r-backlog-drain.png");
         }
@@ -122,12 +83,10 @@ public class Phase8RScreenshots
     }
 
     /// <summary>
-    /// λ₀ = 1.0/min into a two-stage clinic, a quarter sent straight to the Doctor,
-    /// the daily cap at 85 over a 165-minute session. Both stages keep up, so the
-    /// figures on screen reflect the admission gate rather than a queue that never
-    /// cleared.
+    /// λ₀ = 1.0/min into a two-stage clinic, with one stage slower than arrival so a
+    /// closed session can leave a backlog and drain.
     /// </summary>
-    private static SimulationParameters TwoStageCappedParameters() => new(
+    private static SimulationParameters TwoStageParameters() => new(
         ParameterMode.RateWise,
         "Exponential",
         ManualArrivalRate: 1.0,
@@ -138,10 +97,9 @@ public class Phase8RScreenshots
         HorizonMinutes: 600,
         GeneratorDays: 1,
         StartDay: DayOfWeek.Monday,
-        DailyCap: 85,
         Seed: 42,
         PExitOverride: null,
-        "Standard")
+        TraceLevelName: "Standard")
     {
         ServiceRates = new double?[] { 1.0, 1.0 },
         ServiceFamilies =

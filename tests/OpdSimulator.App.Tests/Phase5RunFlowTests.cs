@@ -242,7 +242,7 @@ public class Phase5RunFlowTests
 
         Assert.False(vm.StartIsEnabled);
         Assert.Contains("Reception", vm.StartBlockedMessage);
-        Assert.Contains("Reception (128.8%)", vm.StartBlockedMessage); // 85 / 165 / 0.4
+        Assert.Contains("Reception (250%)", vm.StartBlockedMessage); // 1.0 / 0.4
         Assert.Contains("Check input data", vm.StartBlockedMessage);
     }
 

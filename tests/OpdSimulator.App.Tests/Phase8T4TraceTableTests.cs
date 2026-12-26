@@ -135,7 +135,7 @@ public class Phase8T4TraceTableTests
     }
 
     [Fact]
-    public void NotAdmittedNote_NamesBothReasonsAndTheTotal()
+    public void NotAdmittedNote_NamesTheReasonsAndTheTotal()
     {
         var results = new ResultsPanelViewModel(ThrowawayPreferences());
         results.CompleteRun(Outcome(
@@ -145,7 +145,7 @@ public class Phase8T4TraceTableTests
         Assert.True(results.HasNotAdmittedNote);
         Assert.Contains(3201.ToString("N0"), results.NotAdmittedNote, StringComparison.Ordinal);
         Assert.Contains("opening window", results.NotAdmittedNote, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("screening cap", results.NotAdmittedNote, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("closed day", results.NotAdmittedNote, StringComparison.OrdinalIgnoreCase);
 
         var none = new ResultsPanelViewModel(ThrowawayPreferences());
         none.CompleteRun(Outcome(new SimulationResult(), Array.Empty<TraceEvent>()));

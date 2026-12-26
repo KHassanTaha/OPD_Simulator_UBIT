@@ -34,8 +34,6 @@ public class Phase8DScreenshots
         "Server Performance",
         "Charts",
         "Statistical Validation",
-        "Simulation Verification",
-        "Analytical Validation",
         "Event Trace",
     };
 
@@ -54,9 +52,8 @@ public class Phase8DScreenshots
             }
 
             // (a) A manual diagnostic run with a Standard trace, so the panel is
-            // populated: metrics, utilisation, chi-square, verification,
-            // analytical (guarded empty for a transient 1500-min run), charts,
-            // and a non-empty event trace.
+            // populated: metrics, utilisation, chi-square, charts, and a non-empty
+            // event trace.
             main.Config.ParametersIsOptionalEnabled = true;
             main.Config.ManualLambda.Value = "0.1";
             main.Config.ManualMuPerStage.Value = "0.8, 0.5, 0.4";
