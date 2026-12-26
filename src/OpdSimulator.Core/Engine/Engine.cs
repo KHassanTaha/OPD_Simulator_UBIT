@@ -86,6 +86,12 @@ public sealed class Engine
     private ITraceSink? _traceSink;
     private bool _recordDraws;
 
+    // Per-run CP exposure buffers: the FEL enqueue/dequeue log and every RNG
+    // draw record, retained only for a CP patient-limit run and released at
+    // the end of the run like the other run-scoped buffers.
+    private List<FelTraceEntry>? _felLog;
+    private List<TraceEvent>? _rngDrawLog;
+
     // Per-run chart samples (FR-UI-4 P2): waiting-time histograms and the
     // queue-length-over-time lines. Recorded only while a run is active, then
     // handed into StageMetrics and released so a later run starts clean.
@@ -259,6 +265,44 @@ public sealed class Engine
         return RunCore(topology, seed, horizonMinutes: 0, calendar, generatorDays, traceSink, maxCompletedPatients: null);
     }
 
+    /// <summary>
+    /// Runs a CP-based patient-limit simulation: the Poisson cumulative
+    /// probability table fixes a finite patient count, seeded stochastic
+    /// inter-arrival and service times are generated for those patients, and
+    /// the run ends when every patient exits and the FEL is empty.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Unlike the horizon and calendar overloads this path has no fixed arrival
+    /// window and does not apply the steady-state stability refusal
+    /// (<c>ρ ≥ 1</c>): the batch is finite, so patients are always eventually
+    /// served by the serial network and the simulation drains to the last
+    /// departure.
+    /// </para>
+    /// <para>
+    /// For <c>λ = 2.89</c> the CP table cutoff is <c>x = 18</c> (CP(17) rounds
+    /// to 0.999999998, CP(18) to 1.000000000), so 18 patients are generated
+    /// with zero-based identifiers P0–P17. Total duration equals the last
+    /// departure time.
+    /// </para>
+    /// </remarks>
+    /// <param name="topology">The ordered stage configuration to simulate.</param>
+    /// <param name="seed">Random seed for reproducibility (FR-VAL-3, default 42).</param>
+    /// <param name="traceSink">Optional sink receiving the event trace.</param>
+    /// <returns>The collected statistics, CP table, RNG draws, FEL history and patient timings.</returns>
+    /// <exception cref="ArgumentNullException">If <paramref name="topology"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">If the Poisson CP table cannot be built for the topology arrival rate.</exception>
+    public SimulationResult RunCpPatientLimit(NetworkTopology topology, int seed = SeededRandomSource.DefaultSeed,
+        ITraceSink? traceSink = null)
+    {
+        if (topology is null)
+            throw new ArgumentNullException(nameof(topology));
+
+        var cpTable = PoissonCumulativeTable.Build(topology.ArrivalRate);
+        return RunCore(topology, seed, horizonMinutes: 0, calendar: null, generatorDays: 0, traceSink,
+            maxCompletedPatients: null, cpTable);
+    }
+
     private SimulationResult RunCore(
         NetworkTopology topology,
         int seed,
@@ -266,22 +310,36 @@ public sealed class Engine
         ClinicCalendar? calendar,
         int generatorDays,
         ITraceSink? traceSink,
-        int? maxCompletedPatients)
+        int? maxCompletedPatients,
+        PoissonCumulativeTable? cpTable = null)
     {
         // Stability check first: refuses with every unstable stage listed
         // (FR-VAL-1). The RNG is seeded only after the check, so a refusal
-        // never consumes draws.
-        topology.Validate();
+        // never consumes draws. CP patient-limit runs are finite batches, so
+        // they validate configuration only and bypass the ρ ≥ 1 refusal.
+        if (cpTable is null)
+            topology.Validate();
+        else
+            topology.ValidateConfiguration();
 
 
         // Per-run trace target; null means no tracing for this run. Seeding the
         // wrapper resets its draw counter, so draw numbers always start at #1.
         _traceSink = traceSink is { RecordsEvents: true } ? traceSink : null;
         _recordDraws = _traceSink?.RecordsDraws == true;
+        _felLog = cpTable is not null ? new List<FelTraceEntry>() : null;
+        _rngDrawLog = cpTable is not null ? new List<TraceEvent>() : null;
         _random.SetSeed(seed);
-        if (_recordDraws)
+        if (_recordDraws || _rngDrawLog is not null)
             EmitTrace(TraceEventType.Rng, 0, patientId: null, stageName: null, serverId: null, queueLength: null, details: $"seed={seed}");
-        if (calendar is null)
+        if (cpTable is not null)
+        {
+            _log.Information("Simulation start: stages={Stages} λ0={ArrivalRate} seed={Seed} method=CP-Based Patient Limit with Stochastic Timings cutoffX={CutoffX} patientLimit={PatientLimit} generatedPatients={GeneratedPatients} ρs=[{Rhos}]",
+                string.Join(" → ", topology.StageSpecs.Select(s => $"{s.Name}(c={s.ServerCount}, μ={s.ServiceRate:F3})")),
+                topology.ArrivalRate, seed, cpTable.CutoffX, cpTable.PatientLimit, cpTable.GeneratedPatientCount,
+                string.Join(",", Enumerable.Range(0, topology.StageSpecs.Count).Select(i => topology.RhoFor(i).ToString("0.##"))));
+        }
+        else if (calendar is null)
         {
             _log.Information("Simulation start: stages={Stages} λ0={ArrivalRate} seed={Seed} horizon={Horizon} ρs=[{Rhos}]",
                 string.Join(" → ", topology.StageSpecs.Select(s => $"{s.Name}(c={s.ServerCount}, μ={s.ServiceRate:F3})")),
@@ -328,12 +386,15 @@ public sealed class Engine
         // bit-identical to every earlier release. A configured spec goes through the
         // same factory as service times, so M/D/1, M/E2/1, G/LN/c and the rest are
         // one code path rather than a family switch in the event loop.
-        _legacyInterarrivalSampler = topology.ArrivalDistribution is null
+        // D-211/D-212 CP extension: a CP patient-limit run always uses the
+        // classic exponential Poisson inter-arrival sampler (the CP table is
+        // derived from Poisson(λ)), while service stages keep their own families.
+        _legacyInterarrivalSampler = cpTable is not null || topology.ArrivalDistribution is null
             ? new ExponentialSampler(_random)
             : null;
-        _arrivalSampler = topology.ArrivalDistribution is null
-            ? null
-            : DistributionSamplerFactory.Create(topology.EffectiveArrivalDistribution, _random);
+        _arrivalSampler = cpTable is null && topology.ArrivalDistribution is not null
+            ? DistributionSamplerFactory.Create(topology.EffectiveArrivalDistribution, _random)
+            : null;
 
         _activeEnds.Clear();
         _admitted.Clear();
@@ -355,7 +416,7 @@ public sealed class Engine
         var stageWaitMinutes = new double[stages.Length];        // total wait accumulated at each stage
         double totalSystemMinutes = 0;                           // whole-journey times of completed patients
         int completed = 0;
-        int nextPatientId = 1;
+        int nextPatientId = cpTable is not null ? 0 : 1;
 
         // Chart-sample buffers, released into StageMetrics at the end.
         _stageWaitSamples = Enumerable.Range(0, stages.Length).Select(_ => new List<WaitSample>()).ToArray();
@@ -389,18 +450,24 @@ public sealed class Engine
         _generatedInterArrivals = new List<double>();
         _generatedServiceSamples = Enumerable.Range(0, stages.Length).Select(_ => new List<double>()).ToList();
 
-        // First arrival at t = 0 (CONTEXT §4.3).
-        fel.Enqueue(new Event(0, EventType.Arrival, nextPatientId));
+        // First patient at t = 0 (CONTEXT §4.3): P0 for CP runs, patient 1
+        // for the legacy horizon/calendar runs.
+        EnqueueFel(fel, new Event(0, EventType.Arrival, nextPatientId));
 
         // Arrivals stop at this instant, and the run then drains whatever is still
         // in the system (FR-SIM-6). It is the "close" the backlog is measured at:
         // the admitted load that arrived inside the session and had not yet been
-        // served when the session ended (D-191).
-        double closeTime = gate is not null ? gate.StopTime : horizonMinutes;
+        // served when the session ended (D-191). A CP run has no close of
+        // arrivals (it stops by patient count and drains), so no backlog is
+        // captured for it.
+        double closeTime = gate is not null ? gate.StopTime
+            : cpTable is not null ? double.PositiveInfinity
+            : horizonMinutes;
 
         while (fel.Count > 0)
         {
             Event evt = fel.Dequeue();
+            _felLog?.Add(new FelTraceEntry(evt.Time, "dequeue", evt.Type, evt.PatientId, fel.Count));
             // An interrupted completion is stale, even if the patient is now
             // receiving service again. Ignore it before advancing simulated time.
             if (evt.Type != EventType.Arrival &&
@@ -471,7 +538,7 @@ public sealed class Engine
                 case EventType.Arrival:
                     admittedArrival = HandleArrival(evt, clock, topology, stages, topology.ArrivalRate, fel,
                         inService, patientServer, ref nextPatientId, stageWaitMinutes,
-                        gate, horizonMinutes);
+                        gate, horizonMinutes, cpTable);
                     break;
 
                 case EventType.ReceptionEnd:
@@ -647,6 +714,8 @@ public sealed class Engine
         var generatedServiceSamplesByStage = _generatedServiceSamples!
             .Select(samples => (IReadOnlyList<double>)samples)
             .ToList();
+        var cpRngDraws = _rngDrawLog?.ToArray() ?? Array.Empty<TraceEvent>();
+        var felHistory = _felLog?.ToArray() ?? Array.Empty<FelTraceEntry>();
         _stageWaitSamples = null;
         _stageUnfinishedWaitSamples = null;
         _stageQueueSeries = null;
@@ -659,6 +728,8 @@ public sealed class Engine
         _sessionBacklogCaptured = null;
         _generatedInterArrivals = null;
         _generatedServiceSamples = null;
+        _felLog = null;
+        _rngDrawLog = null;
         _serviceSamplers = null;
         _legacyInterarrivalSampler = null;
         _arrivalSampler = null;
@@ -697,7 +768,7 @@ public sealed class Engine
             PerServerUtilisation = perServerUtilisation,
             ThroughputPerMinute = operatingTime > 0 ? completed / operatingTime : 0,
             OperatingTimeMinutes = operatingTime,
-            RequestedHorizonMinutes = gate is null ? horizonMinutes : null,
+            RequestedHorizonMinutes = gate is null && cpTable is null ? horizonMinutes : null,
             StageMetrics = stageMetrics,
             AdmittedPerSession = gate?.AdmittedPerSession ?? Array.Empty<int>(),
             NotAdmittedArrivals = gate?.NotAdmittedArrivals ?? 0,
@@ -711,6 +782,12 @@ public sealed class Engine
             GeneratorDays = gate?.SessionCount ?? 0,
             GeneratedInterArrivalSamples = generatedInterArrivals,
             GeneratedServiceSamplesByStage = generatedServiceSamplesByStage,
+            ArrivalMethod = cpTable is not null
+                ? ArrivalGenerationMethod.CpPatientLimit
+                : ArrivalGenerationMethod.Exponential,
+            CpTable = cpTable,
+            RngDraws = cpRngDraws,
+            FelHistory = felHistory,
         };
     }
 
@@ -726,7 +803,8 @@ public sealed class Engine
         ref int nextPatientId,
         double[] stageWaitMinutes,
         CalendarGate? gate,
-        double horizonMinutes)
+        double horizonMinutes,
+        PoissonCumulativeTable? cpTable)
     {
         // A calendar run admits only arrivals that land inside an open-day
         // window; everything else is gated out but the Poisson stream still
@@ -735,7 +813,7 @@ public sealed class Engine
 
         var stage = stages[0];
 
-        int priority = DrawPriority(topology.PriorityWeights);
+        int priority = DrawPriority(topology.PriorityWeights, clock);
 
         bool admitted = inWindow && (gate is null || gate.TryAdmit(clock));
         if (!admitted)
@@ -765,7 +843,8 @@ public sealed class Engine
             {
                 int drawsBefore = _random.DrawCount;
                 var server = _serverSelection.SelectIdleServer(stage.Servers, _random);
-                if (_recordDraws) EmitRngDrawIfDrawn(clock, drawsBefore, $"select idle server at {stage.Name} → server {server.Id}");
+                if (_recordDraws || _rngDrawLog is not null)
+                    EmitRngDrawIfDrawn(clock, drawsBefore, $"select idle server at {stage.Name} → server {server.Id}");
                 StartService(patient, server, stage, clock, fel, inService, patientServer, stageWaitMinutes, gate);
             }
             else
@@ -773,6 +852,27 @@ public sealed class Engine
                 stage.Queue.Enqueue(patient);
                 _log.Debug("    -> queued patient={PatientId}, queueLen={QueueLen}", patient.Id, stage.Queue.Count);
             }
+        }
+
+        if (cpTable is not null)
+        {
+            // CP patient-limit batch: schedule only the finite set P0..P(N-1).
+            // The final patient has no following arrival, so no extra draw is
+            // consumed beyond the N-1 gaps, and there is no horizon cutoff.
+            if (nextPatientId + 1 < cpTable.GeneratedPatientCount)
+            {
+                double cpInterArrival = _legacyInterarrivalSampler!.Sample(arrivalRate);
+                double cpNextArrivalTime = clock + cpInterArrival;
+                _log.Debug("    -> CP inter-arrival draw={Draw:0.####} min, next arrival t={Time:0.###}",
+                    cpInterArrival, cpNextArrivalTime);
+                EmitRngDraw(clock, FormattableString.Invariant(
+                    $"inter-arrival {cpInterArrival:0.000} min (next arrival at t={cpNextArrivalTime:0.000})"));
+                _generatedInterArrivals!.Add(cpInterArrival);
+                nextPatientId++;
+                EnqueueFel(fel, new Event(cpNextArrivalTime, EventType.Arrival, nextPatientId));
+            }
+
+            return admitted;
         }
 
         // Schedule the next arrival only inside the arrival window — horizon
@@ -795,7 +895,7 @@ public sealed class Engine
             // a draw beyond the window is discarded exactly as before.
             _generatedInterArrivals!.Add(interArrival);
             nextPatientId++;
-            fel.Enqueue(new Event(nextArrivalTime, EventType.Arrival, nextPatientId));
+            EnqueueFel(fel, new Event(nextArrivalTime, EventType.Arrival, nextPatientId));
         }
 
         return admitted;
@@ -845,14 +945,14 @@ public sealed class Engine
         patient.RemainingService = null;
         if (!resuming)
             _generatedServiceSamples![patient.StageIndex].Add(serviceTime); // Phase 8A: retain the drawn service time per stage
-        if (_recordDraws && !resuming) EmitRngDraw(clock, FormattableString.Invariant(
+        if ((_recordDraws || _rngDrawLog is not null) && !resuming) EmitRngDraw(clock, FormattableString.Invariant(
             $"service time {serviceTime:0.000} min at {stage.Name} s{server.Id} (end at t={clock + serviceTime:0.000})"));
         _log.Debug("    -> service start server={ServerId}, service-time draw={Draw:0.####} min, end t={Time:0.###}",
             server.Id, serviceTime, clock + serviceTime);
 
         var completion = new Event(clock + serviceTime, EndEventTypeForStage(patient.StageIndex), patient.Id);
         _activeEnds[patient.Id] = completion;
-        fel.Enqueue(completion);
+        EnqueueFel(fel, completion);
     }
 
     private void HandleServiceEnd(
@@ -913,7 +1013,7 @@ public sealed class Engine
         {
             double u = _random.NextDouble();
             bool leaves = u < topology.ExitProbability;
-            if (_recordDraws) EmitRngDraw(clock, FormattableString.Invariant(
+            if (_recordDraws || _rngDrawLog is not null) EmitRngDraw(clock, FormattableString.Invariant(
                 $"routing draw U={u:0.####} vs p_exit={topology.ExitProbability:0.####} → {(leaves ? "exit" : "continue to " + stages[nextIndex].Name)}"));
             _log.Debug("    -> routing draw={Draw:0.####} p_exit={PExit:0.####}", u, topology.ExitProbability);
             exits = leaves;
@@ -992,7 +1092,8 @@ public sealed class Engine
         {
             int drawsBefore = _random.DrawCount;
             var server = _serverSelection.SelectIdleServer(nextStage.Servers, _random);
-            if (_recordDraws) EmitRngDrawIfDrawn(clock, drawsBefore, $"select idle server at {nextStage.Name} → server {server.Id}");
+            if (_recordDraws || _rngDrawLog is not null)
+                EmitRngDrawIfDrawn(clock, drawsBefore, $"select idle server at {nextStage.Name} → server {server.Id}");
             StartService(patient, server, nextStage, clock, fel, inService, patientServer, stageWaitMinutes, gate);
         }
         else
@@ -1001,18 +1102,24 @@ public sealed class Engine
         }
     }
 
-    private int DrawPriority(IReadOnlyList<double> weights)
+    private int DrawPriority(IReadOnlyList<double> weights, double clock)
     {
         if (weights.Count == 0)
             return 1;
         double draw = _random.NextDouble() * weights.Sum();
+        int priority = weights.Count;
         for (int index = 0; index < weights.Count; index++)
         {
             draw -= weights[index];
             if (draw < 0)
-                return index + 1;
+            {
+                priority = index + 1;
+                break;
+            }
         }
-        return weights.Count;
+        if (_rngDrawLog is not null)
+            EmitRngDraw(clock, FormattableString.Invariant($"priority draw → priority {priority}"));
+        return priority;
     }
 
     private bool TryPreempt(Patient arriving, Stage stage, double clock, FEL fel,
@@ -1067,7 +1174,22 @@ public sealed class Engine
     /// Appends one row to the per-run trace, if a sink is configured.
     /// </summary>
     private void EmitTrace(TraceEventType type, double time, int? patientId, string? stageName, int? serverId, int? queueLength, string? details)
-        => _traceSink?.Write(new TraceEvent(time, type, patientId, stageName, serverId, queueLength, details));
+    {
+        var row = new TraceEvent(time, type, patientId, stageName, serverId, queueLength, details);
+        if (type == TraceEventType.Rng)
+            _rngDrawLog?.Add(row);
+        _traceSink?.Write(row);
+    }
+
+    /// <summary>
+    /// Enqueues one event on the Future Event List and appends its enqueue
+    /// entry to the CP exposure history when that history is active.
+    /// </summary>
+    private void EnqueueFel(FEL fel, Event evt)
+    {
+        fel.Enqueue(evt);
+        _felLog?.Add(new FelTraceEntry(evt.Time, "enqueue", evt.Type, evt.PatientId, fel.Count));
+    }
 
     /// <summary>
     /// Draws one inter-arrival time from a configured arrival distribution,
@@ -1123,7 +1245,7 @@ public sealed class Engine
     /// <param name="description">What the draw produced, e.g. <c>select idle server at Reception → server 1</c>.</param>
     private void EmitRngDrawIfDrawn(double clock, int drawsBefore, string description)
     {
-        if (_traceSink is not null && _random.DrawCount > drawsBefore)
+        if ((_traceSink is not null || _rngDrawLog is not null) && _random.DrawCount > drawsBefore)
             EmitRngDraw(clock, description);
     }
 

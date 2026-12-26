@@ -21,5 +21,18 @@ public sealed record PatientRecord(int PatientId, int Priority, double Arrival, 
 /// <param name="MaximumWait">Maximum accumulated wait among completed patients.</param>
 public sealed record PriorityMetrics(int Priority, int Arrivals, int Completed, int Blocked, double AverageWait, double AverageSystemTime, int Interruptions, double MaximumWait);
 
+/// <summary>One recorded enqueue/dequeue operation on the Future Event List.</summary>
+/// <param name="Time">Scheduled event time in simulation minutes.</param>
+/// <param name="Action">Whether the event was enqueued or dequeued.</param>
+/// <param name="EventType">The event type.</param>
+/// <param name="PatientId">The patient the event concerns.</param>
+/// <param name="PendingCount">Number of events waiting on the FEL after the operation.</param>
+public readonly record struct FelTraceEntry(
+    double Time,
+    string Action,
+    OpdSimulator.Core.Events.EventType EventType,
+    int PatientId,
+    int PendingCount);
+
 /// <summary>One queue entry and its service segment in simulation minutes. Null server means still waiting.</summary>
 public readonly record struct ServiceInterval(int Patient, int Stage, int? Server, double Entered, double Start, double End);

@@ -191,6 +191,24 @@ public sealed class NetworkTopology
         => new(_stageSpecs[stageIndex], EffectiveArrivalRate(stageIndex));
 
     /// <summary>
+    /// Validates configuration-only invariants (priority weights and queue
+    /// disciplines) without applying the steady-state stability requirement
+    /// ρᵢ &lt; 1. Used by finite-batch CP runs, where a high ρ is expected
+    /// because only a finite number of patients is generated.
+    /// </summary>
+    /// <exception cref="ArgumentException">
+    /// If priority weights or queue disciplines are invalid.
+    /// </exception>
+    public void ValidateConfiguration()
+    {
+        if (PriorityWeights.Count > 10 || PriorityWeights.Any(weight => !double.IsFinite(weight) || weight < 0)
+            || (PriorityWeights.Count > 0 && !(PriorityWeights.Sum() > 0 && double.IsFinite(PriorityWeights.Sum()))))
+            throw new ArgumentException("Priority weights must contain one to ten nonnegative finite values with positive total.");
+        if (_stageSpecs.Any(stage => !Enum.IsDefined(stage.Discipline)))
+            throw new ArgumentException("Unsupported queue discipline.");
+    }
+
+    /// <summary>
     /// Validates the topology, refusing to run when any stage has ρᵢ ≥ 1.
     /// </summary>
     /// <exception cref="UnstableSystemException">
@@ -200,11 +218,7 @@ public sealed class NetworkTopology
     /// </exception>
     public void Validate()
     {
-        if (PriorityWeights.Count > 10 || PriorityWeights.Any(weight => !double.IsFinite(weight) || weight < 0)
-            || (PriorityWeights.Count > 0 && !(PriorityWeights.Sum() > 0 && double.IsFinite(PriorityWeights.Sum()))))
-            throw new ArgumentException("Priority weights must contain one to ten nonnegative finite values with positive total.");
-        if (_stageSpecs.Any(stage => !Enum.IsDefined(stage.Discipline)))
-            throw new ArgumentException("Unsupported queue discipline.");
+        ValidateConfiguration();
         var unstable = new List<UnstableStage>();
         for (int i = 0; i < _stageSpecs.Length; i++)
         {
