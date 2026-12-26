@@ -181,6 +181,7 @@ public partial class MainViewModel : ObservableObject
     private void OnConfigPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(ConfigPanelViewModel.SourceMode)
+            or nameof(ConfigPanelViewModel.ArrivalGenerationMethod)
             or nameof(ConfigPanelViewModel.InterArrivalDistribution)
             or nameof(ConfigPanelViewModel.TimeUnit)
             or nameof(ConfigPanelViewModel.ParameterMode)

@@ -3,6 +3,7 @@ namespace OpdSimulator.App.Services;
 using System.Globalization;
 using System.Text;
 using OpdSimulator.App.Models;
+using OpdSimulator.Core.Distributions;
 using OpdSimulator.Core.Engine;
 
 /// <summary>What a <see cref="CalculationRow"/> line represents (Phase 8N, D-165).</summary>
@@ -193,6 +194,9 @@ public static class CalculationsTextBuilder
         // is what the class is called). The user picked from three radios, so the
         // label says what they picked.
         Field(text, "Run mode", RunModeLabel(parameters?.RunMode));
+        Field(text, "Arrival generation method", result.ArrivalMethod == ArrivalGenerationMethod.CpPatientLimit
+            ? "CP-Based Patient Limit with Stochastic Timings"
+            : "Exponential (Poisson process)");
         if (parameters is not null)
         {
             Field(text, "Start day", parameters.StartDay.ToString());
@@ -306,6 +310,58 @@ public static class CalculationsTextBuilder
                     $"{Math.Abs(b - a) / a * 100:F1}% " +
                     $"{(b > a ? "lower" : "higher")} than the other; the run used " +
                     $"{(parameters.LambdaSource == LambdaSource.Window ? "window" : "MLE")}.");
+            }
+        }
+
+        if (result.CpTable is { } cp)
+        {
+            Section(text, "CP-BASED PATIENT LIMIT (POISSON CUMULATIVE PROBABILITY)");
+            Field(text, "Formula", PoissonCumulativeTable.Formula);
+            Field(text, "Rule", "CP(x) rounded to 9 decimals; the first x rounding to 1.000000000 fixes the finite batch.");
+            Field(text, "Arrival rate λ", $"{Num(cp.Lambda, 5)} patients/min");
+            Field(text, "CP cutoff x", cp.CutoffX.ToString(CultureInfo.InvariantCulture));
+            Field(text, "Patient limit (last patient index)", $"P{cp.PatientLimit} (N − 1)");
+            Field(text, "Generated patient count", $"{cp.GeneratedPatientCount} patients: P0–P{cp.PatientLimit}");
+            Field(text, "Total duration", $"{Num(result.OperatingTimeMinutes, 3)} min (last departure; FEL empty)");
+            foreach (var row in cp.Rows)
+            {
+                Field(text, $"CP(x = {row.X})",
+                    $"P(X = {row.X}) = {row.Probability9}  →  CP({row.X}) = {row.CumulativeProbability9}");
+            }
+
+            Section(text, "CP STOCHASTIC TIMINGS AND RNG DRAWS");
+            Field(text, "Generated inter-arrival gaps", result.GeneratedInterArrivalSamples.Count.ToString(CultureInfo.InvariantCulture));
+            for (int i = 0; i < result.GeneratedInterArrivalSamples.Count; i++)
+            {
+                Field(text, $"  gap {i + 1} → P{i + 1}",
+                    $"{Num(result.GeneratedInterArrivalSamples[i], 3)} min");
+            }
+            for (int i = 0; i < result.GeneratedServiceSamplesByStage.Count; i++)
+            {
+                string stageName = i < result.StageMetrics.Count ? result.StageMetrics[i].StageName : $"Stage {i + 1}";
+                var samples = result.GeneratedServiceSamplesByStage[i];
+                Field(text, $"  {stageName} generated service samples",
+                    samples.Count == 0
+                        ? "(none)"
+                        : string.Join(", ", samples.Select(sample => $"{Num(sample, 3)} min")));
+            }
+            for (int i = 0; i < result.Patients.Count; i++)
+            {
+                var patient = result.Patients[i];
+                Field(text, $"  P{patient.PatientId} timings",
+                    $"arrival {Num(patient.Arrival, 3)} min; exit {(patient.Exit is double exit ? Num(exit, 3) + " min" : "—")}; wait {Num(patient.Wait, 3)} min");
+            }
+            for (int i = 0; i < result.RngDraws.Count; i++)
+            {
+                var draw = result.RngDraws[i];
+                Field(text, $"  RNG draw #{i + 1} (t = {Num(draw.Time, 3)} min)", draw.Details ?? string.Empty);
+            }
+            Field(text, "FEL operations recorded", result.FelHistory.Count.ToString(CultureInfo.InvariantCulture));
+            for (int i = 0; i < result.FelHistory.Count; i++)
+            {
+                var entry = result.FelHistory[i];
+                Field(text, $"  FEL #{i + 1} (t = {Num(entry.Time, 3)} min)",
+                    $"{entry.Action} {entry.EventType} P{entry.PatientId}; pending {entry.PendingCount}");
             }
         }
 

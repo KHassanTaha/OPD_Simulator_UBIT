@@ -3,6 +3,7 @@ namespace OpdSimulator.App.Services;
 using OpdSimulator.App.Models;
 using OpdSimulator.App.ViewModels;
 using OpdSimulator.Core.Distributions;
+using OpdSimulator.Core.Engine;
 using OpdSimulator.Data.Parameters;
 
 /// <summary>
@@ -27,6 +28,7 @@ public static class PresetMapping
             TimeUnit = config.TimeUnit.ToString(),
             InterArrivalDistribution = config.InterArrivalDistribution,
             ArrivalSpread = config.ArrivalSpread.Value,
+            ArrivalGenerationMethod = config.ArrivalGenerationMethod.ToString(),
             DefaultStageServiceFamily = config.DefaultStageServiceFamily.ToString(),
             DefaultStageArrivalFamily = config.DefaultStageArrivalFamily.ToString(),
             ManualLambda = config.ManualLambda.Value,
@@ -90,6 +92,10 @@ public static class PresetMapping
             config.TimeUnit = unit;
         }
 
+        config.ArrivalGenerationMethod = Enum.TryParse<ArrivalGenerationMethod>(
+            saved.ArrivalGenerationMethod, ignoreCase: true, out var arrivalMethod)
+            ? arrivalMethod
+            : ArrivalGenerationMethod.Exponential;
         config.InterArrivalDistribution = saved.InterArrivalDistribution;
         config.ArrivalSpread.Value = saved.ArrivalSpread;
 

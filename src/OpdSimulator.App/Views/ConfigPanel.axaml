@@ -176,6 +176,27 @@
                                              IsExpanded="{Binding IsModelSectionExpanded, Mode=TwoWay}"
                                              HelpText="Distribution shapes and how the entered numbers are interpreted (rate-wise vs mean-wise).">
                     <StackPanel Spacing="{DynamicResource SpaceM}">
+                        <controls:DropdownField x:Name="ArrivalGenerationMethodDropdown"
+                                                     Label="Arrival generation method"
+                                                     Placeholder="Choose an arrival generation method…"
+                                                     Tooltip="Choose Exponential (Poisson process) for the legacy open horizon, or CP-Based Patient Limit with Stochastic Timings for a finite seeded batch drained until every patient exits and the FEL is empty."
+                                                     Items="{Binding ArrivalGenerationMethods}"
+                                                     SelectedItem="{Binding ArrivalGenerationMethodSelection, Mode=TwoWay}"
+                                                     HelpAnchor="arrival-generation-method"/>
+                        <Border Classes="SubtleCard" Padding="10" IsVisible="{Binding IsCpPatientLimit}">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="CP-Based Patient Limit with Stochastic Timings"
+                                           FontWeight="SemiBold"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource BrushTextPrimary}"/>
+                                <TextBlock Text="Builds the Poisson cumulative probability table from λ until CP rounds to 1.000000000 at 9 decimals. Exactly that many patients (P0 onward) are generated with seeded stochastic inter-arrival and service times, and the run ends when every generated patient has exited and the FEL is empty. There is no fixed horizon."
+                                           Classes="Caption"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource BrushTextSecondary}"/>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel Spacing="{DynamicResource SpaceM}"
+                                    IsVisible="{Binding IsExponentialArrivalMethod}">
                         <controls:DropdownField Label="Inter-arrival distribution"
                                                      Placeholder="Choose a distribution…"
                                                      Tooltip="Distribution the simulation samples inter-arrival times from. Exponential is the Poisson process (Ca² = 1); Gamma, Lognormal and Uniform give a genuine G/G process."
@@ -216,6 +237,7 @@
                                                  HelpAnchor="arrival-spread"
                                                  IsVisible="{Binding ArrivalSpreadVisible}"
                                                  views:ConfigPanelValidation.ValidationKey="arrival-spread"/>
+                        </StackPanel>
                     </StackPanel>
                 </controls:CollapsibleSection>
 
@@ -397,6 +419,15 @@
                                              IsExpanded="{Binding IsHorizonSectionExpanded, Mode=TwoWay}"
                                              HelpText="Simulation length, run mode and the clinic opening pattern (Mon–Thu and Sat, 08:15–11:00). The diagnostic trace mode runs a bounded minutes-horizon simulation that records every event.">
                     <StackPanel Spacing="{DynamicResource SpaceM}">
+                        <Border Classes="SubtleCard" Padding="10" IsVisible="{Binding IsCpPatientLimit}">
+                            <TextBlock Text="CP-Based Patient Limit ignores run mode, operating days and duration. The finite batch drains until every generated patient exits and the FEL is empty."
+                                       Classes="Caption"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource BrushTextSecondary}"/>
+                        </Border>
+                        <StackPanel Spacing="{DynamicResource SpaceM}"
+                                    IsEnabled="{Binding IsExponentialArrivalMethod}"
+                                    ToolTip.Tip="Disabled because CP-Based Patient Limit with Stochastic Timings has no fixed horizon; it drains until the FEL is empty.">
                         <!-- Run mode first, then the duration control that applies to
                              it. D-174 removed the old "Time span" dropdown: it drove
                              BOTH the diagnostic minutes and the calendar run length,
@@ -459,6 +490,7 @@
                                                      ErrorMessage="{Binding CustomMinutes.ErrorMessage}"
                                                      HelpAnchor="horizon-minutes"
                                                      views:ConfigPanelValidation.ValidationKey="horizon-minutes"/>
+                        </StackPanel>
                         </StackPanel>
                     </StackPanel>
                 </controls:CollapsibleSection>

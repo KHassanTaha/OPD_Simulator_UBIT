@@ -1,6 +1,7 @@
 namespace OpdSimulator.App.ViewModels;
 
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using OpdSimulator.Core.Queues;
 using System.Collections.ObjectModel;
@@ -12,6 +13,7 @@ using OpdSimulator.App.Controls;
 using OpdSimulator.App.Models;
 using OpdSimulator.App.Services;
 using OpdSimulator.Core.Calendar;
+using OpdSimulator.Core.Distributions;
 using OpdSimulator.Core.Engine;
 
 /// <summary>One metrics-table label/value pair (FR-STAT-6).</summary>
@@ -426,6 +428,7 @@ public partial class ResultsPanelViewModel : ObservableObject
         _lastResult = null;
         OnPropertyChanged(nameof(HasCalculations));
         OnPropertyChanged(nameof(ReportResult));
+        RaiseCpProperties();
         OnPropertyChanged(nameof(ModelSummary));
         OnPropertyChanged(nameof(PriorityResults));
         OnPropertyChanged(nameof(HasPriorityResults));
@@ -861,6 +864,7 @@ public partial class ResultsPanelViewModel : ObservableObject
         OnPropertyChanged(nameof(CalculationsRows));
             OnPropertyChanged(nameof(HasCalculations));
             OnPropertyChanged(nameof(ReportResult));
+            RaiseCpProperties();
             OnPropertyChanged(nameof(ModelSummary));
             OnPropertyChanged(nameof(PriorityResults));
             OnPropertyChanged(nameof(HasPriorityResults));
@@ -1241,6 +1245,146 @@ public partial class ResultsPanelViewModel : ObservableObject
 
     /// <summary>The exact completed run used by calculations and export.</summary>
     public OpdSimulator.Core.Engine.SimulationResult? ReportResult => _lastResult;
+
+    /// <summary>True when the displayed run used the CP-based patient-limit method.</summary>
+    public bool IsCpPatientLimitResult =>
+        _lastResult?.ArrivalMethod == ArrivalGenerationMethod.CpPatientLimit;
+
+    /// <summary>The UI label for the CP-based patient-limit method.</summary>
+    public string CpMethodLabel => ConfigPanelViewModel.CpPatientLimitLabel;
+
+    /// <summary>Formula and summary of the CP-derived finite patient limit.</summary>
+    public string CpSummaryText
+    {
+        get
+        {
+            if (_lastResult is not { } result || result.CpTable is not { } cp)
+                return string.Empty;
+            int exited = result.Patients.Count(patient => patient.Exit.HasValue);
+            return $"λ = {cp.Lambda.ToString("0.#####", CultureInfo.InvariantCulture)} patients/min · "
+                + $"CP cutoff x = {cp.CutoffX} · patient limit P{cp.PatientLimit} · "
+                + $"generated {cp.GeneratedPatientCount} (P0–P{cp.PatientLimit}) · "
+                + $"total duration (last departure) = {result.OperatingTimeMinutes.ToString("0.###", CultureInfo.InvariantCulture)} min · "
+                + $"exited {exited}/{result.Patients.Count} · FEL empty";
+        }
+    }
+
+    /// <summary>The Poisson cumulative-probability formula used to derive the limit.</summary>
+    public string CpFormulaText => PoissonCumulativeTable.Formula;
+
+    /// <summary>CP rows x = 0 through cutoff, with 9-decimal displayed probabilities.</summary>
+    public IReadOnlyList<string> CpTableLines
+    {
+        get
+        {
+            if (_lastResult?.CpTable is not { } cp)
+                return Array.Empty<string>();
+            return cp.Rows.Select(row =>
+                $"x = {row.X,2}   P(X = x) = {row.Probability9}   CP(x) = {row.CumulativeProbability9}")
+                .ToArray();
+        }
+    }
+
+    /// <summary>Generated patient records with arrival, exit and wait timings.</summary>
+    public IReadOnlyList<string> CpPatientTimingLines
+    {
+        get
+        {
+            if (_lastResult is not { } result)
+                return Array.Empty<string>();
+            return result.Patients.OrderBy(patient => patient.PatientId).Select(patient =>
+                $"P{patient.PatientId}: arrival {F(patient.Arrival)} min · "
+                + $"exit {(patient.Exit is double exit ? F(exit) + " min" : "—")} · "
+                + $"wait {F(patient.Wait)} min · priority {patient.Priority}"
+                + (patient.Blocked ? " · blocked" : string.Empty))
+                .ToArray();
+        }
+    }
+
+    /// <summary>Generated stochastic inter-arrival gaps between the finite patient batch.</summary>
+    public IReadOnlyList<string> CpInterArrivalLines
+    {
+        get
+        {
+            if (_lastResult is not { } result)
+                return Array.Empty<string>();
+            double cumulative = 0;
+            var lines = new List<string>(result.GeneratedInterArrivalSamples.Count);
+            for (int i = 0; i < result.GeneratedInterArrivalSamples.Count; i++)
+            {
+                double gap = result.GeneratedInterArrivalSamples[i];
+                cumulative += gap;
+                lines.Add($"gap {i + 1} → P{i + 1}: {F(gap)} min (arrival t = {F(cumulative)} min)");
+            }
+            return lines;
+        }
+    }
+
+    /// <summary>Generated service-time samples per stage.</summary>
+    public IReadOnlyList<string> CpServiceTimingLines
+    {
+        get
+        {
+            if (_lastResult is not { } result)
+                return Array.Empty<string>();
+            var lines = new List<string>();
+            for (int i = 0; i < result.GeneratedServiceSamplesByStage.Count; i++)
+            {
+                string stage = i < result.StageMetrics.Count
+                    ? result.StageMetrics[i].StageName
+                    : $"Stage {i + 1}";
+                var samples = result.GeneratedServiceSamplesByStage[i];
+                lines.Add($"{stage}: {samples.Count} samples — "
+                    + (samples.Count > 0
+                        ? string.Join(", ", samples.Select(sample => F(sample) + " min"))
+                        : "(none)"));
+            }
+            return lines;
+        }
+    }
+
+    /// <summary>Every RNG draw recorded by the CP patient-limit run.</summary>
+    public IReadOnlyList<string> CpRngDrawLines
+    {
+        get
+        {
+            if (_lastResult is not { } result)
+                return Array.Empty<string>();
+            return result.RngDraws.Select((row, index) =>
+                $"#{index + 1}  t = {F(row.Time)} min  {row.Details}")
+                .ToArray();
+        }
+    }
+
+    /// <summary>Enqueue and dequeue history of the Future Event List.</summary>
+    public IReadOnlyList<string> CpFelLines
+    {
+        get
+        {
+            if (_lastResult is not { } result)
+                return Array.Empty<string>();
+            return result.FelHistory.Select((row, index) =>
+                $"#{index + 1}  t = {F(row.Time)} min  {row.Action} {row.EventType} P{row.PatientId}  pending = {row.PendingCount}")
+                .ToArray();
+        }
+    }
+
+    private static string F(double value) =>
+        value.ToString("0.###", CultureInfo.InvariantCulture);
+
+    private void RaiseCpProperties()
+    {
+        OnPropertyChanged(nameof(IsCpPatientLimitResult));
+        OnPropertyChanged(nameof(CpMethodLabel));
+        OnPropertyChanged(nameof(CpSummaryText));
+        OnPropertyChanged(nameof(CpFormulaText));
+        OnPropertyChanged(nameof(CpTableLines));
+        OnPropertyChanged(nameof(CpPatientTimingLines));
+        OnPropertyChanged(nameof(CpInterArrivalLines));
+        OnPropertyChanged(nameof(CpServiceTimingLines));
+        OnPropertyChanged(nameof(CpRngDrawLines));
+        OnPropertyChanged(nameof(CpFelLines));
+    }
 
     /// <summary>Full trace at the actual run's chosen trace level, including rows beyond the UI limit.</summary>
     public IReadOnlyList<OpdSimulator.Core.Trace.TraceEvent> ReportTraceEvents { get; private set; } =

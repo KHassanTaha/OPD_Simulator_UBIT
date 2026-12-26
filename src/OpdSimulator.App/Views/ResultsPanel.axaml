@@ -196,6 +196,91 @@
                 </StackPanel>
             </Grid>
 
+            <Expander x:Name="CpExpander" Header="CP-Based Patient Limit with Stochastic Timings"
+                      IsVisible="{Binding IsCpPatientLimitResult}"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Spacing="{DynamicResource SpaceS}">
+                    <TextBlock Text="{Binding CpMethodLabel}"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <TextBlock Text="{Binding CpSummaryText}"
+                               Classes="Caption"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource BrushTextSecondary}"/>
+                    <TextBlock Text="{Binding CpFormulaText}"
+                               Classes="Caption"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource BrushTextSecondary}"/>
+
+                    <TextBlock Text="Poisson cumulative probability table"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <ItemsControl ItemsSource="{Binding CpTableLines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Classes="Caption" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="Patient timings (arrival, exit, wait)"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <ItemsControl ItemsSource="{Binding CpPatientTimingLines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Classes="Caption" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="Generated inter-arrival timings"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <ItemsControl ItemsSource="{Binding CpInterArrivalLines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Classes="Caption" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="Generated service timings by stage"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <ItemsControl ItemsSource="{Binding CpServiceTimingLines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Classes="Caption" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="RNG draws"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <ItemsControl ItemsSource="{Binding CpRngDrawLines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Classes="Caption" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="Future Event List (FEL) history"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <ItemsControl ItemsSource="{Binding CpFelLines}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Classes="Caption" TextWrapping="Wrap"/>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Expander>
+
             <Expander x:Name="JourneyExpander" Header="Patient Gantt chart" IsVisible="{Binding HasCalculations}"
                       HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                 <controls:JourneyView DataContext="{Binding ReportResult}" IsVisible="{Binding #JourneyExpander.IsExpanded}"/>

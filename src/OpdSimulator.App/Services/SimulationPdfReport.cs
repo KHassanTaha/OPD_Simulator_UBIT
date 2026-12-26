@@ -22,6 +22,12 @@ public static class SimulationPdfReport
         report.Line("Simulation report | " + DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture));
         report.Line($"Run {result.RunId} | Seed {result.Seed}");
         report.Line($"Connected discrete-event network | {result.StageMetrics.Count} stages");
+        if (result.ArrivalMethod == ArrivalGenerationMethod.CpPatientLimit && result.CpTable is { } cp)
+        {
+            report.Line("Arrival generation method: CP-Based Patient Limit with Stochastic Timings");
+            report.Line($"Poisson CP cutoff x = {cp.CutoffX}; patient limit P{cp.PatientLimit}; generated {cp.GeneratedPatientCount} patients (P0–P{cp.PatientLimit}); total duration {result.OperatingTimeMinutes:F3} min (last departure; FEL empty).");
+            report.Line($"Formula: {OpdSimulator.Core.Distributions.PoissonCumulativeTable.Formula}");
+        }
         report.Heading("Executive summary");
         report.Line("Times are rounded to whole minutes for display. Calculations use unrounded values.");
         report.Line($"Generated: {result.Patients.Count}    Completed: {result.TotalPatientsServed}    Blocked: {result.NotAdmittedArrivals}");

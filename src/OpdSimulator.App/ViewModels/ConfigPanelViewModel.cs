@@ -10,6 +10,7 @@ using OpdSimulator.App.Services;
 using OpdSimulator.Core.Distributions;
 using OpdSimulator.Core.Stages;
 using OpdSimulator.Core.Queues;
+using OpdSimulator.Core.Engine;
 using OpdSimulator.Data.Fitting;
 using OpdSimulator.Data.Parameters;
 using Serilog;
@@ -92,6 +93,62 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// </summary>
     public IReadOnlyList<DistributionFamily> StageFamilyOptions { get; } =
         Enum.GetValues<DistributionFamily>();
+
+    /// <summary>Required UI label for the CP-based finite-batch arrival method.</summary>
+    public const string CpPatientLimitLabel = "CP-Based Patient Limit with Stochastic Timings";
+
+    /// <summary>Label for the preserved legacy Poisson/exponential arrival stream.</summary>
+    public const string ExponentialArrivalMethodLabel = "Exponential (Poisson process)";
+
+    /// <summary>Arrival generation methods offered in the Model section.</summary>
+    public IReadOnlyList<string> ArrivalGenerationMethods { get; } =
+        new[] { ExponentialArrivalMethodLabel, CpPatientLimitLabel };
+
+    /// <summary>
+    /// External arrival generation method. Default preserves the legacy
+    /// exponential stream; CP patient-limit derives a finite patient count
+    /// from the Poisson cumulative-probability table and drains to empty.
+    /// </summary>
+    [ObservableProperty]
+    private ArrivalGenerationMethod _arrivalGenerationMethod = ArrivalGenerationMethod.Exponential;
+
+    /// <summary>String-backed dropdown label kept in sync with <see cref="ArrivalGenerationMethod"/>.</summary>
+    [ObservableProperty]
+    private string _arrivalGenerationMethodSelection = ExponentialArrivalMethodLabel;
+
+    /// <summary>True when the CP-based patient-limit method is selected.</summary>
+    public bool IsCpPatientLimit => ArrivalGenerationMethod == ArrivalGenerationMethod.CpPatientLimit;
+
+    /// <summary>True when the legacy exponential/Poisson process is selected.</summary>
+    public bool IsExponentialArrivalMethod => !IsCpPatientLimit;
+
+    partial void OnArrivalGenerationMethodSelectionChanged(string value)
+    {
+        var method = string.Equals(value, CpPatientLimitLabel, StringComparison.Ordinal)
+            ? ArrivalGenerationMethod.CpPatientLimit
+            : ArrivalGenerationMethod.Exponential;
+        if (method != ArrivalGenerationMethod)
+            ArrivalGenerationMethod = method;
+    }
+
+    partial void OnArrivalGenerationMethodChanged(ArrivalGenerationMethod value)
+    {
+        string label = value == ArrivalGenerationMethod.CpPatientLimit
+            ? CpPatientLimitLabel
+            : ExponentialArrivalMethodLabel;
+        if (!string.Equals(ArrivalGenerationMethodSelection, label, StringComparison.Ordinal))
+            ArrivalGenerationMethodSelection = label;
+
+        OnPropertyChanged(nameof(IsCpPatientLimit));
+        OnPropertyChanged(nameof(IsExponentialArrivalMethod));
+        OnPropertyChanged(nameof(ArrivalSpreadVisible));
+        OnPropertyChanged(nameof(ModelSectionSummary));
+        OnPropertyChanged(nameof(HorizonSectionSummary));
+        if (IsCpPatientLimit)
+            ArrivalSpread.ClearError();
+        RecomputeBlockingState();
+        OnSimulationInputChanged();
+    }
 
     /// <summary>
     /// Service family stamped onto every NEW stage row (Phase 8K, D-150, task 8K.4).
@@ -327,10 +384,12 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     /// <summary>True when the selected arrival family has a spread parameter to enter.</summary>
     public bool ArrivalSpreadVisible =>
-        ArrivalFamily is DistributionFamily.Gamma
+        IsExponentialArrivalMethod
+        && ArrivalFamily is (DistributionFamily.Gamma
             or DistributionFamily.Normal
             or DistributionFamily.Lognormal
-            or DistributionFamily.Uniform;
+            or DistributionFamily.Uniform);
+
 
     /// <summary>Label for <see cref="ArrivalSpread"/>, naming the units the family expects.</summary>
     public string ArrivalSpreadLabel => ArrivalFamily switch
@@ -988,7 +1047,9 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     /// <summary>Compact configuration summary shown in the collapsed Model section header.</summary>
     public string ModelSectionSummary =>
-        string.IsNullOrWhiteSpace(InterArrivalDistribution) ? "Exponential" : InterArrivalDistribution;
+        IsCpPatientLimit
+            ? CpPatientLimitLabel
+            : string.IsNullOrWhiteSpace(InterArrivalDistribution) ? "Exponential" : InterArrivalDistribution;
 
     /// <summary>Compact configuration summary shown in the collapsed Parameters section header.</summary>
     public string ParametersSectionSummary =>
@@ -1009,9 +1070,11 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     /// <summary>Compact configuration summary shown in the collapsed Horizon section header.</summary>
     public string HorizonSectionSummary =>
-        IsDiagnosticTrace
-            ? $"Diagnostic · {DurationSelection}"
-            : $"Clinic day · {(string.IsNullOrWhiteSpace(Days.Value) ? "1" : Days.Value)} day(s)";
+        IsCpPatientLimit
+            ? "No fixed horizon · drains until FEL empty"
+            : IsDiagnosticTrace
+                ? $"Diagnostic · {DurationSelection}"
+                : $"Clinic day · {(string.IsNullOrWhiteSpace(Days.Value) ? "1" : Days.Value)} day(s)";
 
     /// <summary>Compact configuration summary shown in the collapsed Advanced section header.</summary>
     public string AdvancedSectionSummary =>
@@ -1812,6 +1875,8 @@ public partial class ConfigPanelViewModel : ObservableObject
         // Reset the source mode first: while EnterManually is active the
         // Parameters toggle is locked on, so it must be cleared from fit mode.
         SourceMode = DataSourceMode.FitFromData;
+        ArrivalGenerationMethod = ArrivalGenerationMethod.Exponential;
+        ArrivalGenerationMethodSelection = ExponentialArrivalMethodLabel;
         InterArrivalDistribution = "Exponential";
         // Phase 9C (D-232): Clear All is the return to "no provenance decision".
         _arrivalFamilyProvenance = FieldProvenance.Default;
@@ -3017,7 +3082,8 @@ public partial class ConfigPanelViewModel : ObservableObject
             missing.Add("fitting the uploaded data (this finishes on its own)");
         }
 
-        if (missing.Count == 0 && sectionsWithErrors.Count == 0 && _capacityWarning.Length > 0)
+        if (!IsCpPatientLimit
+            && missing.Count == 0 && sectionsWithErrors.Count == 0 && _capacityWarning.Length > 0)
         {
             missing.Add($"Utilisation reaches or exceeds 100% at {_capacityWarning}. Check input data, arrival rates, service rates and server counts. Keep ρ below 1");
         }
@@ -3086,12 +3152,12 @@ public partial class ConfigPanelViewModel : ObservableObject
 
         }
 
-        if (IsMultiDay)
+        if (!IsCpPatientLimit && IsMultiDay)
         {
             yield return (HorizonSection, "operating days", Days);
         }
 
-        if (IsDiagnosticTrace && IsCustomMinutesVisible)
+        if (!IsCpPatientLimit && IsDiagnosticTrace && IsCustomMinutesVisible)
         {
             yield return (HorizonSection, "custom minutes", CustomMinutes);
         }
@@ -3203,7 +3269,9 @@ public partial class ConfigPanelViewModel : ObservableObject
         // typed a bad custom value, switched to "Multi-day", and forgot the field
         // was still there would find Start silently refusing, with the offending
         // control scrolled out of sight.
-        int horizonMinutes = IsDiagnosticTrace ? ResolveDiagnosticMinutes() : DefaultDiagnosticMinutes;
+        int horizonMinutes = IsCpPatientLimit
+            ? DefaultDiagnosticMinutes
+            : IsDiagnosticTrace ? ResolveDiagnosticMinutes() : DefaultDiagnosticMinutes;
         if (horizonMinutes < 1)
         {
             return null;
@@ -3359,11 +3427,12 @@ public partial class ConfigPanelViewModel : ObservableObject
                 ? pExit
                 : null;
 
-        var runMode = ActiveRunMode;
-        int generatorDays = runMode == RunMode.MultiDay && int.TryParse(Days.Value, out var days)
-            ? days
-            : runMode == RunMode.MultiDay ? 0 : 1;
-        if (runMode == RunMode.MultiDay && generatorDays < 1)
+        var runMode = IsCpPatientLimit ? RunMode.ClinicDay : ActiveRunMode;
+        int generatorDays = IsCpPatientLimit ? 1
+            : runMode == RunMode.MultiDay && int.TryParse(Days.Value, out var days)
+                ? days
+                : runMode == RunMode.MultiDay ? 0 : 1;
+        if (!IsCpPatientLimit && runMode == RunMode.MultiDay && generatorDays < 1)
         {
             return null;
         }
@@ -3379,7 +3448,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         // engine takes its legacy sampler and the D-054 regression cannot move.
         DistributionSpec? arrivalSpec = null;
         var arrivalFamily = ArrivalFamily;
-        if (arrivalFamily != DistributionFamily.Exponential)
+        if (!IsCpPatientLimit && arrivalFamily != DistributionFamily.Exponential)
         {
             double? spread = arrivalFamily == DistributionFamily.Deterministic
                 ? null
@@ -3426,7 +3495,8 @@ public partial class ConfigPanelViewModel : ObservableObject
             PriorityWeights = PriorityEnabled ? ParsePriorityWeights() ?? Array.Empty<double>() : Array.Empty<double>(),
             ImportPriorityWeights = PriorityEnabled && ImportPriorityWeights,
             StageDisciplines = StageRows.Select(row => PriorityEnabled ? row.Discipline : QueueDiscipline.Fifo).ToArray(),
-            ArrivalDistribution = arrivalSpec,
+            ArrivalDistribution = IsCpPatientLimit ? null : arrivalSpec,
+            ArrivalGenerationMethod = ArrivalGenerationMethod,
             ServiceFamilies = serviceFamilies,
             ServiceRates = serviceRates,
             LambdaSource = SelectedLambdaSource(),

@@ -79,6 +79,10 @@ public sealed class PresetConfig
     [JsonPropertyName("arrivalSpread")]
     public string? ArrivalSpread { get; set; }
 
+    /// <summary>Arrival generation method enum name: "Exponential" or "CpPatientLimit".</summary>
+    [JsonPropertyName("arrivalGenerationMethod")]
+    public string? ArrivalGenerationMethod { get; set; }
+
     /// <summary>Service family stamped onto newly created stage rows.</summary>
     [JsonPropertyName("defaultStageServiceFamily")]
     public string? DefaultStageServiceFamily { get; set; }

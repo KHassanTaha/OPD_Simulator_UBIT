@@ -151,7 +151,8 @@ public static class SimulationCoordinator
         // unhandled exception.
         try
         {
-            var calendar = parameters.RunMode == RunMode.DiagnosticTrace
+            bool cpPatientLimit = parameters.ArrivalGenerationMethod == ArrivalGenerationMethod.CpPatientLimit;
+            var calendar = cpPatientLimit || parameters.RunMode == RunMode.DiagnosticTrace
                 ? null
                 : new ClinicCalendar(startDayOfWeek: parameters.StartDay);
 
@@ -160,8 +161,10 @@ public static class SimulationCoordinator
             // or fitted against one rate still describes the same distribution at
             // another. Passing the spec through unchanged would make NetworkTopology
             // refuse a mean/rate mismatch that is not a user error — the form cannot
-            // know the fitted λ before the file is analysed.
-            DistributionSpec? arrivalSpec = parameters.ArrivalDistribution is { } configuredArrival
+            // know the fitted λ before the file is analysed. CP patient-limit mode
+            // always uses the Poisson/exponential gap process, so no other arrival
+            // family is forwarded.
+            DistributionSpec? arrivalSpec = !cpPatientLimit && parameters.ArrivalDistribution is { } configuredArrival
                 ? DistributionSpecOperations.WithMean(configuredArrival, 1.0 / arrivalRate.Value)
                 : null;
 
@@ -177,10 +180,12 @@ public static class SimulationCoordinator
             var sink = new CollectionTraceSink(traceLevel, retainFullTrace: true);
             var engine = new Engine(new SeededRandomSource(), Log.Logger);
 
-            SimulationResult result = parameters.RunMode == RunMode.DiagnosticTrace
-                ? engine.Run(topology, parameters.Seed, parameters.HorizonMinutes, sink)
-                : engine.Run(topology, calendar!,
-                    parameters.GeneratorDays, parameters.Seed, sink);
+            SimulationResult result = cpPatientLimit
+                ? engine.RunCpPatientLimit(topology, parameters.Seed, sink)
+                : parameters.RunMode == RunMode.DiagnosticTrace
+                    ? engine.Run(topology, parameters.Seed, parameters.HorizonMinutes, sink)
+                    : engine.Run(topology, calendar!,
+                        parameters.GeneratorDays, parameters.Seed, sink);
 
             status?.Invoke(string.Empty);
             return new RunOutcome(result, fits, sink.Lines, exitProbability, null)

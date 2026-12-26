@@ -2,6 +2,7 @@ namespace OpdSimulator.App.Models;
 
 using OpdSimulator.App.Services;
 using OpdSimulator.Core.Distributions;
+using OpdSimulator.Core.Engine;
 using OpdSimulator.Core.Queues;
 using OpdSimulator.Data.Parameters;
 
@@ -100,6 +101,13 @@ public sealed record SimulationParameters(
     /// the M/M/c path (D-054).
     /// </remarks>
     public DistributionSpec? ArrivalDistribution { get; init; }
+
+    /// <summary>
+    /// External arrival generation method. Defaults to the legacy continuous
+    /// exponential (Poisson) process; CP patient-limit runs a finite seeded
+    /// stochastic batch derived from the Poisson cumulative-probability table.
+    /// </summary>
+    public ArrivalGenerationMethod ArrivalGenerationMethod { get; init; } = ArrivalGenerationMethod.Exponential;
 
     /// <summary>
     /// Which arrival-rate estimate drives the run when no manual λ overrides it
