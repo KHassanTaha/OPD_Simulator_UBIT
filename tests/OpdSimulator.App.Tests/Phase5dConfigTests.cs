@@ -12,9 +12,7 @@ namespace OpdSimulator.App.Tests;
 /// Phase 5d gate — config-panel refinements (feat/gui-rebuild). Verification
 /// intent: the Stages section is topology only (name + servers; the editable μ
 /// field is gone, D-112) and each row shows a read-only μ-source label — fitted
-/// "(from data)", manual "(manual)", or "— (no source)"; the Model section
-/// carries the significance level α (strictly (0,1), D-113) which flows into
-/// the chi-square verdicts and the results-panel caption; and loading data
+/// "(from data)", manual "(manual)", or "— (no source)"; and loading data
 /// whose detected stage count differs from the configured list raises an
 /// amber warning with Sync / Keep actions (D-114). A run whose stage has no μ
 /// source is refused with a banner naming that stage.
@@ -131,96 +129,6 @@ public class Phase5dConfigTests
         {
             File.Delete(path);
         }
-    }
-
-
-    [Fact]
-    public void SignificanceLevel_Default_IsPointZeroFive()
-    {
-        var vm = NewVm();
-
-        Assert.Equal("0.05", vm.SignificanceLevel.Value);
-        Assert.False(vm.SignificanceLevel.HasError);
-        Assert.Equal(0.05, vm.SignificanceLevelForRun, precision: 5);
-        // D-128: α is valid, but the empty fit-mode config is still incomplete.
-        Assert.False(vm.StartIsEnabled);
-    }
-
-    [Fact]
-    public void SignificanceLevel_InvalidZero_Rejected()
-    {
-        var vm = NewVm();
-        vm.SignificanceLevel.Value = "0";
-        vm.ValidateSignificanceLevel();
-
-        Assert.True(vm.SignificanceLevel.HasError);
-        Assert.Equal("Significance level must be strictly between 0 and 1. You entered 0.", vm.SignificanceLevel.ErrorMessage);
-        Assert.False(vm.StartIsEnabled, "α = 0 is outside the strict (0,1) contract and must block Start");
-        Assert.Equal(FitsService.DefaultAlpha, vm.SignificanceLevelForRun, precision: 5);
-    }
-
-    [Fact]
-    public void SignificanceLevel_InvalidOneAndNonNumeric_Rejected()
-    {
-        var vm = NewVm();
-
-        vm.SignificanceLevel.Value = "1";
-        vm.ValidateSignificanceLevel();
-        Assert.StartsWith("Significance level must be strictly between 0 and 1.", vm.SignificanceLevel.ErrorMessage);
-        Assert.False(vm.StartIsEnabled);
-
-        vm.SignificanceLevel.Value = "not-a-number";
-        vm.ValidateSignificanceLevel();
-        Assert.Equal("Enter a number between 0 and 1.", vm.SignificanceLevel.ErrorMessage);
-        Assert.False(vm.StartIsEnabled);
-    }
-
-    [Fact]
-    public void SignificanceLevel_FlowsIntoChiSquareVerdicts()
-    {
-        // A 120-sample series guarantees a non-degenerate chi-square verdict
-        // (≈11 bins, expected count ≈ 11 ≥ 1) — this is the pipeline that would
-        // decay to the hard-coded 0.05 if the α plumbing broke.
-        var samples = Enumerable.Range(0, 120)
-            .Select(i => 1.0 + (i % 10) * 0.5)
-            .ToArray();
-
-        var atCustom = FitsService.Fit("synthetic", samples, "Exponential", 0.01).ChiSquare;
-        var atDefault = FitsService.Fit("synthetic", samples, "Exponential").ChiSquare;
-
-        Assert.NotNull(atCustom);
-        Assert.Equal(0.01, atCustom!.Alpha, precision: 5);
-        Assert.Equal(FitsService.DefaultAlpha, atDefault!.Alpha, precision: 5);
-    }
-
-    [Fact]
-    public void SimulationCoordinator_ThreadsAlpha_ThroughDataBatch()
-    {
-        var vm = NewVm();
-        vm.SignificanceLevel.Value = "0.01";
-        vm.ValidateSignificanceLevel();
-        var binding = DataAnalyzer.Analyze(SamplePath("sample_patients.csv"));
-
-        var outcome = SimulationCoordinator.Run(vm.TryBuildRunParameters()!, binding,
-            significanceLevel: vm.SignificanceLevelForRun);
-
-        Assert.NotEmpty(outcome.Fits);
-        Assert.All(outcome.Fits.Where(f => f.ChiSquare is not null), f =>
-            Assert.Equal(0.01, f.ChiSquare!.Alpha, precision: 5));
-    }
-
-    [Fact]
-    public void ChiSquareCaption_ReflectsSignificanceLevel()
-    {
-        var results = new ResultsPanelViewModel();
-
-        Assert.Equal("Chi-square goodness-of-fit (α = 0.05)", results.ChiSquareCaption);
-
-        results.SetChiSquareAlpha(0.01);
-        Assert.Equal("Chi-square goodness-of-fit (α = 0.01)", results.ChiSquareCaption);
-
-        results.Reset();
-        Assert.Equal("Chi-square goodness-of-fit (α = 0.05)", results.ChiSquareCaption);
     }
 
 

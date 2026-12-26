@@ -147,7 +147,6 @@ public sealed class Phase8TTests
         // old block-counting arithmetic, which produced three sessions and a
         // fourth row for the Sunday.
         Assert.Equal(4, result.AdmittedPerSession.Count);
-        Assert.Equal(4, result.ScreeningAdmittedPerSession.Count);
         Assert.Equal(4, result.BacklogPerSession.Count);
         Assert.Equal(4, result.DrainPerSession.Count);
         Assert.All(result.StageMetrics, m =>
@@ -205,22 +204,6 @@ public sealed class Phase8TTests
         Assert.Equal(new[] { 1, 3, 4, 5 }, result.Sessions.Select(s => s.BlockIndex));
         Assert.Equal(4, result.AdmittedPerSession.Count);
         Assert.All(result.AdmittedPerSession, a => Assert.True(a > 0, "every operating session admits patients"));
-    }
-
-    [Fact]
-    public void Run_CapResetsOnEveryOperatingSession_NotOnEveryBlock()
-    {
-        // The cap is the observable that distinguishes a per-session reset from a
-        // per-block one: a closed block in the middle would reset the counter under
-        // the old code and let one more patient in, so 7 sessions × cap must come
-        // out as exactly 7 × cap and every entry must be exactly the cap.
-        var calendar = new ClinicCalendar(startDayOfWeek: DayOfWeek.Saturday);
-
-        var result = new Engine(new SeededRandomSource(), Log)
-            .Run(ClinicNetwork(), calendar, generatorDays: 7, seed: 42, dailyCap: 4);
-
-        Assert.Equal(new[] { 4, 4, 4, 4, 4, 4, 4 }, result.AdmittedPerSession);
-        Assert.Equal(28, result.TotalPatientsServed);
     }
 
     [Fact]

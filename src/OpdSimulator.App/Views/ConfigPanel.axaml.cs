@@ -234,9 +234,6 @@ public partial class ConfigPanel : UserControl
             case "p-exit":
                 _vm.ValidatePExit();
                 break;
-            case "significance-level":
-                _vm.ValidateSignificanceLevel();
-                break;
             case "arrival-spread":
                 _vm.ValidateArrivalSpread();
                 break;
@@ -245,9 +242,6 @@ public partial class ConfigPanel : UserControl
                 break;
             case "days":
                 _vm.ValidateDays();
-                break;
-            case "daily-cap":
-                _vm.ValidateDailyCap();
                 break;
             case "horizon-minutes":
                 _vm.ValidateCustomMinutes();

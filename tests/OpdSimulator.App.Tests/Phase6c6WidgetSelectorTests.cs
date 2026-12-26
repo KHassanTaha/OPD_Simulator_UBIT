@@ -13,19 +13,17 @@ namespace OpdSimulator.App.Tests;
 /// <summary>
 /// Phase 6c.6 — widget integration verification: the "Customise results"
 /// selector (FR-UI-14) must offer exactly the Results widgets — Metrics table,
-/// Chi-square table, Event trace, Per-server utilisation, Queue length over
-/// time, Waiting-time distribution, Simulation verification (since Phase 8B) and
-/// Analytical validation (since Phase 8C) — no more, no fewer. Phase 7D removed
-/// the Data preview widget (it now lives on the Input tab). The XAML picker IS
+/// Chi-square table, Per-server utilisation, Queue length over time, Stage busy
+/// status and Waiting-time distribution — no more, no fewer. The XAML picker IS
 /// the contract, so this is a rendered-window test: the checkboxes are read from
-/// the real ResultPanel (D-123 window seam), and the view-model key set is
-/// cross-checked so the persisted preferences and the "exactly seven" rule stay
+/// the real ResultsPanel (D-123 window seam), and the view-model key set is
+/// cross-checked so the persisted preferences and the "exactly six" rule stay
 /// consistent.
 /// </summary>
 public class Phase6c6WidgetSelectorTests
 {
     [AvaloniaFact]
-    public void ResultsPanel_WidgetSelector_ListsExactlySevenResultsWidgets()
+    public void ResultsPanel_WidgetSelector_ListsExactlySixResultsWidgets()
     {
         var window = new MainWindow();
         window.Show();
@@ -47,33 +45,30 @@ public class Phase6c6WidgetSelectorTests
             window.UpdateLayout();
 
             string[] expected = { "Metrics", "Chi-square",
-                "Utilisation", "Queue length", "Stage busy status", "Wait histogram",
-                "Simulation verification", "Analytical validation" };
+                "Utilisation", "Queue length", "Stage busy status", "Wait histogram" };
             string[] actual = picker.GetVisualDescendants().OfType<CheckBox>()
                 .Select(c => c.Content?.ToString() ?? string.Empty)
                 .ToArray();
             Assert.Equal(expected, actual);
 
-            // VM contract matches the UI exactly: these seven keys, no more.
+            // VM contract matches the UI exactly: these six keys, no more.
             // A fresh panel (no persisted ui.json) proves the contract hermetically
             // — MainWindow's instance reflects this machine's real preferences file
-            // and is not the thing under test here. Phase 7D removed the
-            // "dataPreview" widget; Phase 8B added "simulationVerification";
-            // Phase 8C added "analyticalValidation".
+            // and is not the thing under test here.
             var results = new ResultsPanelViewModel();
-            Assert.Equal(8, expected.Length);
-            // 8→7 in Phase 8Q.4 (D-184): the trace is pinned, not toggleable (FR-UI-35).
+            Assert.Equal(6, expected.Length);
             Assert.Equal(new[] { "metrics", "chiSquare",
-                "utilisation", "queueLength", "busyStatus", "waitHistogram",
-                "simulationVerification", "analyticalValidation" }, results.VisibleWidgets);
+                "utilisation", "queueLength", "busyStatus", "waitHistogram" }, results.VisibleWidgets);
 
-            // An unknown key must not introduce an eighth widget or throw.
+            // An unknown key must not introduce a seventh widget or throw.
             results.ToggleWidget("bogus-widget");
-            Assert.Equal(8, results.VisibleWidgets.Count);
+            Assert.Equal(6, results.VisibleWidgets.Count);
 
-            // The removed key is inert: toggling it changes nothing.
+            // Removed keys are inert: toggling them changes nothing.
             results.ToggleWidget("dataPreview");
-            Assert.Equal(8, results.VisibleWidgets.Count);
+            results.ToggleWidget("simulationVerification");
+            results.ToggleWidget("analyticalValidation");
+            Assert.Equal(6, results.VisibleWidgets.Count);
         }
         finally
         {

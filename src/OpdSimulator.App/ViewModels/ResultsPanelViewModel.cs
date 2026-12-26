@@ -187,8 +187,7 @@ public sealed record ChiSquareRow(
 /// (Phase 6c.5), chi-square table and the scrollable event trace — plus the
 /// run-refusal banner with its clean message (G3/G4, 5-F). Widget visibility
 /// follows <see cref="WidgetPreferences"/> (FR-UI-14), seeded to all-on.
-/// The data-preview widget lives on the Input tab, not here. The Simulation verification (Phase 8B) and Analytical validation
-/// (Phase 8C) widgets bind shared view models owned by the window.
+/// The data-preview widget lives on the Input tab, not here.
 /// </summary>
 public partial class ResultsPanelViewModel : ObservableObject
 {
@@ -230,25 +229,32 @@ public partial class ResultsPanelViewModel : ObservableObject
         if (!visible.Contains("utilisation")
             || !visible.Contains("queueLength")
             || !visible.Contains("busyStatus")
-            || !visible.Contains("waitHistogram")
-            || !visible.Contains("simulationVerification")
-            || !visible.Contains("analyticalValidation"))
+            || !visible.Contains("waitHistogram"))
         {
             // Widget migrations: a ui.json written before the utilisation (6c.4),
-            // queue-length / waiting-time (6c.5), simulation-verification
-            // (Phase 8B) and analytical-validation (Phase 8C) widgets existed
-            // must not hide them forever. Add each missing key once and persist,
-            // so every new widget starts visible like the others. A deliberate
-            // later-off is re-enabled once — same accepted behaviour as the 6c.4
-            // migration.
+            // queue-length / waiting-time (6c.5) widgets existed must not hide them
+            // forever. Add each missing key once and persist, so every widget starts
+            // visible like the others. A deliberate later-off is re-enabled once —
+            // same accepted behaviour as the 6c.4 migration.
             if (!visible.Contains("utilisation")) { visible.Add("utilisation"); migrated = true; }
             if (!visible.Contains("queueLength")) { visible.Add("queueLength"); migrated = true; }
             if (!visible.Contains("busyStatus")) { visible.Add("busyStatus"); migrated = true; }
             if (!visible.Contains("waitHistogram")) { visible.Add("waitHistogram"); migrated = true; }
-            if (!visible.Contains("simulationVerification")) { visible.Add("simulationVerification"); migrated = true; }
-            if (!visible.Contains("analyticalValidation")) { visible.Add("analyticalValidation"); migrated = true; }
-            if (migrated) { _preferences.Save(); }
         }
+
+        // Legacy keys from the removed verification/analytical widgets are dropped
+        // from the persisted list so an old ui.json heals itself on load. "trace"
+        // is deliberately kept here and filtered on the next write, preserving the
+        // FR-UI-35 migration contract.
+        var removed = new[] { "simulationVerification", "analyticalValidation" };
+        if (visible.Any(removed.Contains))
+        {
+            visible = visible.Where(key => !removed.Contains(key)).ToList();
+            _preferences.VisibleWidgets = visible;
+            migrated = true;
+        }
+
+        if (migrated) { _preferences.Save(); }
 
         ShowMetrics = visible.Contains("metrics");
         ShowChiSquare = visible.Contains("chiSquare");
@@ -263,8 +269,6 @@ public partial class ResultsPanelViewModel : ObservableObject
         ShowQueueLength = visible.Contains("queueLength");
         ShowBusyStatus = visible.Contains("busyStatus");
         ShowWaitHistogram = visible.Contains("waitHistogram");
-        ShowSimulationVerification = visible.Contains("simulationVerification");
-        ShowAnalyticalValidation = visible.Contains("analyticalValidation");
     }
 
     /// <summary>Called at the start of every run attempt so config proof is a one-time concern.</summary>
@@ -450,7 +454,9 @@ public partial class ResultsPanelViewModel : ObservableObject
         SystemMetrics.Add(new MetricRow("Average queue length (Lq)", N0(result.AverageQueueLength)));
         SystemMetrics.Add(new MetricRow("Average system time W (min)", N0(result.AverageSystemTimeMinutes)));
         SystemMetrics.Add(new MetricRow("Throughput X (per min)", N0(result.ThroughputPerMinute)));
-        SystemMetrics.Add(new MetricRow("Operating time T (HH:MM:SS)", MinuteDisplay.HoursMinutesSeconds(result.OperatingTimeMinutes)));
+        SystemMetrics.Add(new MetricRow(
+            $"Operating time T ({MinuteDisplay.DurationFormat(result.OperatingTimeMinutes)})",
+            MinuteDisplay.HoursMinutesSeconds(result.OperatingTimeMinutes)));
 
         StabilityRows.Clear();
         BottleneckText = string.Empty;
@@ -1037,11 +1043,6 @@ public partial class ResultsPanelViewModel : ObservableObject
 
     private const string DefaultChiSquareCaption = "Chi-square goodness-of-fit (α = 0.05)";
 
-    /// <summary>Records the significance level the next run's verdicts will be decided at.</summary>
-    /// <param name="alpha">Significance level from the Model section.</param>
-    public void SetChiSquareAlpha(double alpha) =>
-        ChiSquareCaption = $"Chi-square goodness-of-fit (α = {alpha:0.###})";
-
     /// <summary>Rendered trace lines of the diagnostic run, joined for the log widget.</summary>
     /// <remarks>
     /// Paired with <see cref="OnTraceTextChanged"/>, which is not optional. The view
@@ -1089,7 +1090,7 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// It names both rejection reasons because a bare count reads as a defect.
     /// </summary>
     public string NotAdmittedNote =>
-        $"{NotAdmittedArrivals:N0} arrivals were generated but not admitted — they fell outside the opening window, or their session's screening cap was already met.";
+        $"{NotAdmittedArrivals:N0} arrivals were generated but not admitted — they fell outside the clinic's opening window or on a closed day.";
 
     /// <summary>True when there is a not-admitted figure to report.</summary>
     public bool HasNotAdmittedNote => NotAdmittedArrivals > 0;
@@ -1435,31 +1436,6 @@ public partial class ResultsPanelViewModel : ObservableObject
     [ObservableProperty]
     private bool _showWaitHistogram = true;
 
-    /// <summary>
-    /// The Simulation verification widget state (Phase 8B): the engine-output
-    /// chi-square cards. Shared with the window-level view model — MainViewModel
-    /// owns the single instance and hands it here so the Results XAML can bind
-    /// it under this panel's DataContext. A refused run leaves it empty.
-    /// </summary>
-    public SimulationVerificationViewModel SimulationVerification { get; set; } = new();
-
-    /// <summary>True when the Simulation verification widget card is visible (FR-UI-14).</summary>
-    [ObservableProperty]
-    private bool _showSimulationVerification = true;
-
-    /// <summary>
-    /// The Analytical validation widget state (Phase 8C): the simulated-vs-M/M/c
-    /// comparison table. Shared with the window-level view model — MainViewModel
-    /// owns the single instance and hands it here so the Results XAML can bind
-    /// it under this panel's DataContext. A refused or non-comparable run leaves
-    /// it empty.
-    /// </summary>
-    public AnalyticalValidationViewModel AnalyticalValidation { get; set; } = new();
-
-    /// <summary>True when the Analytical validation widget card is visible (FR-UI-14).</summary>
-    [ObservableProperty]
-    private bool _showAnalyticalValidation = true;
-
     partial void OnShowMetricsChanged(bool value) => OnWidgetVisibilityChanged();
 
     partial void OnShowChiSquareChanged(bool value) => OnWidgetVisibilityChanged();
@@ -1477,12 +1453,8 @@ public partial class ResultsPanelViewModel : ObservableObject
 
     partial void OnShowWaitHistogramChanged(bool value) => OnWidgetVisibilityChanged();
 
-    partial void OnShowSimulationVerificationChanged(bool value) => OnWidgetVisibilityChanged();
-
-    partial void OnShowAnalyticalValidationChanged(bool value) => OnWidgetVisibilityChanged();
-
     /// <summary>Programmatic toggle used by tests and presets (the strip uses TwoWay binds).</summary>
-    /// <param name="key">The widget key ("metrics", "chiSquare", "utilisation", "queueLength", "busyStatus", "waitHistogram", "simulationVerification", "analyticalValidation"). "trace" is not a key: the trace is pinned (FR-UI-35).</param>
+    /// <param name="key">The widget key ("metrics", "chiSquare", "utilisation", "queueLength", "busyStatus", "waitHistogram"). "trace" is not a key: the trace is pinned (FR-UI-35).</param>
     public void ToggleWidget(string key)
     {
         switch (key)
@@ -1505,12 +1477,6 @@ public partial class ResultsPanelViewModel : ObservableObject
             case "waitHistogram":
                 ShowWaitHistogram = !ShowWaitHistogram;
                 break;
-            case "simulationVerification":
-                ShowSimulationVerification = !ShowSimulationVerification;
-                break;
-            case "analyticalValidation":
-                ShowAnalyticalValidation = !ShowAnalyticalValidation;
-                break;
         }
     }
 
@@ -1530,8 +1496,6 @@ public partial class ResultsPanelViewModel : ObservableObject
         ShowQueueLength = visible.Contains("queueLength");
         ShowBusyStatus = visible.Contains("busyStatus");
         ShowWaitHistogram = visible.Contains("waitHistogram");
-        ShowSimulationVerification = visible.Contains("simulationVerification");
-        ShowAnalyticalValidation = visible.Contains("analyticalValidation");
     }
 
     /// <summary>Raised so the parent can persist widget visibility when it changes (FR-UI-14).</summary>
@@ -1546,8 +1510,6 @@ public partial class ResultsPanelViewModel : ObservableObject
         if (ShowQueueLength) { visible.Add("queueLength"); }
         if (ShowBusyStatus) { visible.Add("busyStatus"); }
         if (ShowWaitHistogram) { visible.Add("waitHistogram"); }
-        if (ShowSimulationVerification) { visible.Add("simulationVerification"); }
-        if (ShowAnalyticalValidation) { visible.Add("analyticalValidation"); }
 
         VisibleWidgets = visible;
         WidgetVisibilityChanged?.Invoke(this, EventArgs.Empty);
@@ -1564,5 +1526,5 @@ public partial class ResultsPanelViewModel : ObservableObject
     /// does not appear here.
     /// </summary>
     public IReadOnlyList<string> VisibleWidgets { get; private set; } =
-        new[] { "metrics", "chiSquare", "utilisation", "queueLength", "busyStatus", "waitHistogram", "simulationVerification", "analyticalValidation" };
+        new[] { "metrics", "chiSquare", "utilisation", "queueLength", "busyStatus", "waitHistogram" };
 }

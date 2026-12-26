@@ -58,16 +58,14 @@
          welcome card until any run is attempted; afterwards the chosen widgets
          inside a scrollable stack. Widget order is stable: metrics →
          utilisation (6c.4) → queue length (6c.5) → waiting-time histogram
-         (6c.5) → chi-square → simulation verification (8B) → analytical
-         validation (8C) → trace (the data preview moved to the Input tab in
+         (6c.5) → chi-square → trace (the data preview moved to the Input tab in
          Phase 7D). Phase 8D.1 groups the widgets under headings (Performance
-         Measures, Server Performance, Charts, Statistical Validation, Simulation
-         Verification, Analytical Validation); the per-stage table shares the
-         metrics card, so it carries no separate "Stage Performance" heading
-         (8D.1: do not add a redundant heading for a merged table). 8Q.4
-         (D-184) removed "Event Trace" from that list: it is no longer a group
-         inside the scroll area but a pinned panel in grid row 2, always visible
-         and not user-toggleable (FR-UI-35). -->
+         Measures, Server Performance, Charts, Statistical Validation); the
+         per-stage table shares the metrics card, so it carries no separate
+         "Stage Performance" heading (8D.1: do not add a redundant heading for a
+         merged table). 8Q.4 (D-184) removed "Event Trace" from that list: it is
+         no longer a group inside the scroll area but a pinned panel in grid
+         row 2, always visible and not user-toggleable (FR-UI-35). -->
     <Grid>
 
         <!-- Welcome card (FR-UI-5). Content must be bound or the template
@@ -155,8 +153,6 @@
                         <CheckBox IsChecked="{Binding ShowQueueLength, Mode=TwoWay}" Content="Queue length"/>
                         <CheckBox IsChecked="{Binding ShowBusyStatus, Mode=TwoWay}" Content="Stage busy status"/>
                         <CheckBox IsChecked="{Binding ShowWaitHistogram, Mode=TwoWay}" Content="Wait histogram"/>
-                        <CheckBox IsChecked="{Binding ShowSimulationVerification, Mode=TwoWay}" Content="Simulation verification"/>
-                        <CheckBox IsChecked="{Binding ShowAnalyticalValidation, Mode=TwoWay}" Content="Analytical validation"/>
                     </UniformGrid>
                 </StackPanel>
             </Border>
@@ -641,135 +637,6 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </StackPanel>
-            </Border>
-
-            <!-- Group heading: Simulation Verification (Phase 8D.1) — the
-                 output-side model-verification widget below. -->
-            <TextBlock Text="Simulation Verification"
-                       FontSize="{DynamicResource FontSizeTitle}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource BrushTextPrimary}"
-                       Margin="0,6,0,0"/>
-
-            <!-- Simulation verification widget (Phase 8B): output-side chi-square
-                 over the samples the engine itself generated, confirming the run
-                 matches the configured distribution (Banks / Law & Kelton model
-                 verification). One chart card per series; empty until a run. -->
-            <Border IsVisible="{Binding ShowSimulationVerification}"
-                    Classes="PanelCard">
-                <StackPanel Spacing="{DynamicResource SpaceS}">
-                    <TextBlock Text="Simulation verification"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource BrushTextPrimary}"/>
-                    <TextBlock Text="Chi-square goodness-of-fit of the engine's own generated samples against the configured distribution (output-side model verification)."
-                               FontSize="{DynamicResource FontSizeCaption}"
-                               Foreground="{DynamicResource BrushTextSecondary}"/>
-                    <TextBlock Text="{Binding SimulationVerification.EmptyMessage}"
-                               IsVisible="{Binding SimulationVerification.IsEmpty}"
-                               FontSize="{DynamicResource FontSizeCaption}"
-                               Foreground="{DynamicResource BrushTextMuted}"/>
-                    <ItemsControl ItemsSource="{Binding SimulationVerification.Charts}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:VerificationChartViewModel">
-                                <controls:ChartCard Title="{Binding Title}"
-                                                    Caption="{Binding Caption}"
-                                                    EmptyStateText="No verification for this series."
-                                                    ShowEmptyState="{Binding ShowEmptyState}"
-                                                    ChartContent="{Binding ChartContent}"
-                                                    Margin="0,0,0,16"/>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
-
-            <!-- Group heading: Analytical Validation (Phase 8D.1) — the M/M/c
-                 comparison widget below. -->
-            <TextBlock Text="Analytical Validation"
-                       FontSize="{DynamicResource FontSizeTitle}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource BrushTextPrimary}"
-                       Margin="0,6,0,0"/>
-
-            <!-- Analytical validation widget (Phase 8C, FR-STAT-5): the
-                 simulated per-stage wait and queue length against the closed-form
-                 M/M/c (Erlang-C) values. Empty (with an explanation) when the
-                 M/M/c assumptions do not hold. -->
-            <Border x:Name="AnalyticalValidationWidget"
-                    IsVisible="{Binding ShowAnalyticalValidation}"
-                    Classes="PanelCard">
-                <StackPanel Spacing="{DynamicResource SpaceS}">
-                    <TextBlock Text="Analytical validation"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource BrushTextPrimary}"/>
-                    <TextBlock Text="Compare average wait and queue length with queueing theory. This separate long run keeps your clinic results unchanged. Each stage needs ρ &lt; 1. General models may use approximations."
-                               TextWrapping="Wrap"
-                               FontSize="{DynamicResource FontSizeCaption}"
-                               Foreground="{DynamicResource BrushTextSecondary}"/>
-                    <controls:DropdownField Label="Analytical model"
-                                                 Placeholder="Choose a model…"
-                                                 Tooltip="M/M/c is exact (Erlang-C). M/G/c is Allen–Cunneen; for a single server it is exactly Pollaczek–Khinchine. G/G/c is Allen–Cunneen; for a single server it is exactly Kingman's formula."
-                                                 Items="{Binding AnalyticalValidation.ModelOptions}"
-                                                 SelectedItem="{Binding AnalyticalValidation.SelectedModel, Mode=TwoWay}"
-                                                 HelpAnchor="analytical-model"/>
-                    <!-- D-137: the closed forms are steady-state results, so a
-                         clinic-day run can never satisfy them. This runs the SAME
-                         configuration for 100,000 simulated minutes without
-                         replacing the clinic-day results on screen. -->
-                    <Button Content="Run steady-state validation (100,000 min)" Classes="PrimaryButton"
-                            Command="{Binding AnalyticalValidation.RunSteadyStateValidationCommand}"
-                            HorizontalAlignment="Left"
-                            ToolTip.Tip="Runs the current configuration for 100,000 simulated minutes so the closed-form comparison is valid. The Results panel keeps the run you asked for."/>
-                    <StackPanel x:Name="ValidationOutput" Spacing="6">
-                    <ProgressBar IsIndeterminate="{Binding AnalyticalValidation.IsSteadyStateRunning}" Height="5" IsVisible="{Binding AnalyticalValidation.IsSteadyStateRunning}"/>
-                    <TextBlock Text="Running 100,000 simulated minutes…"
-                               IsVisible="{Binding AnalyticalValidation.IsSteadyStateRunning}"
-                               FontSize="{DynamicResource FontSizeCaption}"
-                               Foreground="{DynamicResource BrushTextSecondary}"/>
-                    <TextBlock Text="{Binding AnalyticalValidation.ValidationStatus}" TextWrapping="Wrap" FontWeight="SemiBold"
-                               Foreground="{DynamicResource BrushBrandGreenDark}" IsVisible="{Binding !AnalyticalValidation.IsSteadyStateRunning}"/>
-                    <TextBlock Text="{Binding AnalyticalValidation.EmptyMessage}"
-                               IsVisible="{Binding AnalyticalValidation.ShowReason}"
-                               TextWrapping="Wrap"
-                               FontSize="{DynamicResource FontSizeCaption}"
-                               Foreground="{DynamicResource BrushTextMuted}"/>
-                    <TextBlock Text="Wq = total queue waiting time ÷ patients served (minutes). Lq = area under queue length ÷ observation time (patients)." TextWrapping="Wrap" Classes="Caption" IsVisible="{Binding AnalyticalValidation.ShowComparison}"/>
-                    <TextBlock Text="Δ% = 100 × |simulated Wq − theoretical Wq| ÷ max(theoretical Wq, 0.000001). Smaller gaps mean closer agreement. Uses unrounded values." TextWrapping="Wrap" Classes="Caption" IsVisible="{Binding AnalyticalValidation.ShowComparison}"/>
-                    </StackPanel>
-                    <StackPanel IsVisible="{Binding AnalyticalValidation.ShowComparison}"
-                                Spacing="{DynamicResource SpaceS}">
-                        <!-- Phase 8Q.5 (FR-UI-36): serial column added, all five
-                             numeric columns right-aligned so the two sides of each
-                             comparison share a decimal point. Phase 8U: the two
-                             reference columns name the selected model. -->
-                        <Grid Classes="tableHead" ColumnDefinitions="22,1.6*,*,*,*,*,48" ColumnSpacing="6">
-                            <TextBlock Text="#" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="1" Text="Stage" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Left"/>
-                            <TextBlock Grid.Column="2" Text="Sim wait" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="3" Text="{Binding AnalyticalValidation.SelectedModel, StringFormat={}{0} wait}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="4" Text="Sim queue" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="5" Text="{Binding AnalyticalValidation.SelectedModel, StringFormat={}{0} queue}" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
-                            <TextBlock Grid.Column="6" Text="Δ%" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushBrandGreenDark}" TextAlignment="Right"/>
-                        </Grid>
-                        <ItemsControl ItemsSource="{Binding AnalyticalValidation.Rows}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="services:ComparisonRow">
-                                    <Grid Classes="tableRow" ColumnDefinitions="22,1.6*,*,*,*,*,48" ColumnSpacing="6">
-                                        <TextBlock Text="{Binding SerialNumber}"
-                                                   Foreground="{DynamicResource BrushTextMuted}"
-                                                   TextAlignment="Right"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding StageName}" TextAlignment="Left"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding SimulatedAvgWait, StringFormat={}{0:0}}" TextAlignment="Right"/>
-                                        <TextBlock Grid.Column="3" Text="{Binding AnalyticalAvgWait, StringFormat={}{0:0}}" TextAlignment="Right"/>
-                                        <TextBlock Grid.Column="4" Text="{Binding SimulatedQueueLength, StringFormat={}{0:0.###}}" TextAlignment="Right"/>
-                                        <TextBlock Grid.Column="5" Text="{Binding AnalyticalQueueLength, StringFormat={}{0:0.###}}" TextAlignment="Right"/>
-                                        <TextBlock Grid.Column="6" Text="{Binding DeltaPercent, StringFormat={}{0:0.#}}" TextAlignment="Right"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
                 </StackPanel>
             </Border>
 

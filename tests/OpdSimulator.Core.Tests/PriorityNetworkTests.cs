@@ -133,15 +133,14 @@ public sealed class PriorityNetworkTests
         }, exitStageIndex: 1, exitProbability: .4)
         { PriorityWeights = new[] { .3, .7 } };
         var engine = new SimulatorEngine(new SeededRandomSource(), Log.Logger);
-        var first = engine.Run(topology, new OpdSimulator.Core.Calendar.ClinicCalendar(), generatorDays: 1, seed: 17, dailyCap: 10);
-        var second = engine.Run(topology, new OpdSimulator.Core.Calendar.ClinicCalendar(), generatorDays: 1, seed: 17, dailyCap: 10);
+        var first = engine.Run(topology, new OpdSimulator.Core.Calendar.ClinicCalendar(), generatorDays: 1, seed: 17);
+        var second = engine.Run(topology, new OpdSimulator.Core.Calendar.ClinicCalendar(), generatorDays: 1, seed: 17);
         Assert.Equal(first.Patients, second.Patients);
         Assert.Equal(first.Patients.Count, first.TotalPatientsServed + first.NotAdmittedArrivals);
         Assert.Equal(first.NotAdmittedArrivals, first.PriorityStatistics.Sum(level => level.Blocked));
-        Assert.True(first.NotAdmittedArrivals > 0);
-        Assert.Equal(.4, topology.OfferedArrivalRate(0), 8);
-        Assert.Equal(.4, topology.OfferedArrivalRate(1), 8);
-        Assert.Equal(.24, topology.OfferedArrivalRate(2), 8);
+        Assert.Equal(.4, topology.EffectiveArrivalRate(0), 8);
+        Assert.Equal(.4, topology.EffectiveArrivalRate(1), 8);
+        Assert.Equal(.24, topology.EffectiveArrivalRate(2), 8);
     }
 
     [Fact]

@@ -561,7 +561,6 @@ public class Phase8NDialogSizingTests
             0,
             1,
             DayOfWeek.Monday,
-            null,
             42,
             0.4,
             "Standard");

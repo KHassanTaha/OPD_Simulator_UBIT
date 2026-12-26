@@ -880,7 +880,6 @@ public class Phase8KTests
             HorizonMinutes: 600,
             GeneratorDays: 1,
             StartDay: DayOfWeek.Monday,
-            DailyCap: null,
             Seed: seed,
             PExitOverride: null,
             TraceLevelName: "Standard")
@@ -972,7 +971,7 @@ public class Phase8KTests
 
     /// <summary>
     /// The end-to-end confirmation the owner asked for (gate item 3): a real run whose
-    /// three stages genuinely differ — M/M/1, M/D/2, M/M/3 — and the two observations
+    /// three stages genuinely differ — M/M/1, M/D/2, M/M/3 — and the observations
     /// that ONLY mixed families can produce.
     /// </summary>
     [Fact]
@@ -991,7 +990,6 @@ public class Phase8KTests
             HorizonMinutes: 600,
             GeneratorDays: 1,
             StartDay: DayOfWeek.Monday,
-            DailyCap: null,
             Seed: 42,
             PExitOverride: null,
             TraceLevelName: "Standard")
@@ -1044,21 +1042,6 @@ public class Phase8KTests
             screeningMetrics.AverageWaitMinutes is >= 0,
             "the D stage must still report a wait time");
 
-        // (v) Verification: the D stage cannot be chi-square tested and says so, while
-        // the two M/M stages get real verdicts.
-        var reports = SimulationVerificationService.VerifyAll(
-            result, "Exponential", parameters.ServiceFamilies, 0.05);
-
-        var screeningReport = Assert.Single(reports, r => r.Label == "Screening service");
-        Assert.Null(screeningReport.ChiSquare);
-        Assert.Equal("Deterministic — chi-square not applicable.", screeningReport.Note);
-
-        foreach (string label in new[] { "Reception service", "Doctor service" })
-        {
-            var report = Assert.Single(reports, r => r.Label == label);
-            Assert.NotNull(report.ChiSquare);
-            Assert.Equal("Exponential", report.IntendedFamily);
-        }
     }
 
     //

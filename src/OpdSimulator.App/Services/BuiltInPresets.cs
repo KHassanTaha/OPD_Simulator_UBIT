@@ -61,7 +61,6 @@ public static class BuiltInPresets
         config.RunMode = "MultiDay";
         config.Days = "5";
         config.StartDay = "Monday";
-        config.DailyCap = "85";
 
         return new Preset { Name = "Five-Day Clinic Week", Config = config };
     }
@@ -90,7 +89,6 @@ public static class BuiltInPresets
         ManualLambda = lambda,
         ManualMuPerStage = "",
         PExit = pExit,
-        SignificanceLevel = "0.05",
         StageCount = "3",
         Stages = new[]
         {
@@ -100,7 +98,6 @@ public static class BuiltInPresets
         },
         RunMode = "ClinicDay",
         Days = "5",
-        DailyCap = "85",
         StartDay = "Monday",
         Duration = "OneHour",
         CustomMinutes = "10000",

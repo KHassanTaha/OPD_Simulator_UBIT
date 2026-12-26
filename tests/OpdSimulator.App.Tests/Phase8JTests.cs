@@ -236,7 +236,6 @@ public sealed class Phase8JTests
             HorizonMinutes: 60,
             GeneratorDays: 1,
             StartDay: DayOfWeek.Monday,
-            DailyCap: null,
             Seed: 42,
             PExitOverride: null,
             TraceLevelName: "Standard")
@@ -276,7 +275,6 @@ public sealed class Phase8JTests
         120,
         1,
         DayOfWeek.Monday,
-        null,
         42,
         0.4,
         "Standard");

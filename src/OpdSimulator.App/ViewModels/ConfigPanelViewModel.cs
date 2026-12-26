@@ -7,7 +7,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpdSimulator.App.Models;
 using OpdSimulator.App.Services;
-using OpdSimulator.Core.Calendar;
 using OpdSimulator.Core.Distributions;
 using OpdSimulator.Core.Stages;
 using OpdSimulator.Core.Queues;
@@ -140,13 +139,12 @@ public partial class ConfigPanelViewModel : ObservableObject
     {
         PresetStore = presetStore ?? new PresetStore();
         StageCount.Value = DefaultStages.ToString();
-        foreach (var field in new[] { DailyCap, ManualLambda, ManualMuPerStage, PExit,
-                     StageCount, SignificanceLevel, Days, Seed, ArrivalSpread, CustomMinutes })
+        foreach (var field in new[] { ManualLambda, ManualMuPerStage, PExit,
+                     StageCount, Days, Seed, ArrivalSpread, CustomMinutes })
         {
             field.ValueChanged += (_, _) => RunInputChanged?.Invoke();
         }
 
-        SignificanceLevel.ValueChanged += (_, _) => OnSimulationInputChanged();
         ManualLambda.ValueChanged += (_, _) =>
         {
             RecomputeRho();
@@ -173,18 +171,12 @@ public partial class ConfigPanelViewModel : ObservableObject
         };
         StageCount.ValueChanged += (_, _) => OnStageCountEdited();
         StageRows.CollectionChanged += (_, _) => OnPropertyChanged(nameof(StagesSectionSummary));
-        SignificanceLevel.ValueChanged += (_, _) => OnPropertyChanged(nameof(ModelSectionSummary));
         Days.ValueChanged += (_, _) => OnPropertyChanged(nameof(HorizonSectionSummary));
         Seed.ValueChanged += (_, _) => OnPropertyChanged(nameof(AdvancedSectionSummary));
         // The arrival spread participates in the Start gate, so an edit must
         // re-evaluate it immediately — the same reason λ and the comma-list μ do.
         ArrivalSpread.ValueChanged += (_, _) => OnSimulationInputChanged();
         Days.ValueChanged += (_, _) => OnSimulationInputChanged();
-        DailyCap.ValueChanged += (_, _) =>
-        {
-            RecomputeRho();
-            OnSimulationInputChanged();
-        };
         CustomMinutes.ValueChanged += (_, _) => OnSimulationInputChanged();
         Seed.ValueChanged += (_, _) => OnSimulationInputChanged();
         EnsureStageCount(DefaultStages);
@@ -519,15 +511,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         return Binding?.FittedArrivalRate is { } fitted && fitted > 0 ? fitted : null;
     }
 
-    /// <summary>Significance level α for every chi-square verdict (strictly between 0 and 1; default 0.05, D-113).</summary>
-    public ConfigFieldViewModel SignificanceLevel { get; } = new() { Value = "0.05" };
-
-    /// <summary>The α the run will use: the parsed field when valid, else the default (defence in depth).</summary>
-    public double SignificanceLevelForRun =>
-        double.TryParse(SignificanceLevel.Value, out var alpha) && alpha is > 0 and < 1
-            ? alpha
-            : FitsService.DefaultAlpha;
-
     /// <summary>True when parameters are entered as rates (default), false when mean-wise (CONTEXT §5.6).</summary>
     [ObservableProperty]
     private bool _isRateWise = true;
@@ -718,18 +701,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// </summary>
     public bool PExitVisible => TryStageCount(out var n) && n >= 2;
 
-    /// <summary>
-    /// Whether the daily admitted-load cap is shown (D-190).
-    /// </summary>
-    /// <remarks>
-    /// Shown for both calendar run modes, because a single clinic session has a
-    /// backlog at its close just as a week of sessions does. Hidden for a diagnostic
-    /// trace, which has no session, no opening hours and therefore no cap — a field
-    /// that is visible but silently ignored would be a lie.
-    /// </remarks>
-    public bool DailyCapVisible => IsSingleDay || IsMultiDay;
-
-
     /// <summary>Run-mode radio: true for a single clinic day (default).</summary>
     [ObservableProperty]
     private bool _isSingleDay = true;
@@ -848,29 +819,13 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <summary>Number of clinic days (visible only in multi-day mode).</summary>
     public ConfigFieldViewModel Days { get; } = new();
 
-    /// <summary>
-    /// Default admitted-load cap, in patients per session (D-190).
-    /// </summary>
-    /// <remarks>
-    /// Not a bare literal scattered through the code: the field default, the
-    /// watermark and the tests all read it from here so they cannot disagree about
-    /// what a fresh launch shows.
-    /// </remarks>
-    public const string DefaultDailyCap = "85";
-
-    /// <summary>
-    /// Daily admitted-load cap: the most patients admitted to Screening in one
-    /// session. Shown for both calendar run modes; blank means unlimited (D-190).
-    /// </summary>
-    public ConfigFieldViewModel DailyCap { get; } = new() { Value = DefaultDailyCap };
-
     /// <summary>First day of a multi-day run (clinic week, CONTEXT §1.1).</summary>
     [ObservableProperty]
     private string? _startDay = "Monday";
 
     partial void OnStartDayChanged(string? value) => OnSimulationInputChanged();
 
-    /// <summary>Whether the Days / Start-day / Daily-cap fields are shown (multi-day mode only).</summary>
+    /// <summary>Whether the Days and Start-day fields are shown (multi-day mode only).</summary>
     public bool IsMultiDayViewVisible => IsMultiDay;
 
     /// <summary>Whether the Trace-level dropdown is shown — only in diagnostic mode (D-105).</summary>
@@ -890,9 +845,6 @@ public partial class ConfigPanelViewModel : ObservableObject
             Days.ClearError();
         }
 
-        // Daily-cap participates only in multi-day mode: leaving the mode
-        // drops any stale inline error with the hidden field (D-105).
-        DailyCap.ClearError();
         OnSimulationInputChanged();
     }
 
@@ -1036,7 +988,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     /// <summary>Compact configuration summary shown in the collapsed Model section header.</summary>
     public string ModelSectionSummary =>
-        $"{(string.IsNullOrWhiteSpace(InterArrivalDistribution) ? "Exponential" : InterArrivalDistribution)} · α = {(string.IsNullOrWhiteSpace(SignificanceLevel.Value) ? "0.05" : SignificanceLevel.Value)}";
+        string.IsNullOrWhiteSpace(InterArrivalDistribution) ? "Exponential" : InterArrivalDistribution;
 
     /// <summary>Compact configuration summary shown in the collapsed Parameters section header.</summary>
     public string ParametersSectionSummary =>
@@ -1499,46 +1451,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         RecomputeBlockingState();
     }
 
-    /// <summary>Blur validation for the optional daily cap (integer ≥ 1; blank = unlimited).</summary>
-    public void ValidateDailyCap()
-    {
-        var value = DailyCap.Value;
-        if (string.IsNullOrWhiteSpace(value) || (int.TryParse(value, out var n) && n >= 1))
-        {
-            DailyCap.ClearError();
-        }
-        else
-        {
-            DailyCap.SetError($"Daily cap must be a whole number of at least 1. You entered \"{value}\".");
-        }
-
-        RecomputeBlockingState();
-    }
-
-    /// <summary>
-    /// Blur validation for α (D-113): any parseable number strictly inside
-    /// (0, 1). α is a required Model field, not an optional-section one, so it
-    /// participates in Start gating unconditionally.
-    /// </summary>
-    public void ValidateSignificanceLevel()
-    {
-        var value = SignificanceLevel.Value;
-        if (!double.TryParse(value, out var alpha))
-        {
-            SignificanceLevel.SetError("Enter a number between 0 and 1.");
-        }
-        else if (alpha <= 0 || alpha >= 1)
-        {
-            SignificanceLevel.SetError($"Significance level must be strictly between 0 and 1. You entered {alpha}.");
-        }
-        else
-        {
-            SignificanceLevel.ClearError();
-        }
-
-        RecomputeBlockingState();
-    }
-
     /// <summary>Blur validation for the random seed (any integer).</summary>
     public void ValidateSeed()
     {
@@ -1912,7 +1824,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         // string. The value that actually matters is the one new stages are seeded
         // from, so that is what goes back to its default.
         DefaultStageServiceFamily = DistributionFamily.Exponential;
-        SignificanceLevel.Value = "0.05";
         IsRateWise = true;
         IsMeanWise = false;
         ParameterMode = ParameterMode.RateWise;
@@ -1944,7 +1855,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         Duration = DiagnosticDurationPreset.OneHour;
         CustomMinutes.Value = "10000";
         Days.Value = "1";
-        DailyCap.Value = DefaultDailyCap;
 
         foreach (var field in AllFieldErrors())
         {
@@ -1974,11 +1884,9 @@ public partial class ConfigPanelViewModel : ObservableObject
         yield return ManualLambda;
         yield return ManualMuPerStage;
         yield return PExit;
-        yield return SignificanceLevel;
         yield return ArrivalSpread;
         yield return StageCount;
         yield return Days;
-        yield return DailyCap;
         yield return CustomMinutes;
         yield return Seed;
         foreach (var row in StageRows)
@@ -2246,8 +2154,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <para>
     /// Every value here comes from the same resolver the run uses
     /// (<see cref="ResolveMu"/>, <see cref="EffectiveLambda"/>,
-    /// <see cref="SimulationCoordinator.ResolveExitProbability"/>'s order and the
-    /// daily-cap arithmetic the coordinator applies). Nothing is re-derived: if a
+    /// <see cref="SimulationCoordinator.ResolveExitProbability"/>'s order). Nothing is re-derived: if a
     /// number is wanted that the topology does not expose, the topology gains it.
     /// </para>
     /// <para>
@@ -2314,24 +2221,12 @@ public partial class ConfigPanelViewModel : ObservableObject
         double routingExitProbability = hasDownstreamStage ? exitProbability : 0.0;
         int exitStageIndex = SimulationParameters.ExitStageIndexFor(stageCount, routingExitProbability);
 
-        // The cap is admitted load (D-190), so the preview has to apply it or it
-        // would show uncapped ρ while the run caps. DiagnosticTrace has no session
-        // and no gate, exactly as in the coordinator.
-        _ = Enum.TryParse<DayOfWeek>(StartDay, ignoreCase: true, out var previewStartDay);
-        var calendar = IsDiagnosticTrace ? null : new ClinicCalendar(startDayOfWeek: previewStartDay);
-        double sessionMinutes = calendar?.OpenDurationMinutes ?? 0;
-        int? dailyCap = int.TryParse(DailyCap.Value, out var cap) && cap >= 1 ? cap : null;
-        double? capRate = dailyCap is { } admitted && sessionMinutes > 0
-            ? admitted / sessionMinutes
-            : null;
-        int capStageIndex = capRate is null ? -1 : 0;
-
+        // The preview does not model a cap; the run has none either.
         try
         {
             topology = new NetworkTopology(
                 arrivalRate.Value, specs,
                 exitStageIndex, routingExitProbability,
-                capRate, capStageIndex,
                 arrivalDistribution: null);
             return true;
         }
@@ -2700,7 +2595,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         var samples = StageServiceSamples(row);
         var fit = GeneralDistributionFitter.FitBest(
             samples ?? Array.Empty<double>(),
-            SignificanceLevelForRun);
+            FitsService.DefaultAlpha);
 
         if (fit.Best is null)
         {
@@ -3165,7 +3060,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <returns>Every visible, in-use field, with its section and field name.</returns>
     private IEnumerable<(string Section, string FieldName, ConfigFieldViewModel Field)> GatedFields()
     {
-        yield return (ModelSection, "significance level", SignificanceLevel);
         if (ArrivalSpreadVisible)
         {
             yield return (ModelSection, "arrival spread", ArrivalSpread);
@@ -3195,11 +3089,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         if (IsMultiDay)
         {
             yield return (HorizonSection, "operating days", Days);
-        }
-
-        if (DailyCapVisible)
-        {
-            yield return (HorizonSection, "daily cap", DailyCap);
         }
 
         if (IsDiagnosticTrace && IsCustomMinutesVisible)
@@ -3479,8 +3368,6 @@ public partial class ConfigPanelViewModel : ObservableObject
             return null;
         }
 
-        int? dailyCap = int.TryParse(DailyCap.Value, out var cap) && cap >= 1 ? cap : null;
-
         _ = Enum.TryParse<DayOfWeek>(StartDay, ignoreCase: true, out var startDay);
 
         // Arrival process (Phase 8V, D-211). Arrivals are still one engine-wide
@@ -3532,7 +3419,6 @@ public partial class ConfigPanelViewModel : ObservableObject
             horizonMinutes,
             generatorDays,
             startDay,
-            dailyCap,
             EffectiveSeed,
             pExitOverride,
             EffectiveTraceLevel)

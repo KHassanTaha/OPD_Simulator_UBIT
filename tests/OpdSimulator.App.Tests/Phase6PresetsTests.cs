@@ -289,15 +289,18 @@ public sealed class Phase6PresetsTests
             string file = Path.Combine(dir, "ui.json");
             var results = new ResultsPanelViewModel(WidgetPreferences.Load(file));
 
-            results.ApplyVisibleWidgets(new[] { "metrics", "analyticalValidation" });
+            results.ApplyVisibleWidgets(new[]
+            {
+                "metrics", "waitHistogram", "simulationVerification", "analyticalValidation",
+            });
 
             Assert.True(results.ShowMetrics);
-            Assert.True(results.ShowAnalyticalValidation);
+            Assert.True(results.ShowWaitHistogram);
             Assert.False(results.ShowChiSquare);
             Assert.False(results.ShowUtilisation);
             var fromDisk = WidgetPreferences.Load(file);
             Assert.Equal(
-                new[] { "metrics", "analyticalValidation" },
+                new[] { "metrics", "waitHistogram" },
                 fromDisk.VisibleWidgets);
         }
         finally

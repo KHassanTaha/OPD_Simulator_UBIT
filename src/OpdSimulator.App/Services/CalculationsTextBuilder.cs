@@ -203,10 +203,6 @@ public static class CalculationsTextBuilder
                 Field(text, "Duration (arrival window)", $"{Num(parameters.HorizonMinutes, 2)} min");
             }
 
-            if (parameters.DailyCap is int cap)
-            {
-                Field(text, "Daily cap", cap.ToString(CultureInfo.InvariantCulture));
-            }
         }
 
         Section(text, "ARRIVAL PROCESS");
@@ -214,7 +210,7 @@ public static class CalculationsTextBuilder
         {
             Field(text, "Distribution parameters (external gap in minutes)", DescribeDistribution(runTopology.EffectiveArrivalDistribution));
             Field(text, "Configured routing", $"Exit p = {runTopology.ExitProbability:0.####}");
-            Field(text, "Waiting queue capacity", "Unlimited at every stage; admission cap is a separate external gate.");
+            Field(text, "Waiting queue capacity", "Unlimited at every stage.");
         }
         var lambda = parameters?.ManualArrivalRate;
         Field(text, "Arrival rate λ", lambda is null
@@ -400,7 +396,7 @@ public static class CalculationsTextBuilder
             {
                 var spec = actualTopology.StageSpecs[index];
                 double inflow = actualTopology.EffectiveArrivalRate(index);
-                Field(text, $"{spec.Name} — expected (offered / admitted)", $"{Num(actualTopology.OfferedArrivalRate(index))} / {Num(inflow)} patients/min");
+                Field(text, $"{spec.Name} — expected λᵢ", $"{Num(inflow)} patients/min");
                 Field(text, "  ρ = λᵢ / (c × μ)", $"{Num(inflow)} ÷ ({spec.ServerCount} × {Num(spec.ServiceRate)}) = {Num(actualTopology.RhoFor(index))}");
             }
         }

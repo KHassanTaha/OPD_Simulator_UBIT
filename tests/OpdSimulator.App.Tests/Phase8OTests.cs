@@ -728,7 +728,6 @@ public class Phase8OTests
         0,
         1,
         DayOfWeek.Monday,
-        null,
         42,
         0.4,
         "Minimal")

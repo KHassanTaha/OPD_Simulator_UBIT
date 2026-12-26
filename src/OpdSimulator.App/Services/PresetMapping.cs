@@ -32,7 +32,6 @@ public static class PresetMapping
             ManualLambda = config.ManualLambda.Value,
             ManualMuPerStage = config.ManualMuPerStage.Value,
             PExit = config.PExit.Value,
-            SignificanceLevel = config.SignificanceLevel.Value,
             PriorityEnabled = config.PriorityEnabled,
             PriorityWeights = config.PriorityWeights,
             ImportPriorityWeights = config.ImportPriorityWeights,
@@ -54,7 +53,6 @@ public static class PresetMapping
                 : config.IsMultiDay ? "MultiDay"
                 : "DiagnosticTrace",
             Days = config.Days.Value,
-            DailyCap = config.DailyCap.Value,
             StartDay = config.StartDay,
             Duration = config.Duration.ToString(),
             CustomMinutes = config.CustomMinutes.Value,
@@ -108,7 +106,6 @@ public static class PresetMapping
         config.ManualLambda.Value = saved.ManualLambda;
         config.ManualMuPerStage.Value = saved.ManualMuPerStage;
         config.PExit.Value = saved.PExit;
-        config.SignificanceLevel.Value = saved.SignificanceLevel;
 
         config.PriorityEnabled = saved.PriorityEnabled;
         config.PriorityWeights = saved.PriorityWeights ?? "0.2,0.3,0.5";
@@ -133,7 +130,6 @@ public static class PresetMapping
         }
 
         config.Days.Value = saved.Days;
-        config.DailyCap.Value = saved.DailyCap;
         if (!string.IsNullOrEmpty(saved.StartDay))
         {
             config.StartDay = saved.StartDay;

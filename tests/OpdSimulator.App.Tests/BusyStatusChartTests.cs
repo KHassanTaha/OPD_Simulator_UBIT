@@ -157,4 +157,35 @@ public class BusyStatusChartTests
         Assert.Contains("HH:MM:SS", row.Label);
         Assert.Equal("02:05:30", row.Value);
     }
+
+    [Fact]
+    public void ResultsPanel_OperatingTime_HandlesDaysAndMonths()
+    {
+        var days = new ResultsPanelViewModel();
+        days.CompleteRun(new RunOutcome(
+            new SimulationResult { OperatingTimeMinutes = (24 * 3600 + 2 * 3600 + 3 * 60 + 4) / 60.0 },
+            Array.Empty<FitReport>(),
+            Array.Empty<string>(),
+            0.0,
+            null));
+
+        var dayRow = Assert.Single(days.SystemMetrics, r => r.Label.StartsWith("Operating time"));
+        Assert.Contains("DD:HH:MM:SS", dayRow.Label);
+        Assert.Equal("01:02:03:04", dayRow.Value);
+
+        var months = new ResultsPanelViewModel();
+        months.CompleteRun(new RunOutcome(
+            new SimulationResult
+            {
+                OperatingTimeMinutes = (32 * 24 * 3600 + 3 * 3600 + 4 * 60 + 5) / 60.0,
+            },
+            Array.Empty<FitReport>(),
+            Array.Empty<string>(),
+            0.0,
+            null));
+
+        var monthRow = Assert.Single(months.SystemMetrics, r => r.Label.StartsWith("Operating time"));
+        Assert.Contains("MM:DD:HH:MM:SS", monthRow.Label);
+        Assert.Equal("01:02:03:04:05", monthRow.Value);
+    }
 }

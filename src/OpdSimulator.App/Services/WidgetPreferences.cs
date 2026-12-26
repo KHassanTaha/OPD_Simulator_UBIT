@@ -47,7 +47,6 @@ public sealed class WidgetPreferences
     public List<string> VisibleWidgets { get; set; } = new()
     {
         "metrics", "chiSquare", "utilisation", "queueLength", "busyStatus", "waitHistogram",
-        "simulationVerification", "analyticalValidation",
     };
 
     /// <summary>Collapsible-section keys that are currently collapsed.</summary>

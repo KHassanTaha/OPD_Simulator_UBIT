@@ -25,9 +25,9 @@ namespace OpdSimulator.App.Tests;
 /// <item><c>phase-6c-input-analysis.png</c> — Input tab: histogram +
 /// fitted-PDF card and chi-square observed-vs-expected card per fit.</item>
 /// <item><c>phase-6c-results-all.png</c> — Simulation tab after a real engine
-/// run with the sample multi-stage clinic loaded: all seven widgets (metrics,
-/// utilisation, queue length, waiting-time histogram, chi-square, simulation
-/// verification, analytical validation, trace) in one frame.</item>
+/// run with the sample multi-stage clinic loaded: all six widgets (metrics,
+/// chi-square, utilisation, queue length, stage busy status, waiting-time
+/// histogram) in one frame.</item>
 /// <item><c>phase-6c-widget-toggled.png</c> — same run with the "Customise
 /// results" picker open and one widget (waiting-time history) switched off.</item>
 /// </list>
@@ -169,8 +169,7 @@ if (window.DataContext is not MainViewModel main)
     private static readonly string[] WidgetKeys =
     {
         "metrics", "chiSquare",
-        "utilisation", "queueLength", "waitHistogram", "simulationVerification",
-        "analyticalValidation",
+        "utilisation", "queueLength", "busyStatus", "waitHistogram",
     };
 
     /// <summary>
@@ -234,34 +233,13 @@ if (window.DataContext is not MainViewModel main)
         main.Results.StartRun();
         main.Results.CompleteRun(outcome);
 
-        // Phase 8B: the production completion path also verifies the engine's
-        // generated output samples; mirror it here so the seventh widget carries
-        // real content in the frame (RunRealThreeStage calls Run directly instead of OnRunRequested).
-        main.SimulationVerification.Apply(
-            outcome.Result,
-            config.InterArrivalDistribution ?? "Exponential",
-            parameters.ServiceFamilies,
-            0.05);
-
-        // Phase 8C: exercise the analytical-validation production path too. This
-        // run is transient, so the steady-state guard (D-137) leaves the widget
-        // on its explanatory empty state — which is the assertion below.
-        main.AnalyticalValidation.Apply(
-            outcome.Result,
-            config.InterArrivalDistribution ?? "Exponential",
-            parameters.ServiceFamilies.Select(spec => spec.Family.ToString()).ToList(),
-            outcome.Result.StageMetrics.Select(m => (m.ArrivalRate, m.ServiceRate, m.ServerCount)).ToList());
         return (outcome, binding);
     }
 
     /// <summary>
-    /// Proves every one of the seven widget cards is realised after the run
+    /// Proves every one of the six widget cards is realised after the run
     /// wiring and carries its expected content (the screenshot is evidence, the
-    /// asserts are the proof). Seven carry real data; the analytical-validation
-    /// card intentionally shows its documented empty state because this run is a
-    /// transient clinic day (D-137). Phase 7D removed the data-preview widget
-    /// from this panel; Phase 8B added the simulation-verification widget;
-    /// Phase 8C added the analytical-validation widget.
+    /// asserts are the proof).
     /// </summary>
     private static void AssertWidgetsFromRealRun(MainViewModel main, RunOutcome outcome)
     {
@@ -305,35 +283,17 @@ if (window.DataContext is not MainViewModel main)
         // 6. Event trace is populated at State level.
         Assert.False(string.IsNullOrWhiteSpace(r.TraceText));
 
-        // 7. Simulation verification (Phase 8B): one report card per series
-        // (inter-arrival + 3 stages). The inter-arrival card is always drawable;
-        // the low-arrival sample run can legitimately leave a downstream stage
-        // with too few service samples for a fit (the card then explains why).
-        Assert.False(r.SimulationVerification.IsEmpty);
-        Assert.Equal(4, r.SimulationVerification.Charts.Count);
-        Assert.NotNull(r.SimulationVerification.Charts[0].ChartContent);
-
-        // 8. Analytical validation (Phase 8C): this run is a single transient
-        // clinic day (λ=0.1), far below the 100,000-minute steady-state
-        // threshold, so the widget is present but carries its explanatory empty
-        // state — M/M/c is a steady-state result and must not be compared
-        // against a transient run (D-137). The populated-table case is covered
-        // by Phase8CValidationTests, not here.
-        Assert.True(r.AnalyticalValidation.IsEmpty);
-        Assert.Empty(r.AnalyticalValidation.Rows);
-
-        // And the FR-UI-14 contract: all seven toggleable widgets are visible
+        // 7. The FR-UI-14 contract: all six toggleable widgets are visible
         // together. "trace" is absent by design since 8Q.4 (D-184) — the trace is
         // pinned at the bottom of the panel and is not a toggleable widget.
         Assert.Equal(new[] { "metrics", "chiSquare",
-            "utilisation", "queueLength", "busyStatus", "waitHistogram",
-            "simulationVerification", "analyticalValidation" }, r.VisibleWidgets);
+            "utilisation", "queueLength", "busyStatus", "waitHistogram" }, r.VisibleWidgets);
     }
 
     /// <summary>
     /// The widget stack scrolls (5c.1), so a tall window alone does not prove the
     /// capture shows everything — a widget below the results viewport would be
-    /// clipped. The last toggleable widget is Analytical Validation, so if its card
+    /// clipped. The last toggleable widget is the chi-square table, so if its card
     /// bottom fits inside the window, every widget above it does too.
     /// </summary>
     /// <remarks>
@@ -346,8 +306,9 @@ if (window.DataContext is not MainViewModel main)
     private static void AssertAllWidgetsInsideOneFrame(Window window)
     {
         var panel = window.GetVisualDescendants().OfType<ResultsPanel>().Single();
-        var lastWidget = panel.GetVisualDescendants().OfType<Border>()
-            .Single(b => b.Name == "AnalyticalValidationWidget");
+        var chiSquareTitle = panel.GetVisualDescendants().OfType<TextBlock>()
+            .Single(t => t.Text != null && t.Text.StartsWith("Chi-square goodness-of-fit", StringComparison.Ordinal));
+        var lastWidget = chiSquareTitle.GetVisualAncestors().OfType<Border>().First();
         Assert.True(
             lastWidget.IsEffectivelyVisible,
             "precondition: every widget must be visible for this frame");

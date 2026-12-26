@@ -88,14 +88,13 @@ public static class SimulationCoordinator
     /// <param name="parameters">Validated inputs from the config panel.</param>
     /// <param name="binding">Loaded data binding, or null for a pure-manual run.</param>
     /// <param name="status">Optional progress text callback (e.g. "Running simulation…").</param>
-    /// <param name="significanceLevel">α used for every chi-square verdict (5d.2, D-113).</param>
-    public static RunOutcome Run(SimulationParameters parameters, DataBindingResult? binding, Action<string>? status = null, double significanceLevel = FitsService.DefaultAlpha)
+    public static RunOutcome Run(SimulationParameters parameters, DataBindingResult? binding, Action<string>? status = null)
     {
         if (parameters.StageNames.Count is < 1 or > 3)
             return Refused(Array.Empty<FitReport>(), 0, "A network must contain one to three stages.");
 
         status?.Invoke("Fitting distributions…");
-        var fits = BuildFits(parameters, binding, significanceLevel);
+        var fits = BuildFits(parameters, binding);
 
         status?.Invoke("Running simulation…");
 
@@ -152,23 +151,9 @@ public static class SimulationCoordinator
         // unhandled exception.
         try
         {
-            // Admitted-load cap (D-190). The cap is a number of PATIENTS per
-            // session; the topology needs the equivalent RATE, and the divisor is
-            // the session length the calendar reports — never a literal, so a
-            // changed opening-hours configuration cannot silently disagree with the
-            // cap. A DiagnosticTrace run has no session and no gate, so the cap does
-            // not apply there at all (the field is hidden in that mode).
             var calendar = parameters.RunMode == RunMode.DiagnosticTrace
                 ? null
                 : new ClinicCalendar(startDayOfWeek: parameters.StartDay);
-            double sessionMinutes = calendar?.OpenDurationMinutes ?? 0;
-            double? capRate = parameters.DailyCap is { } cap && sessionMinutes > 0
-                ? cap / sessionMinutes
-                : null;
-
-            // The cap applies to the first stage (Screening in the three-stage
-            // clinic). With no cap configured the index must be −1 as well.
-            int capStageIndex = capRate is null ? -1 : 0;
 
             // Relocate the configured arrival process onto the λ this run actually
             // resolved (Phase 8V, D-211). WithMean preserves Ca², so a shape typed
@@ -183,7 +168,6 @@ public static class SimulationCoordinator
             var topology = new NetworkTopology(
                 arrivalRate.Value, stageResult.Specs!,
                 exitStageIndex, routingExitProbability,
-                capRate, capStageIndex,
                 arrivalSpec)
             {
                 PriorityWeights = ResolvePriorityWeights(parameters, binding)
@@ -196,7 +180,7 @@ public static class SimulationCoordinator
             SimulationResult result = parameters.RunMode == RunMode.DiagnosticTrace
                 ? engine.Run(topology, parameters.Seed, parameters.HorizonMinutes, sink)
                 : engine.Run(topology, calendar!,
-                    parameters.GeneratorDays, parameters.Seed, parameters.DailyCap, sink);
+                    parameters.GeneratorDays, parameters.Seed, sink);
 
             status?.Invoke(string.Empty);
             return new RunOutcome(result, fits, sink.Lines, exitProbability, null)
@@ -218,7 +202,7 @@ public static class SimulationCoordinator
         }
     }
 
-    private static IReadOnlyList<FitReport> BuildFits(SimulationParameters parameters, DataBindingResult? binding, double significanceLevel)
+    private static IReadOnlyList<FitReport> BuildFits(SimulationParameters parameters, DataBindingResult? binding)
     {
         if (binding is null || !binding.IsUsable || binding.FittedArrivalRate is null)
         {
@@ -227,7 +211,7 @@ public static class SimulationCoordinator
 
         var reports = new List<FitReport>
         {
-            FitsService.Fit("Inter-arrival", binding.InterArrivalMinutes, parameters.InterArrivalDistribution, significanceLevel),
+            FitsService.Fit("Inter-arrival", binding.InterArrivalMinutes, parameters.InterArrivalDistribution, FitsService.DefaultAlpha),
         };
 
         foreach (var stage in binding.StageNames)
@@ -242,7 +226,7 @@ public static class SimulationCoordinator
                     $"{stage} service",
                     times,
                     FamilyNameFor(parameters, stage),
-                    significanceLevel));
+                    FitsService.DefaultAlpha));
             }
         }
 

@@ -23,7 +23,6 @@ using OpdSimulator.Data.Parameters;
 /// <param name="HorizonMinutes">Arrival-window minutes, used by <see cref="RunMode.DiagnosticTrace"/>.</param>
 /// <param name="GeneratorDays">Number of operating SESSIONS, used by <see cref="RunMode.MultiDay"/>; closed weekdays between them are skipped and not counted (FR-SIM-12).</param>
 /// <param name="StartDay">Weekday of day block 0 in a calendar run.</param>
-/// <param name="DailyCap">Maximum admissions per operating session; null = unlimited.</param>
 /// <param name="Seed">Random seed for reproducibility (FR-VAL-3).</param>
 /// <param name="PExitOverride">Manual exit probability after Screening; null = fitted (or default 0.4 with no data).</param>
 /// <param name="TraceLevelName">Human-readable trace level: "Minimal", "Standard", "Detailed" or "Debug".</param>
@@ -38,7 +37,6 @@ public sealed record SimulationParameters(
     double HorizonMinutes,
     int GeneratorDays,
     DayOfWeek StartDay,
-    int? DailyCap,
     int Seed,
     double? PExitOverride,
     string TraceLevelName)

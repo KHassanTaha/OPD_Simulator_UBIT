@@ -85,7 +85,7 @@ public class CliSimulateNetworkTests
         string[] args = new[]
         {
             "simulate-network", "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2",
-            "--p-exit", "0.7", "--days", "5", "--start-day", "Monday", "--cap", "80", "--seed", "42",
+            "--p-exit", "0.7", "--days", "5", "--start-day", "Monday", "--seed", "42",
         };
         Assert.Equal(0, Program.Run(args, firstOut, stderr, NullLogger));
         string first = firstOut.ToString();
@@ -153,7 +153,6 @@ public class CliSimulateNetworkTests
         yield return new object[] { new[] { "--lambda", "0.2", "--c", "1", "--mu", "0.5", "--p-exit", "0.7" } };   // p-exit needs downstream stage
         yield return new object[] { new[] { "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--days", "5", "--horizon", "1000" } }; // conflicting run modes
         yield return new object[] { new[] { "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--start-day", "Monday" } };           // start-day without --days
-        yield return new object[] { new[] { "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--cap", "5" } };                       // cap without --days
         yield return new object[] { new[] { "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--p-exit", "1.5" } };                  // p-exit out of range
         yield return new object[] { new[] { "--c", "1,2,3", "--mu", "0.5,0.25,0.2" } };                                                          // missing --lambda
     }

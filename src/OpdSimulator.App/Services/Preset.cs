@@ -99,10 +99,6 @@ public sealed class PresetConfig
     [JsonPropertyName("pExit")]
     public string? PExit { get; set; }
 
-    /// <summary>Raw significance-level text.</summary>
-    [JsonPropertyName("significanceLevel")]
-    public string? SignificanceLevel { get; set; }
-
     /// <summary>Raw stage-count text (kept for display; the list is authoritative).</summary>
     /// <summary>Whether patient priorities are enabled.</summary>
     public bool PriorityEnabled { get; set; }
@@ -125,10 +121,6 @@ public sealed class PresetConfig
     /// <summary>Raw operating-days text (multi-day mode).</summary>
     [JsonPropertyName("days")]
     public string? Days { get; set; }
-
-    /// <summary>Raw daily-cap text, or null for unlimited.</summary>
-    [JsonPropertyName("dailyCap")]
-    public string? DailyCap { get; set; }
 
     /// <summary>Weekday name of day block 0, e.g. "Monday".</summary>
     [JsonPropertyName("startDay")]

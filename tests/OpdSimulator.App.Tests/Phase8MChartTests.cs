@@ -417,7 +417,6 @@ public class Phase8MQueueAndCalculationsTests
             0,
             1,
             DayOfWeek.Monday,
-            null,
             42,
             0.4,
             "Standard");
@@ -475,7 +474,6 @@ public class Phase8MQueueAndCalculationsTests
             0,
             1,
             DayOfWeek.Monday,
-            null,
             7,
             0.4,
             "Standard");
