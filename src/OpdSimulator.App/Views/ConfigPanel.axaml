@@ -315,11 +315,6 @@
                                              IsExpanded="{Binding IsStagesSectionExpanded, Mode=TwoWay}"
                                              HelpText="Named stages through which every patient flows. The stage list defines topology only (name + server count); the service rate μ comes from the loaded data or the Parameters section.">
                     <StackPanel Spacing="{DynamicResource SpaceM}">
-                        <!-- Phase 8K (D-150, task 8K.4): the defaults that seed NEW
-                             rows. Deliberately not a run-wide override — a stage's own
-                             family always wins for that stage, and changing a default
-                             leaves existing rows untouched. Propagation is the explicit
-                             Apply button below, never a side effect of typing here. -->
                         <Border Classes="PanelCard">
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Patient priorities" FontWeight="SemiBold"/>
@@ -332,25 +327,6 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <TextBlock Text="Defaults for new stages"
-                                   FontSize="{DynamicResource FontSizeCaption}"
-                                   Foreground="{DynamicResource BrushTextSecondary}"/>
-                        <TextBlock Classes="Caption"
-                                   TextWrapping="Wrap"
-                                   Text="Stages added from now on start with this service family. Stages already listed keep whatever they have; use Apply to all stages to change them. Arrivals are engine-wide and fixed by the Model section."/>
-                        <StackPanel Spacing="{DynamicResource SpaceM}">
-                            <controls:DropdownField Label="Default service family for new stages"
-                                                         Placeholder="e.g., Exponential"
-                                                         Tooltip="Service family stamped onto newly added stages, and the value Apply to all stages writes to every existing stage. Each stage's own family is what the run and the Input tab's per-stage chi-square use."
-                                                         Items="{Binding StageFamilyOptions}"
-                                                         SelectedItem="{Binding DefaultStageServiceFamily, Mode=TwoWay}"
-                                                         HelpAnchor="default-service-family"/>
-                            <Button Content="Apply to all stages"
-                                    HorizontalAlignment="Left"
-                                    Command="{Binding ApplyDefaultsToAllStagesCommand}"
-                                    Classes="GhostButton"
-                                    ToolTip.Tip="Set every stage listed below to the default service family, replacing any per-stage choice. Arrivals are engine-wide and cannot be set per stage."/>
-                        </StackPanel>
                         <controls:ValidatedField x:Name="StageCountField"
                                                  Label="Number of stages"
                                                  Watermark="1–3"

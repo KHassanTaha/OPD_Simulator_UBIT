@@ -60,10 +60,8 @@ public class Phase8LScreenshot
             Assert.DoesNotContain("Service distribution", modelLabels);
             int serviceFamilyDropdowns = modelLabels
                 .Count(l => l.Contains("service family", StringComparison.OrdinalIgnoreCase));
-            Assert.True(
-                serviceFamilyDropdowns == 1,
-                $"exactly one service-family dropdown may exist, and it is the default-for-new-stages one; " +
-                $"found {serviceFamilyDropdowns} in [{string.Join(", ", modelLabels)}]");
+            Assert.Equal(0, serviceFamilyDropdowns);
+            Assert.Equal(panel.StageRows.Count, modelLabels.Count(label => label == "Model"));
 
             panel.StageRows[0].ServiceFamily = DistributionFamily.Exponential;
             panel.StageRows[1].ServiceFamily = DistributionFamily.Normal;
@@ -137,11 +135,7 @@ public class Phase8LScreenshot
             var analysis = window.GetVisualDescendants().OfType<InputAnalysisView>().Single();
             Assert.True(analysis.IsEffectivelyVisible, "the fit analysis must be on screen");
 
-            // The saved frame is the Simulation tab, because the phase is named for
-            // the rebind: a reviewer must be able to SEE that the Model section now
-            // offers one service-family control and that three rows carry three
-            // different families. The Input tab's correctness is asserted above and
-            // in Phase8LTests; a single PNG cannot show both tabs.
+            // Each stage retains its own service family without a global selector.
             tabs.SelectedIndex = 0; // Simulation
             panel.IsModelSectionExpanded = true;
             panel.IsStagesSectionExpanded = true;
@@ -152,7 +146,7 @@ public class Phase8LScreenshot
                 .Count(d => d.IsEffectivelyVisible
                     && d.Label is not null
                     && d.Label.Contains("service family", StringComparison.OrdinalIgnoreCase));
-            Assert.Equal(1, visibleServiceDropdowns);
+            Assert.Equal(0, visibleServiceDropdowns);
 
             var bytes = Capture(window, "phase-8l-dropdown-rebind.png");
             Assert.True(bytes >= 512, "phase-8l frame missing or suspiciously small");

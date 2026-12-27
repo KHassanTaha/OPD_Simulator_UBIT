@@ -17,7 +17,7 @@ public static class SimulationPdfReport
     public static void Write(Stream output, SimulationResult result, IReadOnlyList<CalculationRow> calculations,
         IReadOnlyList<TraceRow> trace, bool includeAppendix)
     {
-        string Minutes(double value) => value.ToString(result.Cp is null ? "F0" : "F3", CultureInfo.InvariantCulture);
+        string Minutes(double value) => MinuteDisplay.Precise(value, result.Cp is null ? "F0" : "F3", CultureInfo.InvariantCulture);
         string Calculation(string text) => result.Cp is null ? MinuteDisplay.Calculation(text) : text;
 
         using var report = new ReportWriter(output);
@@ -104,18 +104,21 @@ public static class SimulationPdfReport
             else
                 report.Line($"{row.Label.Trim()}: {Calculation(row.Value)}", indent: row.IndentLevel * 8);
         }
-        report.Timeline(new JourneyChart(result));
-        report.Timeline(new JourneyChart(result, servers: true));
+        if (includeAppendix)
+        {
+            report.Timeline(new JourneyChart(result));
+            report.Timeline(new JourneyChart(result, servers: true));
+        }
         if (details is not null)
         {
-            foreach (var table in details.Tables)
+            foreach (var table in includeAppendix ? details.Tables : details.Tables.Take(1))
             {
                 report.Heading(table.Name);
                 report.Columns(table.Headers, table.Records);
             }
         }
         report.Heading("Patient and event appendix");
-        if (!includeAppendix && result.Cp is null)
+        if (!includeAppendix)
             report.Line("Detailed appendix excluded by export choice. Select the full appendix to include all available records.");
         else
         {

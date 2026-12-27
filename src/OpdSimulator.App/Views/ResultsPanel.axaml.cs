@@ -103,11 +103,17 @@ public partial class ResultsPanel : UserControl
         // Capture the same run before opening any asynchronous picker.
         var rows = _results.CalculationsRows.ToArray();
         var traceEvents = _results.ReportTraceEvents;
-        var include = new CheckBox { IsChecked = result.Cp is not null, IsEnabled = result.Cp is null, Content = "Include all patient records and recorded event rows", Margin = new Avalonia.Thickness(12) };
+        var include = new CheckBox { IsChecked = true, Content = "Include all patient records and event details", Margin = new Avalonia.Thickness(12) };
         var confirm = new Button { Content = "Choose destination", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Margin = new Avalonia.Thickness(12) };
-        var dialog = new Window { Title = "Export simulation report", Width = 480, Height = 160, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var dialog = new Window { Title = "Export simulation report", Width = 480, Height = 210, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var panel = new StackPanel();
         panel.Children.Add(include);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Uncheck for summary results, charts and calculations only. Detailed exports also include timelines, random draws and the event log.",
+            TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+            Margin = new Avalonia.Thickness(16, 0, 16, 4)
+        });
         panel.Children.Add(confirm);
         dialog.Content = panel;
         confirm.Click += (_, _) => dialog.Close(true);

@@ -78,10 +78,7 @@ public sealed class Phase9PScreenshots
             window.UpdateLayout();
             Assert.True(combo.IsDropDownOpen, "the prebuilt ComboBox must open");
 
-            // All five units are offered, read from the enum rather than copied:
-            // a hand-written list is how Days/Sessions would have been missed.
-            Assert.Equal(FittingTimeUnits.Options.Count, combo.ItemCount);
-            Assert.Equal(Enum.GetNames<TimeUnit>().Length, combo.ItemCount);
+            Assert.Equal(new[] { "Minutes", "Seconds", "Hours" }, combo.Items.Cast<string>());
             Save(window, "phase-9p-time-unit-selector.png");
 
             combo.SelectedItem = "Hours";

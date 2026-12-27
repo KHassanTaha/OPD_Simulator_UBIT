@@ -5,6 +5,10 @@ namespace OpdSimulator.App.Services;
 
 internal static class MinuteDisplay
 {
+    // Keep positive sub-minute delays distinct from a genuinely empty queue.
+    internal static string Precise(double value, string format = "0.###", IFormatProvider? provider = null) =>
+        value.ToString(value is > 0 and < 0.001 ? "G3" : format, provider ?? CultureInfo.CurrentCulture);
+
     internal static string Round(string text) =>
         double.TryParse(text, NumberStyles.Float, CultureInfo.CurrentCulture, out double value)
             ? value.ToString("F0") : text;

@@ -20,7 +20,7 @@ using OpdSimulator.Core.Engine;
 public sealed record MetricRow(string Label, string Value)
 {
     /// <summary>Minute-formatted value for the results panel.</summary>
-    public string DisplayValue => Label.EndsWith("(min)") ? MinuteDisplay.Round(Value) : Value;
+    public string DisplayValue => Value;
 }
 
 
@@ -47,7 +47,7 @@ public sealed record StageMetricRow(
     string DrainMinutes)
 {
     /// <summary>Minute-formatted value for the results panel.</summary>
-    public string DisplayWait => MinuteDisplay.Round(Wait);
+    public string DisplayWait => Wait;
 }
 
 /// <summary>
@@ -457,9 +457,9 @@ public partial class ResultsPanelViewModel : ObservableObject
         }
 
         SystemMetrics.Add(new MetricRow("Patients served (N)", $"{result.TotalPatientsServed}"));
-        SystemMetrics.Add(new MetricRow("Average wait Wq (min)", N0(result.AverageWaitMinutes)));
+        SystemMetrics.Add(new MetricRow("Average wait Wq (min)", MinuteDisplay.Precise(result.AverageWaitMinutes)));
         SystemMetrics.Add(new MetricRow("Average queue length (Lq)", N0(result.AverageQueueLength)));
-        SystemMetrics.Add(new MetricRow("Average system time W (min)", N0(result.AverageSystemTimeMinutes)));
+        SystemMetrics.Add(new MetricRow("Average system time W (min)", MinuteDisplay.Precise(result.AverageSystemTimeMinutes)));
         SystemMetrics.Add(new MetricRow("Throughput X (per min)", N0(result.ThroughputPerMinute)));
         SystemMetrics.Add(new MetricRow(
             $"Operating time T ({MinuteDisplay.DurationFormat(result.OperatingTimeMinutes)})",
@@ -479,7 +479,7 @@ public partial class ResultsPanelViewModel : ObservableObject
                 N0(stage.ServiceRate),
                 N0(stage.Rho),
                 $"{stage.PatientsServed}",
-                N0(stage.AverageWaitMinutes),
+                MinuteDisplay.Precise(stage.AverageWaitMinutes),
                 N0(stage.AverageQueueLength),
                 $"{stage.StageUtilisation:0.##}",
                 $"{stage.BacklogAtClose}",

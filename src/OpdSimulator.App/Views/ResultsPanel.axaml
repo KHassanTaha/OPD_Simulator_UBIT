@@ -299,9 +299,9 @@
                                             <TextBlock Grid.Column="3" Text="{Binding Interruptions, StringFormat='Interruptions {0}'}"/>
                                         </Grid>
                                         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                                            <TextBlock Text="{Binding AverageWait, StringFormat='Wait {0:F0} min'}"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding AverageSystemTime, StringFormat='System {0:F0} min'}"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding MaximumWait, StringFormat='Max wait {0:F0} min'}"/>
+                                            <TextBlock Text="{Binding AverageWait, StringFormat='Wait {0:G4} min'}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding AverageSystemTime, StringFormat='System {0:G4} min'}"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding MaximumWait, StringFormat='Max wait {0:G4} min'}"/>
                                         </Grid>
                                     </StackPanel>
                                 </Border>

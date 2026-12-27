@@ -35,7 +35,7 @@ internal sealed record VisitSummary(int Count, double Wait, double Service, stri
         }
         else text.AppendLine("A positive mean gap is needed for the MLE rate.");
 
-        text.AppendLine("Window λ = arrivals ÷ operating minutes. See Arrival rate for the selected window. All calculations use unrounded values.");
+        text.AppendLine("Arrival gaps exclude breaks between sessions. All calculations use unrounded values.");
         if (count > 0)
         {
             text.AppendLine("For each visit, add service end − start at every visited stage. Wait = final departure − arrival − service.");
