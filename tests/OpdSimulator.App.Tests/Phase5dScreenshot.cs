@@ -28,10 +28,11 @@ public class Phase5dScreenshot
     public void Render_ConfigWarning_And_ClearedState_SavePhase5dScreenshots()
     {
         var vm = new ConfigPanelViewModel();
+        vm.ApplyLoadedFile(SamplePath("sample_patients.csv"));
+        // Overrides apply only to the current upload.
         vm.ParametersIsOptionalEnabled = true;
         vm.ManualLambda.Value = "0.1";
         vm.ManualMuPerStage.Value = "0.8, 0.5, 0.4";
-        vm.ApplyLoadedFile(SamplePath("sample_patients.csv"));
 
         Assert.True(vm.IsStageMismatchWarningVisible,
             "fixture must produce the stage-count mismatch warning");

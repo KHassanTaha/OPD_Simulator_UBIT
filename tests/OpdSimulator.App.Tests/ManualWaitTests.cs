@@ -8,6 +8,33 @@ namespace OpdSimulator.App.Tests;
 
 public class ManualWaitTests
 {
+    [Theory]
+    [InlineData(TimeUnit.Minutes, 180, 2.02455717377233)]
+    [InlineData(TimeUnit.Hours, 15, 10.6779093249585)]
+    public void RateUnitsAndSeedReplay(TimeUnit unit, int patients, double duration)
+    {
+        var config = new ConfigPanelViewModel
+        {
+            SourceMode = DataSourceMode.EnterManually, TimeUnit = unit, AdvancedIsOptionalEnabled = true
+        };
+        config.ManualLambda.Value = "110";
+        config.Seed.Value = "217490046";
+        config.StageRows[1].Servers.Value = "2";
+        string[] rates = { "120", "75", "85" };
+        for (int i = 0; i < rates.Length; i++) config.StageRows[i].MuValue = rates[i];
+        var parameters = config.TryBuildRunParameters()!;
+        var run = SimulationCoordinator.Run(parameters, null).Result!;
+        Assert.Equal(patients, run.TotalPatientsServed);
+        Assert.Equal(duration, run.OperatingTimeMinutes, 9);
+        Assert.Equal(run.Patients.Max(p => p.Exit!.Value), run.OperatingTimeMinutes);
+        Assert.Equal(run.AverageWaitMinutes * run.ThroughputPerMinute, run.AverageQueueLength, 9);
+        Assert.Equal(217490046, run.Seed);
+        config.Seed.Value = "";
+        var automatic = SimulationCoordinator.Run(config.TryBuildRunParameters()!, null).Result!;
+        Assert.InRange(automatic.Seed, 100000, 999999);
+        Assert.Equal(patients, automatic.TotalPatientsServed);
+    }
+
     [Fact]
     public void CheckPatientWaitAgainstServiceIntervals()
     {

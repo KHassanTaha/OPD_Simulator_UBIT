@@ -12,7 +12,7 @@ namespace OpdSimulator.Core.Distributions;
 public sealed class SeededRandomSource : IRandomSource
 {
     /// <summary>Resolve automatic mode once at the start of a run.</summary>
-    public static int NewSeed() => Random.Shared.Next(1, int.MaxValue);
+    public static int NewSeed() => Random.Shared.Next(100000, 1000000);
 
     private Random _random;
 
