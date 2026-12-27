@@ -32,7 +32,7 @@ public class Phase5cScreenshot
         var outcome = SimulationCoordinator.Run(config.TryBuildRunParameters()!, binding: null);
         Assert.Null(outcome.Error);
         Assert.NotNull(outcome.Result);
-        Assert.True(outcome.TraceLines.Count > 100, "a 1500-min State trace must be long");
+        Assert.Equal(outcome.Result!.Cp!.Count, outcome.TraceLines.Count(line => line.Contains("ARRIVAL")));
 
         var prefs = new WidgetPreferences(Path.Combine(Path.GetTempPath(), $"opdsim-screenshot-{Guid.NewGuid():N}.json"));
         prefs.VisibleWidgets = new() { "metrics", "chiSquare" };
@@ -138,9 +138,6 @@ public class Phase5cScreenshot
         config.ManualMuPerStage.Value = "0.8, 0.5, 0.4";
         config.AdvancedIsOptionalEnabled = true;
         config.TraceLevel = "Detailed";
-        config.IsDiagnosticTrace = true;
-        config.Duration = DiagnosticDurationPreset.CustomMinutes;
-            config.CustomMinutes.Value = "1500";
     }
 
     private static string FindRepoRoot(string start)

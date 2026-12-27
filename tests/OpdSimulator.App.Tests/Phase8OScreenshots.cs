@@ -168,75 +168,7 @@ public class Phase8OScreenshots
         }
     }
 
-    /// <summary>
-    /// D-174's evidence. The "Time span" dropdown drove BOTH the diagnostic
-    /// minutes and the calendar run length, and is gone. This frame proves its
-    /// absence in the calendar modes — the run-mode radios, the Days field, and
-    /// no span control anywhere.
-    /// </summary>
-    [AvaloniaFact]
-    public void Render_HorizonCalendar_SavePhase8oHorizonCleanPng()
-    {
-        var window = new MainWindow();
-        window.Width = 1400;
-        window.Height = 1800;
-        ((OpdSimulator.App.ViewModels.MainViewModel)window.DataContext!).Config.GoToStepCommand.Execute("2");
-        window.Show();
-        try
-        {
-            var main = RequireMain(window);
-            main.Config.IsMultiDay = true;
-            main.Config.Days.Value = "5";
-            main.Config.CollapseAllCommand.Execute(null);
-            main.Config.ExpandAllCommand.Execute(null);
 
-            SelectTab(window, 0);
-            window.UpdateLayout();
-
-            // The defect D-174 removed is asserted, not just photographed: a
-            // label reading "Time span" would mean the coupled control came back.
-            Assert.DoesNotContain("Time span", RenderedText(window));
-            Assert.Contains("Single day", RenderedText(window));
-            Assert.Contains("Diagnostic trace", RenderedText(window));
-
-            Save(window, "phase-8o-horizon-clean.png");
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    [AvaloniaFact]
-    public void Render_HorizonDiagnostic_SavePhase8oHorizonDiagnosticPng()
-    {
-        var window = new MainWindow();
-        window.Width = 1400;
-        window.Height = 1800;
-        window.Show();
-        try
-        {
-            var main = RequireMain(window);
-            main.Config.IsDiagnosticTrace = true;
-            main.Config.CollapseAllCommand.Execute(null);
-            main.Config.ExpandAllCommand.Execute(null);
-
-            SelectTab(window, 0);
-            window.UpdateLayout();
-
-            // Ruling 6: the Duration control belongs to the diagnostic mode, and
-            // its first option is the default.
-            Assert.Equal(new[] { "1 hour", "15 minutes", "Custom minutes…" },
-                main.Config.DurationOptions);
-            Assert.Equal(60.0, main.Config.TryBuildRunParameters()!.HorizonMinutes);
-
-            Save(window, "phase-8o-horizon-diagnostic.png");
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
 
     /// <summary>
     /// The calculations dialog after a run that used the WINDOW estimate, so the

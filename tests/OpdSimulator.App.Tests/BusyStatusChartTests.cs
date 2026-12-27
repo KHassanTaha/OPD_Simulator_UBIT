@@ -106,41 +106,6 @@ public class BusyStatusChartTests
         Assert.NotNull(lines.Single(l => l.Name == "Reception").YToolTipLabelFormatter);
     }
 
-    [Fact]
-    public void ActualMultiDayRun_BothChartsRemoveClosedTimeDeadTime()
-    {
-        var topology = new NetworkTopology(
-            arrivalRate: 0.5,
-            new[]
-            {
-                new StageSpec("Screening", serverCount: 2, serviceRate: 1.0),
-                new StageSpec("Doctor", serverCount: 3, serviceRate: 1.0),
-            },
-            exitStageIndex: 0,
-            exitProbability: 0.5);
-        var engine = new Engine(new SeededRandomSource(), NullLog);
-        var result = engine.Run(topology, seed: 42,
-            calendar: new ClinicCalendar(startDayOfWeek: DayOfWeek.Saturday),
-            generatorDays: 3);
-
-        var queue = QueueLengthChartService.Build(result, QueueLengthChartService.AllSessionsLabel);
-        var busy = BusyStatusChartService.Build(result, QueueLengthChartService.AllSessionsLabel);
-
-        Assert.NotNull(queue.TimeAxis);
-        Assert.NotNull(busy.TimeAxis);
-        Assert.Equal(3, queue.TimeAxis!.Segments.Count);
-        Assert.Equal(queue.TimeAxis.Maximum, busy.TimeAxis!.Maximum);
-        // Three 165-minute sessions plus gutters and short drains; the two
-        // closed nights (2880 min) must not inflate the axis.
-        Assert.True(queue.TimeAxis.Maximum < 1440,
-            $"closed time leaked into the axis: {queue.TimeAxis.Maximum}");
-        Assert.All(busy.Series, s =>
-        {
-            Assert.NotEmpty(s.Points);
-            Assert.All(s.Points, p => Assert.InRange(p.BusyServers, 0, s.ServerCount));
-            Assert.Contains(s.Points, p => p.BusyServers > 0);
-        });
-    }
 
     [Fact]
     public void ResultsPanel_OperatingTime_IsFormattedAsHoursMinutesSeconds()

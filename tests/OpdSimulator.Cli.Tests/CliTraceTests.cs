@@ -37,11 +37,11 @@ public class CliTraceTests
         using var stdout = new StringWriter();
         using var stderr = new StringWriter();
         int exitCode = Program.Run(
-            new[] { "trace", "--lambda", "3", "--mu", "4", "--servers", "1", "--patients", "5", "--seed", "42", "--level", level },
+            new[] { "trace", "--lambda", "0.05", "--mu", "4", "--servers", "1", "--seed", "42", "--level", level },
             stdout, stderr, NullLogger);
 
         Assert.Equal(0, exitCode);
-        Assert.Equal(string.Empty, stderr.ToString());
+        Assert.Contains("Seed: 42", stderr.ToString());
         return LinesOf(stdout.ToString());
     }
 
@@ -82,7 +82,7 @@ public class CliTraceTests
         using var stdout = new StringWriter();
         using var stderr = new StringWriter();
         int exitCode = Program.Run(
-            new[] { "trace", "--lambda", "5", "--mu", "1", "--servers", "1", "--patients", "5" },
+            new[] { "trace", "--lambda", "5", "--mu", "1", "--servers", "1" },
             stdout, stderr, NullLogger);
 
         Assert.Equal(1, exitCode);
@@ -99,11 +99,11 @@ public class CliTraceTests
             using var stdout = new StringWriter();
             using var stderr = new StringWriter();
             int exitCode = Program.Run(
-                new[] { "trace", "--lambda", "3", "--mu", "4", "--servers", "1", "--patients", "5", "--seed", "42", "--output", tempFile },
+                new[] { "trace", "--lambda", "0.05", "--mu", "4", "--servers", "1", "--seed", "42", "--output", tempFile },
                 stdout, stderr, NullLogger);
 
             Assert.Equal(0, exitCode);
-            Assert.Equal(string.Empty, stderr.ToString());
+            Assert.Contains("Seed: 42", stderr.ToString());
             string confirmation = stdout.ToString();
             Assert.Contains("Trace written to", confirmation);
             Assert.Contains("5 patient exit(s)", confirmation);
@@ -127,13 +127,13 @@ public class CliTraceTests
 
     public static IEnumerable<object[]> InvalidArgumentsCases()
     {
-        yield return new object[] { new[] { "--mu", "4", "--servers", "1", "--patients", "5" } };                       // missing --lambda
-        yield return new object[] { new[] { "--lambda", "3", "--servers", "1", "--patients", "5" } };                    // missing --mu
-        yield return new object[] { new[] { "--lambda", "3", "--mu", "4,2", "--servers", "1", "--patients", "5" } };     // server/mu length mismatch
-        yield return new object[] { new[] { "--lambda", "3", "--mu", "4", "--servers", "1", "--patients", "5", "--p-exit", "0.3" } }; // p-exit with no downstream stage
-        yield return new object[] { new[] { "--lambda", "3", "--mu", "4", "--servers", "1", "--patients", "0" } };       // non-positive patients
-        yield return new object[] { new[] { "--lambda", "3", "--mu", "4", "--servers", "1", "--patients", "5", "--level", "verbose" } }; // bad level
-        yield return new object[] { new[] { "--lambda", "3", "--mu", "4", "--servers", "1", "--patients", "5", "--real-start", "25:00" } }; // bad clock
+        yield return new object[] { new[] { "--mu", "4", "--servers", "1" } };                       // missing --lambda
+        yield return new object[] { new[] { "--lambda", "0.05", "--servers", "1" } };                    // missing --mu
+        yield return new object[] { new[] { "--lambda", "0.05", "--mu", "4,2", "--servers", "1" } };     // server/mu length mismatch
+        yield return new object[] { new[] { "--lambda", "0.05", "--mu", "4", "--servers", "1", "--p-exit", "0.3" } }; // p-exit with no downstream stage
+        yield return new object[] { new[] { "--lambda", "0.05", "--mu", "4", "--servers", "1", "--patients", "0" } };       // non-positive patients
+        yield return new object[] { new[] { "--lambda", "0.05", "--mu", "4", "--servers", "1", "--level", "verbose" } }; // bad level
+        yield return new object[] { new[] { "--lambda", "0.05", "--mu", "4", "--servers", "1", "--real-start", "25:00" } }; // bad clock
     }
 
     [Theory]

@@ -161,7 +161,6 @@ public class Phase5cFixesTests
 
         Assert.Null(outcome.Error);
         Assert.NotNull(outcome.Result);
-        Assert.Equal(RunMode.ClinicDay, config.TryBuildRunParameters()!.RunMode);
         Assert.NotEmpty(outcome.TraceLines);
         Assert.Contains(outcome.TraceLines, line => line.Contains("ARRIVAL"));
 

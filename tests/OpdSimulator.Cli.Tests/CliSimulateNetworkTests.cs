@@ -28,7 +28,7 @@ public class CliSimulateNetworkTests
         using var stdout = new StringWriter();
         using var stderr = new StringWriter();
         int exitCode = Program.Run(
-            new[] { "simulate-network", "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--horizon", "500", "--seed", "42" },
+            new[] { "simulate-network", "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--seed", "42" },
             stdout, stderr, NullLogger);
 
         Assert.Equal(0, exitCode);
@@ -47,7 +47,7 @@ public class CliSimulateNetworkTests
         using var stdout = new StringWriter();
         using var stderr = new StringWriter();
         int exitCode = Program.Run(
-            new[] { "simulate-network", "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--p-exit", "0.7", "--horizon", "500", "--seed", "42" },
+            new[] { "simulate-network", "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--p-exit", "0.7", "--seed", "42" },
             stdout, stderr, NullLogger);
 
         Assert.Equal(0, exitCode);
@@ -64,7 +64,7 @@ public class CliSimulateNetworkTests
         using var stdout = new StringWriter();
         using var stderr = new StringWriter();
         int exitCode = Program.Run(
-            new[] { "simulate-network", "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--p-exit", "0.7", "--horizon", "500", "--verbose" },
+            new[] { "simulate-network", "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--p-exit", "0.7", "--verbose" },
             stdout, stderr, NullLogger);
 
         Assert.Equal(0, exitCode);
@@ -78,18 +78,18 @@ public class CliSimulateNetworkTests
     }
 
     [Fact]
-    public void DaysTwo_SameSeed_RunsAreIdentical()
+    public void Cp_SameSeed_RunsAreIdentical()
     {
         using var firstOut = new StringWriter();
         using var stderr = new StringWriter();
         string[] args = new[]
         {
             "simulate-network", "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2",
-            "--p-exit", "0.7", "--days", "5", "--start-day", "Monday", "--seed", "42",
+            "--p-exit", "0.7", "--seed", "42",
         };
         Assert.Equal(0, Program.Run(args, firstOut, stderr, NullLogger));
         string first = firstOut.ToString();
-        Assert.Contains("── Clinic day model ──", first);
+        Assert.Contains("Seed: 42", first);
 
         using var secondOut = new StringWriter();
         Assert.Equal(0, Program.Run(args, secondOut, stderr, NullLogger));
@@ -97,33 +97,6 @@ public class CliSimulateNetworkTests
         Assert.Contains("── Network totals ─", first);
     }
 
-    /// <summary>
-    /// <c>--start-day</c> was parsed, validated and printed, then dropped: the engine was
-    /// handed <c>new ClinicCalendar()</c>, which starts on Monday, so
-    /// <c>--start-day Saturday --days 4</c> simulated Mon/Tue/Wed/Thu while the receipt
-    /// announced Saturday. The assertion is on the printed <b>sessions</b>, not on the
-    /// echoed flag, because echoing the flag was exactly what hid the defect.
-    /// </summary>
-    [Theory]
-    [InlineData("Saturday", "Day 1 (Sat) · Day 2 (Mon) · Day 3 (Tue) · Day 4 (Wed)")]
-    [InlineData("Friday", "Day 1 (Sat) · Day 2 (Mon) · Day 3 (Tue) · Day 4 (Wed)")]
-    [InlineData("Monday", "Day 1 (Mon) · Day 2 (Tue) · Day 3 (Wed) · Day 4 (Thu)")]
-    public void StartDay_ResolvesTheSessionsItNames(string startDay, string expectedSessions)
-    {
-        using var stdout = new StringWriter();
-        using var stderr = new StringWriter();
-
-        int exitCode = Program.Run(
-            new[]
-            {
-                "simulate-network", "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2",
-                "--p-exit", "0.7", "--days", "4", "--start-day", startDay, "--seed", "42",
-            },
-            stdout, stderr, NullLogger);
-
-        Assert.Equal(0, exitCode);
-        Assert.Contains(expectedSessions, stdout.ToString());
-    }
 
     [Fact]
     public void UnstableStage_RefusedListingAllUnstable()
@@ -133,7 +106,7 @@ public class CliSimulateNetworkTests
         // Reception: ρ = 0.2/(1·0.0333) ≈ 6.0; Screening: ρ = 0.2/(2·0.025) = 4.0.
         // Both must appear in the single stderr line.
         int exitCode = Program.Run(
-            new[] { "simulate-network", "--lambda", "0.2", "--c", "1,2", "--mu", "0.033,0.025", "--horizon", "500" },
+            new[] { "simulate-network", "--lambda", "0.2", "--c", "1,2", "--mu", "0.033,0.025" },
             stdout, stderr, NullLogger);
 
         Assert.Equal(1, exitCode);
@@ -151,7 +124,7 @@ public class CliSimulateNetworkTests
     {
         yield return new object[] { new[] { "--lambda", "0.2", "--c", "1,2", "--mu", "0.5,0.25,0.2" } };                 // length mismatch
         yield return new object[] { new[] { "--lambda", "0.2", "--c", "1", "--mu", "0.5", "--p-exit", "0.7" } };   // p-exit needs downstream stage
-        yield return new object[] { new[] { "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--days", "5", "--horizon", "1000" } }; // conflicting run modes
+        yield return new object[] { new[] { "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--days", "5" } }; // conflicting run modes
         yield return new object[] { new[] { "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--start-day", "Monday" } };           // start-day without --days
         yield return new object[] { new[] { "--lambda", "0.2", "--c", "1,2,3", "--mu", "0.5,0.25,0.2", "--p-exit", "1.5" } };                  // p-exit out of range
         yield return new object[] { new[] { "--c", "1,2,3", "--mu", "0.5,0.25,0.2" } };                                                          // missing --lambda

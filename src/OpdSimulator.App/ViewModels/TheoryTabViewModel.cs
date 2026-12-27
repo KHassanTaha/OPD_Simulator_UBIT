@@ -2,6 +2,7 @@ namespace OpdSimulator.App.ViewModels;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using OpdSimulator.App.Models;
@@ -25,7 +26,36 @@ public partial class TheoryTabViewModel : ObservableObject
         ValidateAll();
     }
 
-    public IReadOnlyList<string> ModelOptions { get; } = new[] { "M/M/1", "M/G/1", "G/G/1" };
+    public IReadOnlyList<string> ModelOptions { get; } = new[]
+    {
+        "M/M/1", "M/M/2", "M/M/3", "M/M/4", "M/M/5",
+        "M/G/1", "M/G/2", "M/G/3", "M/G/4", "M/G/5",
+        "G/G/1", "G/G/2", "G/G/3", "G/G/4", "G/G/5"
+    };
+
+    public IReadOnlyList<string> Families { get; } = new[] { "M/M", "M/G", "G/G" };
+    public IReadOnlyList<string> ServerChoices { get; } = new[] { "2", "3", "4", "5" };
+    private string _lastMultiple = "2";
+
+    public string Family
+    {
+        get => SelectedModel is { Length: 5 } m ? m[..3] : "M/M";
+        set { if (Families.Contains(value)) SelectedModel = $"{value}/{ServerCount}"; }
+    }
+
+    public bool MultipleServers
+    {
+        get => ServerCount > 1;
+        set => SelectedModel = Family + "/" + (value ? _lastMultiple : "1");
+    }
+
+    public string MultipleCount
+    {
+        get => _lastMultiple;
+        set { if (MultipleServers && ServerChoices.Contains(value)) SelectedModel = $"{Family}/{value}"; }
+    }
+
+    public int ServerCount => SelectedModel is { Length: 5 } model ? model[4] - '0' : 0;
 
     public IReadOnlyList<string> ParameterModeOptions { get; } = new[] { "Rate-wise", "Mean-wise" };
 
@@ -90,8 +120,8 @@ public partial class TheoryTabViewModel : ObservableObject
 
     public TheoryModel CurrentModel => SelectedModel switch
     {
-        "M/G/1" => TheoryModel.Mg1,
-        "G/G/1" => TheoryModel.Gg1,
+        ['M', '/', 'G', '/', _] => TheoryModel.Mg1,
+        ['G', '/', 'G', '/', _] => TheoryModel.Gg1,
         _ => TheoryModel.Mm1,
     };
 
@@ -125,22 +155,22 @@ public partial class TheoryTabViewModel : ObservableObject
     public string VariabilityCaption => CurrentModel switch
     {
         TheoryModel.Mm1 =>
-            "M/M/1 assumes exponential arrivals and service: Ca² = Cs² = 1, so spread entry does not apply.",
+            $"{SelectedModel} assumes exponential arrivals and service: Ca² = Cs² = 1, so spread entry does not apply.",
         TheoryModel.Mg1 =>
-            "M/G/1 assumes Poisson arrivals (Ca² = 1). Only the service spread is used.",
+            $"{SelectedModel} assumes Poisson arrivals (Ca² = 1). Only the service spread is used.",
         _ =>
-            "G/G/1 uses both entered spreads. Enter the same spread in any form (CV, variance, second moment, σ or squared CV); the answer is identical.",
+            $"{SelectedModel} uses both entered spreads. Enter the same spread in any form (CV, variance, second moment, σ or squared CV); the answer is identical.",
     };
 
     public string SpreadHint => CurrentModel switch
     {
         TheoryModel.Mm1 => string.Empty,
         TheoryModel.Mg1 when Math.Abs(_serviceCv2 - 1.0) < 1e-9 =>
-            "Cs² = 1 means exponential service: M/G/1 gives exactly the M/M/1 answer. "
+            $"With Cs² = 1 the mean wait matches M/M/{ServerCount}. "
             + "Change the service spread to see a difference.",
         TheoryModel.Gg1 when Math.Abs(_arrivalCv2 - 1.0) < 1e-9
                           && Math.Abs(_serviceCv2 - 1.0) < 1e-9 =>
-            "Ca² = Cs² = 1 means Poisson arrivals and exponential service, so all three "
+            "With Ca² = Cs² = 1 the mean waits for all three "
             + "models coincide. Change a spread to see a difference.",
         _ => string.Empty,
     };
@@ -316,6 +346,11 @@ public partial class TheoryTabViewModel : ObservableObject
     partial void OnSelectedModelChanged(string value)
     {
         OnPropertyChanged(nameof(CurrentModel));
+        if (MultipleServers) _lastMultiple = ServerCount.ToString(CultureInfo.InvariantCulture);
+        OnPropertyChanged(nameof(Family));
+        OnPropertyChanged(nameof(MultipleServers));
+        OnPropertyChanged(nameof(MultipleCount));
+        OnPropertyChanged(nameof(ServerCount));
         OnPropertyChanged(nameof(IsArrivalVariabilityVisible));
         OnPropertyChanged(nameof(IsServiceVariabilityVisible));
         OnPropertyChanged(nameof(VariabilityCaption));
@@ -361,11 +396,19 @@ public partial class TheoryTabViewModel : ObservableObject
 
     private void Recompute()
     {
+        if (_rewritingInputs) return;
         OnPropertyChanged(nameof(SpreadHint));
         OnPropertyChanged(nameof(HasSpreadHint));
 
         bool needArrival = IsArrivalVariabilityVisible;
         bool needService = IsServiceVariabilityVisible;
+
+        if (!ModelOptions.Contains(SelectedModel))
+        {
+            Solution = null;
+            ErrorMessage = "Select a model and server count.";
+            return;
+        }
 
         if (!_lambdaValid || !_muValid || (needArrival && !_arrivalVariabilityValid)
             || (needService && !_serviceVariabilityValid))
@@ -386,7 +429,7 @@ public partial class TheoryTabViewModel : ObservableObject
                 CurrentModel, _lambdaPerMinute, _muPerMinute, ca2, cs2,
                 out var answer, out var refusal,
                 IsRateWise ? ParameterMode.RateWise : ParameterMode.MeanWise,
-                arrivalMean, serviceMean))
+                arrivalMean, serviceMean, ServerCount))
         {
             Solution = answer;
             ErrorMessage = null;
@@ -423,7 +466,17 @@ public partial class TheoryTabViewModel : ObservableObject
         return "Enter a positive arrival rate and service rate to see the answer.";
     }
 
+    private bool _rewritingInputs;
+
+    // Unit and entry-mode changes update several bound fields. Render only the final solution.
     private void RewriteInputs()
+    {
+        _rewritingInputs = true;
+        try { UpdateInputValues(); }
+        finally { _rewritingInputs = false; }
+    }
+
+    private void UpdateInputValues()
     {
         if (!(_lambdaValid && _muValid && _arrivalVariabilityValid && _serviceVariabilityValid))
         {
@@ -468,6 +521,11 @@ public partial class TheoryTabViewModel : ObservableObject
 
         double minutes = MinutesPerUnit(SelectedUnit);
         perMinute = IsRateWise ? value / minutes : 1.0 / (value * minutes);
+        if (!double.IsFinite(perMinute) || perMinute <= 0 || !double.IsFinite(1 / perMinute))
+        {
+            error = $"{label} is outside the supported range. Check the time unit.";
+            return false;
+        }
         return true;
     }
 

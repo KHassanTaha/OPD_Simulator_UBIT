@@ -49,13 +49,6 @@ public static class PresetMapping
                 ServiceFamily = row.ServiceFamily.ToString(),
                 ArrivalFamily = row.ArrivalFamily.ToString(),
             }).ToArray(),
-            RunMode = config.IsSingleDay ? "ClinicDay"
-                : config.IsMultiDay ? "MultiDay"
-                : "DiagnosticTrace",
-            Days = config.Days.Value,
-            StartDay = config.StartDay,
-            Duration = config.Duration.ToString(),
-            CustomMinutes = config.CustomMinutes.Value,
             RandomSeed = config.Seed.Value,
             TraceLevel = config.TraceLevel,
             ParametersOptional = config.ParametersIsOptionalEnabled,
@@ -114,44 +107,14 @@ public static class PresetMapping
         if (saved.Stages?.Any(stage => stage.ManualRate.HasValue) == true)
             config.RetainPresetFamilies();
 
-        // Run mode: setting the true flag clears the other two (the VM's
-        // OnIs*Changed handlers enforce the radio exclusivity).
-        switch (saved.RunMode)
-        {
-            case "MultiDay":
-                config.IsMultiDay = true;
-                break;
-            case "DiagnosticTrace":
-                config.IsDiagnosticTrace = true;
-                break;
-            default:
-                config.IsSingleDay = true;
-                break;
-        }
-
-        config.Days.Value = saved.Days;
-        if (!string.IsNullOrEmpty(saved.StartDay))
-        {
-            config.StartDay = saved.StartDay;
-        }
-
-        if (Enum.TryParse<DiagnosticDurationPreset>(saved.Duration, ignoreCase: true, out var duration))
-        {
-            config.Duration = duration;
-        }
-
-        config.CustomMinutes.Value = saved.CustomMinutes;
-        config.Seed.Value = saved.RandomSeed;
+        config.Seed.Value = saved.RandomSeed ?? "";
         config.TraceLevel = saved.TraceLevel;
 
         if (saved.ParametersOptional.HasValue)
         {
             config.ParametersIsOptionalEnabled = saved.ParametersOptional.Value;
         }
-        if (saved.AdvancedOptional.HasValue)
-        {
-            config.AdvancedIsOptionalEnabled = saved.AdvancedOptional.Value;
-        }
+        config.AdvancedIsOptionalEnabled = saved.AdvancedOptional ?? false;
     }
 
     private static void ApplyStages(IReadOnlyList<PresetStage>? stages, ConfigPanelViewModel config)

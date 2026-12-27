@@ -59,10 +59,8 @@ public class Phase5RunFlowTests
     public void DiagnosticTrace_RecordsTraceWithArrivals()
     {
         var vm = ManualClinic();
-        vm.IsDiagnosticTrace = true;
         var parameters = vm.TryBuildRunParameters();
         Assert.NotNull(parameters);
-        Assert.Equal(RunMode.DiagnosticTrace, parameters!.RunMode);
 
         var outcome = SimulationCoordinator.Run(parameters, binding: null);
 
@@ -74,64 +72,28 @@ public class Phase5RunFlowTests
     }
 
     [Fact]
-    public void TraceLevel_MinimalStandardDetailedDebug_ChangeRenderedDetail()
+    public void LegacyTraceSettingsAlwaysProduceDetailedRecords()
     {
-        var baseline = ManualClinic();
-        baseline.IsDiagnosticTrace = true;
-        baseline.AdvancedIsOptionalEnabled = true;
-
-        // Minimal: nothing rendered.
-        baseline.TraceLevel = "Minimal";
-        var minimal = SimulationCoordinator.Run(baseline.TryBuildRunParameters()!, binding: null);
-        Assert.Null(minimal.Error);
-        Assert.Empty(minimal.TraceLines);
-
-        // Standard: arrivals present, RNG rows dropped below the Debug level.
-        baseline.TraceLevel = "Standard";
-        var standard = SimulationCoordinator.Run(baseline.TryBuildRunParameters()!, binding: null);
-        Assert.NotEmpty(standard.TraceLines);
-        Assert.Contains(standard.TraceLines, line => line.Contains("ARRIVAL"));
-        Assert.DoesNotContain(standard.TraceLines, line => line.Contains("RNG"));
-
-        // Debug: the draw rows are rendered (T=… RNG …).
-        baseline.TraceLevel = "Debug";
-        var debug = SimulationCoordinator.Run(baseline.TryBuildRunParameters()!, binding: null);
-        Assert.NotEmpty(debug.TraceLines);
-        Assert.Contains(debug.TraceLines, line => line.Contains("RNG"));
+        var config = ManualClinic();
+        foreach (var level in new[] { "Minimal", "Standard", "Detailed", "Debug" })
+        {
+            config.TraceLevel = level;
+            var parameters = config.TryBuildRunParameters()!;
+            Assert.Equal("Detailed", parameters.TraceLevelName);
+            var run = SimulationCoordinator.Run(parameters, null);
+            Assert.Null(run.Error);
+            Assert.Contains(run.TraceLines, line => line.Contains("START_SVC") && line.Contains("s0"));
+            Assert.DoesNotContain(run.TraceLines, line => line.Contains("RNG"));
+        }
     }
 
-    [Fact]
-    public void ClinicDay_IsOneSessionCalendarRun_RecordsTrace()
-    {
-        var vm = ManualClinic();
-        Assert.True(vm.IsSingleDay);
-        var parameters = vm.TryBuildRunParameters();
-        Assert.Equal(RunMode.ClinicDay, parameters!.RunMode);
-
-        var outcome = SimulationCoordinator.Run(parameters, binding: null);
-
-        Assert.Null(outcome.Error);
-        Assert.NotNull(outcome.Result);
-        Assert.Equal(1, outcome.Result!.GeneratorDays);
-        Assert.Single(outcome.Result.AdmittedPerSession);
-        // 5c.3 (D-110): the calendar overload forwards an ITraceSink now, so
-        // ClinicDay runs populate the event trace like every other mode.
-        Assert.NotEmpty(outcome.TraceLines);
-        Assert.Contains(outcome.TraceLines, line => line.Contains("ARRIVAL"));
-    }
 
     [AvaloniaFact]
     public void DiagnosticTrace_RenderedPanel_StillPopulatedAfterAWindowIsShown()
     {
-        // The regression half of the D-194 fix. The trace rendered empty in EVERY mode
-        // — the defect was the binding, not the recorder — so the ClinicDay reversal
-        // alone would not have covered the mode the trace was originally built for.
         var config = ManualClinic();
-        config.IsDiagnosticTrace = true;
-        config.Duration = DiagnosticDurationPreset.OneHour;
         var parameters = config.TryBuildRunParameters();
-        Assert.Equal(RunMode.DiagnosticTrace, parameters!.RunMode);
-
+        Assert.NotNull(parameters);
         var outcome = SimulationCoordinator.Run(parameters, binding: null);
         Assert.Null(outcome.Error);
         Assert.NotEmpty(outcome.TraceLines);
@@ -179,24 +141,6 @@ public class Phase5RunFlowTests
         }
     }
 
-    [Fact]
-    public void MultiDay_GeneratesExactlyTheRequestedDays()
-    {
-        var vm = ManualClinic();
-        vm.IsMultiDay = true;
-        vm.Days.Value = "3";
-        vm.Days.ClearError();
-        var parameters = vm.TryBuildRunParameters();
-
-        var outcome = SimulationCoordinator.Run(parameters!, binding: null);
-
-        Assert.Null(outcome.Error);
-        Assert.NotNull(outcome.Result);
-        Assert.Equal(3, outcome.Result!.GeneratorDays);
-        Assert.Equal(3, outcome.Result.AdmittedPerSession.Count);
-        // 5c.3: multi-day calendar runs record a trace too.
-        Assert.NotEmpty(outcome.TraceLines);
-    }
 
     [Fact]
     public void MissingArrivalRate_RefusesWithCleanBanner()

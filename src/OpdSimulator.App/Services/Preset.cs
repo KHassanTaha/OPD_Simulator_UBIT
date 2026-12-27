@@ -114,26 +114,6 @@ public sealed class PresetConfig
     [JsonPropertyName("stages")]
     public IReadOnlyList<PresetStage>? Stages { get; set; }
 
-    /// <summary>Run mode enum name: "ClinicDay", "MultiDay" or "DiagnosticTrace".</summary>
-    [JsonPropertyName("runMode")]
-    public string? RunMode { get; set; }
-
-    /// <summary>Raw operating-days text (multi-day mode).</summary>
-    [JsonPropertyName("days")]
-    public string? Days { get; set; }
-
-    /// <summary>Weekday name of day block 0, e.g. "Monday".</summary>
-    [JsonPropertyName("startDay")]
-    public string? StartDay { get; set; }
-
-    /// <summary>Diagnostic duration preset enum name.</summary>
-    [JsonPropertyName("duration")]
-    public string? Duration { get; set; }
-
-    /// <summary>Raw custom arrival-window minutes text.</summary>
-    [JsonPropertyName("customMinutes")]
-    public string? CustomMinutes { get; set; }
-
     /// <summary>Raw random-seed text.</summary>
     [JsonPropertyName("randomSeed")]
     public string? RandomSeed { get; set; }

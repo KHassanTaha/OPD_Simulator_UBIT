@@ -56,7 +56,8 @@ public static class TheoryWorkedSolutionBuilder
         out string? refusal,
         ParameterMode parameterMode = ParameterMode.RateWise,
         double arrivalMean = 0,
-        double serviceMean = 0)
+        double serviceMean = 0,
+        int servers = 1)
     {
         solution = null;
 
@@ -71,13 +72,18 @@ public static class TheoryWorkedSolutionBuilder
             _ => throw new ArgumentOutOfRangeException(nameof(model), model, "Unknown theory model."),
         };
 
-        var inputs = new AnalyticalModelInputs(lambda, mu, 1, arrivalCv2, serviceCv2);
+        var inputs = new AnalyticalModelInputs(lambda, mu, servers, arrivalCv2, serviceCv2);
         if (!AnalyticalModels.TryCompute(family, inputs, out var result, out refusal))
         {
             return false;
         }
 
         AnalyticalModelResult answer = result!;
+        if (!double.IsFinite(answer.W) || !double.IsFinite(answer.L) || !double.IsFinite(60 * answer.Lq))
+        {
+            refusal = "These inputs exceed the calculation range. Check rates and units.";
+            return false;
+        }
         bool inverted = parameterMode == ParameterMode.MeanWise && arrivalMean > 0 && serviceMean > 0;
         string lambdaTerm = inverted ? $"(1 / {N(arrivalMean)})" : N(lambda);
         string muTerm = inverted ? $"(1 / {N(serviceMean)})" : N(mu);
@@ -122,8 +128,8 @@ public static class TheoryWorkedSolutionBuilder
 
         string notice = model == TheoryModel.Gg1
             ? "Approximation — G/G/1 has no exact two-moment answer. This is the Allen–Cunneen / "
-              + "Kingman two-moment approximation: it is exact when Ca² = 1 (Poisson arrivals, "
-              + "where it reduces to Pollaczek–Khinchine) but is not exact in general. Treat the "
+              + "Kingman two-moment approximation: it is exact for Poisson arrivals ("
+              + "Pollaczek–Khinchine) but is not exact in general. Treat the "
               + "numbers as an estimate, especially away from heavy traffic."
             : string.Empty;
 
@@ -131,6 +137,40 @@ public static class TheoryWorkedSolutionBuilder
             ? "P(wait) is intentionally omitted. With general arrivals the probability at arrival "
               + "epochs is not determined by Ca² and Cs² alone."
             : string.Empty;
+
+        string sheet;
+        if (servers > 1)
+        {
+            bool exact = model == TheoryModel.Mm1;
+            double a = lambda / mu;
+            string factor = exact ? "1" : $"({N(arrivalCv2)} + {N(serviceCv2)}) / 2";
+            const string empty = "1 / [Σₙ₌₀ᶜ⁻¹ aⁿ/n! + aᶜ/(c! · (1−ρ))]";
+            const string delay = "P₀ · aᶜ / (c! · (1−ρ))";
+            rows.RemoveAll(r => r.Symbol is "P(wait)" or "P₀");
+            rows[0] = Worked("ρ", "Capacity used", "λ / (c · μ)",
+                $"{lambdaTerm} / ({servers} × {muTerm})", Pct(answer.Rho));
+            rows[1] = Worked("Wq", "Mean queue waiting time", "C · F / (cμ − λ)",
+                $"{N(answer.PWait)} × ({factor}) / ({servers} × {N(mu)} − {N(lambda)})", $"{N(answer.Wq)} min");
+            rows.InsertRange(1, new[]
+            {
+                Worked("a", "Offered load", "λ / μ", $"{N(lambda)} / {N(mu)}", N(a)),
+                Worked("P₀", exact ? "Empty system" : "M/M/c reference only", empty,
+                    $"a = {N(a)}, c = {servers}, ρ = {N(answer.Rho)}", N(answer.P0)),
+                Worked(exact ? "P(wait)" : "C", exact ? "Delay probability C" : "Erlang C reference only", delay,
+                    $"{N(answer.P0)} × {N(a)}^{servers} / ({servers}! × (1 − {N(answer.Rho)}))", N(answer.PWait)),
+            });
+            rows.RemoveAll(r => r.Symbol is "Busy" or "Idle");
+            rows.Add(Worked("Idle", "Unused capacity", "1 − ρ", $"1 − {N(answer.Rho)}", Pct(1 - answer.Rho)));
+            notice = exact ? "" : $"{answer.FormulaName}. P₀ and C refer to the M/M/c baseline. Actual empty and delay probabilities require more distribution information.";
+            pWaitNote = "";
+            sheet = $"{answer.FormulaName}\nc = {servers} identical servers sharing one FIFO queue. Rates per minute: λ total arrivals, μ service per server.\n"
+                + $"a = λ / μ, ρ = λ / (cμ) < 1\nM/M/c reference: P₀ = {empty}\nC = {delay}\n"
+                + $"F = (Ca² + Cs²) / 2 = {factor} (variability adjustment)\nWq = C · F / (cμ − λ)\nLq = λ · Wq\nW = Wq + 1/μ\nL = λ · W";
+        }
+        else
+        {
+            sheet = FormulaSheet(model, arrivalCv2, serviceCv2);
+        }
 
         var numbered = new List<TheoryWorkedRow>(rows.Count);
         for (int i = 0; i < rows.Count; i++)
@@ -142,7 +182,7 @@ public static class TheoryWorkedSolutionBuilder
             model,
             answer,
             numbered,
-            FormulaSheet(model, arrivalCv2, serviceCv2),
+            sheet,
             notice,
             pWaitNote);
         refusal = null;
@@ -239,7 +279,7 @@ public static class TheoryWorkedSolutionBuilder
                 + "6. P₀ = 1 − ρ (exact for any work-conserving single server)\n"
                 + "7. " + minutes
                 + "\n8. P(wait) is not reported: arrival-epoch probabilities need more than two moments."
-                + "\n9. Exact when Ca² = 1 (Poisson), where this reduces to M/G/1."
+                + "\n9. Exact for Poisson arrivals, where this reduces to M/G/1."
                 + "\n10. Otherwise a heavy-traffic approximation, not an exact G/G/1 result.",
 
             _ => throw new ArgumentOutOfRangeException(nameof(model), model, "Unknown theory model."),

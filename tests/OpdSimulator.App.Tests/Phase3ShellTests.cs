@@ -103,7 +103,6 @@ public class Phase3ShellTests
             vm.Config.NextStepCommand.Execute(null);
             vm.Config.IsStagesSectionExpanded = true;
             vm.Config.ManualLambda.Value = "2";
-            vm.Config.IsDiagnosticTrace = true;
             vm.Config.PExit.Value = "0.4";
             foreach (var row in vm.Config.StageRows)
             {

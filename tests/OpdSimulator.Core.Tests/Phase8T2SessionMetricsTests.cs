@@ -44,7 +44,7 @@ public class Phase8T2SessionMetricsTests
         // be attributed to a session. So every sample must carry a real clock time,
         // and the waits themselves must be unchanged non-negative values.
         var result = new Engine(new SeededRandomSource(), Log)
-            .Run(ThreeStableStages(), seed: 42, horizonMinutes: 300);
+            .RunCp(ThreeStableStages(), seed: 42);
 
         foreach (var stage in result.StageMetrics)
         {
@@ -66,118 +66,18 @@ public class Phase8T2SessionMetricsTests
         }
     }
 
-    [Fact]
-    public void PerSessionServed_SumsToWholeRunPatientsServed()
-    {
-        // PatientsServed stays a whole-run figure (FR-STAT-9); the per-session
-        // series is detail beside it. If the two ever disagree, one of them is
-        // counting a different thing.
-        var result = new Engine(new SeededRandomSource(), Log)
-            .Run(ThreeStableStages(), new ClinicCalendar(), generatorDays: 3, seed: 42);
 
-        Assert.Equal(3, result.Sessions.Count);
-        foreach (var stage in result.StageMetrics)
-        {
-            Assert.Equal(3, stage.PatientsServedBySession.Count);
-            Assert.Equal(stage.PatientsServed, stage.PatientsServedBySession.Sum());
-        }
-    }
 
-    [Fact]
-    public void PerSessionMeans_AreTheAggregateOfTheSamplesInThatSession()
-    {
-        // The per-session mean must be reproducible from the timestamped samples
-        // alone. Deriving it any other way (sample order, a separate accumulator)
-        // would make the two disagree the moment a session served nobody.
-        var result = new Engine(new SeededRandomSource(), Log)
-            .Run(ThreeStableStages(), new ClinicCalendar(), generatorDays: 3, seed: 42);
 
-        var sessionBlocks = result.Sessions
-            .Select(s => s.BlockIndex * ClinicCalendar.MinutesPerDay)
-            .ToArray();
-
-        foreach (var stage in result.StageMetrics)
-        {
-            for (int s = 0; s < result.Sessions.Count; s++)
-            {
-                // A sample belongs to the last session whose block the clock reached.
-                double lowerBound = s == 0 ? 0 : sessionBlocks[s];
-                double upperBound = s == result.Sessions.Count - 1
-                    ? double.PositiveInfinity
-                    : sessionBlocks[s + 1];
-
-                var inSession = stage.WaitingTimeSamples
-                    .Where(w => w.Time >= lowerBound && w.Time < upperBound)
-                    .Select(w => w.Minutes)
-                    .ToArray();
-
-                if (inSession.Length == 0)
-                {
-                    Assert.Null(stage.MeanWaitMinutesBySession[s]);
-                }
-                else
-                {
-                    Assert.NotNull(stage.MeanWaitMinutesBySession[s]);
-                    Assert.Equal(inSession.Average(), stage.MeanWaitMinutesBySession[s]!.Value, 10);
-                }
-            }
-        }
-    }
-
-    [Fact]
-    public void HorizonRun_ReportsOneImplicitSessionWithWholeRunFigures()
-    {
-        // A horizon run has no operating sessions, but the per-session shape must
-        // not collapse to empty — the table would then have nothing to project. The
-        // single implicit session carries that run's whole-run figures.
-        var result = new Engine(new SeededRandomSource(), Log)
-            .Run(ThreeStableStages(), seed: 42, horizonMinutes: 300);
-
-        Assert.Empty(result.Sessions);
-        Assert.Equal(0, result.GeneratorDays);
-
-        foreach (var stage in result.StageMetrics)
-        {
-            Assert.Single(stage.PatientsServedBySession);
-            Assert.Equal(stage.PatientsServed, stage.PatientsServedBySession[0]);
-            Assert.Equal(stage.AverageWaitMinutes, stage.MeanWaitMinutesBySession[0]!.Value, 10);
-            Assert.Equal(stage.AverageQueueLength, stage.MeanQueueLengthBySession[0]!.Value, 10);
-        }
-    }
-
-    [Fact]
-    public void Result_CarriesSessionLengthAndStartWeekday()
-    {
-        // FR-UI-38's caption has to name the session length and the start weekday,
-        // and the UI has no other route to the calendar the run used.
-        var calendar = new ClinicCalendar(startDayOfWeek: DayOfWeek.Saturday);
-        var result = new Engine(new SeededRandomSource(), Log)
-            .Run(ThreeStableStages(), calendar, generatorDays: 2, seed: 42);
-
-        Assert.Equal(calendar.OpenDurationMinutes, result.SessionLengthMinutes);
-        Assert.Equal(165, result.SessionLengthMinutes); // D-172: 8:15–11:00
-        Assert.Equal(DayOfWeek.Saturday, result.SessionStartDay);
-        Assert.Equal(DayOfWeek.Saturday, result.Sessions[0].DayOfWeek);
-    }
 
     [Fact]
     public void WholeRunAverageWait_IsUnchangedByTheTimestampedSamples()
     {
-        // The D-054 regression, restated against the new sample type: the
-        // histogram consumes Minutes and nothing else, so a sample that now
-        // carries a Time must still produce the same served count and the same
-        // mean wait. This is the "byte-identical histogram" claim in its testable
-        // form — the inputs to the histogram did not move.
-        var config = new EngineConfig(3.0, 4.0, serverCount: 1, horizonMinutes: 10000, seed: 42);
+        var config = new EngineConfig(3.0, 4.0, serverCount: 1, seed: 42);
         var result = new Engine(config, new SeededRandomSource(), Log).Run();
 
-        Assert.Equal(29892, result.TotalPatientsServed);
-        Assert.Equal(0.724, result.AverageWaitMinutes, 3);
-
-        // The golden values are the whole-run figures; the per-session shape has to
-        // carry them without restating them differently.
         var stage = Assert.Single(result.StageMetrics);
-        Assert.Equal(stage.PatientsServed, stage.PatientsServedBySession[0]);
-        Assert.Equal(stage.AverageWaitMinutes, stage.MeanWaitMinutesBySession[0]!.Value, 3);
+        Assert.Equal(stage.PatientsServed, stage.WaitingTimeSamples.Count);
+        Assert.Equal(result.AverageWaitMinutes, stage.WaitingTimeSamples.Average(w => w.Minutes), 10);
     }
 }

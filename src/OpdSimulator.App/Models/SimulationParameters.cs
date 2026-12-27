@@ -19,10 +19,6 @@ using OpdSimulator.Data.Parameters;
 /// <param name="StageNames">Stage names in flow order (Reception → Screening → Doctor by default).</param>
 /// <param name="ServerCounts">Parallel servers per stage, one per <paramref name="StageNames"/> entry.</param>
 /// <param name="ManualServiceRates">Manual μ per server per stage (mode-converted); null entry = fitted from data.</param>
-/// <param name="RunMode">ClinicDay, MultiDay or DiagnosticTrace (D-105).</param>
-/// <param name="HorizonMinutes">Arrival-window minutes, used by <see cref="RunMode.DiagnosticTrace"/>.</param>
-/// <param name="GeneratorDays">Number of operating SESSIONS, used by <see cref="RunMode.MultiDay"/>; closed weekdays between them are skipped and not counted (FR-SIM-12).</param>
-/// <param name="StartDay">Weekday of day block 0 in a calendar run.</param>
 /// <param name="Seed">Random seed for reproducibility (FR-VAL-3).</param>
 /// <param name="PExitOverride">Manual exit probability after Screening; null = fitted (or default 0.4 with no data).</param>
 /// <param name="TraceLevelName">Human-readable trace level: "Minimal", "Standard", "Detailed" or "Debug".</param>
@@ -33,14 +29,13 @@ public sealed record SimulationParameters(
     IReadOnlyList<string> StageNames,
     IReadOnlyList<int> ServerCounts,
     IReadOnlyList<double?> ManualServiceRates,
-    RunMode RunMode,
-    double HorizonMinutes,
-    int GeneratorDays,
-    DayOfWeek StartDay,
-    int Seed,
+    int? Seed,
     double? PExitOverride,
     string TraceLevelName)
 {
+    /// <summary>Manual runs skip file goodness-of-fit even if a CSV is still loaded.</summary>
+    public bool ManualInput { get; init; }
+
     /// <summary>Priority class weights; empty means disabled.</summary>
     public IReadOnlyList<double> PriorityWeights { get; init; } = Array.Empty<double>();
 

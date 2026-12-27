@@ -1,4 +1,4 @@
-﻿using OpdSimulator.Cli.Commands;
+using OpdSimulator.Cli.Commands;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
@@ -35,7 +35,7 @@ public static class Program
         "  verify           load + validate a data file; prints every issue\n" +
         "  fit              fit a distribution + chi-square; writes logs/fit-*.json\n" +
         "  simulate-data    simulation from fitted rates (single stage: --servers sweep; stage-aware data: per-stage counts)\n" +
-        "  simulate-network parameter-driven multi-stage run; --days for the clinic calendar, --verbose for pre-run ρᵢ\n" +
+        "  simulate-network CP-based multi-stage run; --verbose for pre-run ρᵢ\n" +
         "  trace            deterministic line-by-line event trace of a run (Milestone 4)\n" +
         "  export           write a validated file to a clean analysis-ready CSV\n" +
         "\n" +
@@ -88,6 +88,12 @@ public static class Program
 
         string command = args[0];
         string[] rest = args.Skip(1).ToArray();
+        if (command is "simulate-params" or "simulate-network" or "simulate-data" or "trace" &&
+            rest.Any(a => a is "--days" or "--start-day" or "--horizon" or "--patients"))
+        {
+            stderr.WriteLine("CP determines the patient count. Remove time and count options.");
+            return 2;
+        }
 
         // Debug, not Information, so the trace command's stdout carries only the
         // trace lines (the console sink is restricted to Information).
@@ -119,7 +125,7 @@ public static class Program
     /// </summary>
     internal static void PrintMetrics(TextWriter stdout, OpdSimulator.Core.Engine.EngineConfig config, OpdSimulator.Core.Engine.SimulationResult result)
     {
-        stdout.WriteLine();
+        stdout.WriteLine($"Seed: {result.Seed}");
         stdout.WriteLine($"Stage: {config.StageName}");
         stdout.WriteLine("── Simulation metrics ──────────────────────────────");
         stdout.WriteLine($"  Patients served          : {result.TotalPatientsServed,8}");
@@ -158,6 +164,7 @@ public static class Program
     /// </summary>
     internal static void PrintNetworkMetrics(TextWriter stdout, OpdSimulator.Core.Engine.SimulationResult result)
     {
+        stdout.WriteLine($"Seed: {result.Seed}");
         foreach (var metric in result.StageMetrics)
         {
             stdout.WriteLine();

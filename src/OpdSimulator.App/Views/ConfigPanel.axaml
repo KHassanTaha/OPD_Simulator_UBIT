@@ -380,7 +380,7 @@
                             Command="{Binding PreviousStepCommand}"
                             Classes="GhostButton"/>
                     <Button Grid.Column="1"
-                            Content="Next: Horizon &amp; Run →"
+                            Content="Next: Run →"
                             Command="{Binding NextStepCommand}"
                             Classes="SecondaryButton"
                             HorizontalAlignment="Stretch"/>
@@ -388,107 +388,24 @@
 
                 </StackPanel>
 
-                <!-- ═══════ STEP 3: Horizon & Advanced ═══════ -->
+                <!-- ═══════ STEP 3: Simulation mode & Advanced ═══════ -->
                 <StackPanel Spacing="12" IsVisible="{Binding IsStep3}">
 
-                <!-- ───── 5 · Horizon ──────────────────────────────────── -->
-                <controls:CollapsibleSection Title="5 · Horizon"
-                                             Summary="{Binding HorizonSectionSummary}"
-                                             IsExpanded="{Binding IsHorizonSectionExpanded, Mode=TwoWay}"
-                                             HelpText="Simulation length, run mode and the clinic opening pattern (Mon–Thu and Sat, 08:15–11:00). The diagnostic trace mode runs a bounded minutes-horizon simulation that records every event.">
-                    <StackPanel Spacing="{DynamicResource SpaceM}">
-                        <!-- Run mode first, then the duration control that applies to
-                             it. D-174 removed the old "Time span" dropdown: it drove
-                             BOTH the diagnostic minutes and the calendar run length,
-                             which is how a "1 week" span came to mean six days for a
-                             five-day clinic (rulings 3, 6). -->
-                        <StackPanel Orientation="Horizontal"
-                                    Spacing="{DynamicResource SpaceM}">
-                            <RadioButton GroupName="RunMode"
-                                         Content="Single day"
-                                         ToolTip.Tip="Simulate one clinic operating session (default)"
-                                         IsChecked="{Binding IsSingleDay, Mode=TwoWay}"/>
-                            <RadioButton GroupName="RunMode"
-                                         Content="Multi-day"
-                                         ToolTip.Tip="Simulate several consecutive clinic operating days"
-                                         IsChecked="{Binding IsMultiDay, Mode=TwoWay}"/>
-                            <RadioButton GroupName="RunMode"
-                                         Content="Diagnostic trace"
-                                         ToolTip.Tip="Run a bounded minutes-horizon simulation with the full per-event trace (for demonstrating DES correctness)"
-                                         IsChecked="{Binding IsDiagnosticTrace, Mode=TwoWay}"/>
-                        </StackPanel>
-                        <StackPanel IsVisible="{Binding IsMultiDay}"
-                                    Spacing="{DynamicResource SpaceM}">
-                            <controls:ValidatedField x:Name="DaysField"
-                                                     Label="Operating days"
-                                                     Watermark="e.g., 5"
-                                                     Tooltip="Number of clinic sessions to simulate. Closed days (Friday and Sunday by default) are skipped and do not count: 4 from a Saturday start covers Saturday, Monday, Tuesday and Wednesday."
-                                                     Value="{Binding Days.Value, Mode=TwoWay}"
-                                                     HasError="{Binding Days.HasError}"
-                                                     ErrorMessage="{Binding Days.ErrorMessage}"
-                                                     HelpAnchor="days"
-                                                     views:ConfigPanelValidation.ValidationKey="days"/>
-                            <controls:DropdownField Label="Start day"
-                                                         Placeholder="Choose a day…"
-                                                         Tooltip="First day of the clinic week"
-                                                         Items="{Binding StartDays}"
-                                                         SelectedItem="{Binding StartDay, Mode=TwoWay}"
-                                                         HelpAnchor="start-day"/>
-                        </StackPanel>
-                        <!-- Diagnostic duration (D-174, ruling 6). Sits after the run
-                             mode because it only applies to the diagnostic trace;
-                             the calendar modes take their length from the Days field
-                             above. -->
-                        <StackPanel IsVisible="{Binding IsDiagnosticTrace}"
-                                    Spacing="{DynamicResource SpaceM}">
-                            <TextBlock TextWrapping="Wrap" Text="Diagnostic runs use a continuous arrival window. Clinic hours do not apply."/>
-                            <controls:DropdownField x:Name="DurationDropdown"
-                                                         Label="Duration"
-                                                         Placeholder="Choose a duration…"
-                                                         Tooltip="How many minutes of arrival window the diagnostic trace simulates. One hour by default: a trace prints every event, so a longer window is slow to read."
-                                                         Items="{Binding DurationOptions}"
-                                                         SelectedItem="{Binding DurationSelection, Mode=TwoWay}"
-                                                         HelpAnchor="duration"/>
-                            <controls:ValidatedField x:Name="CustomMinutesField"
-                                                     Label="Custom duration (minutes)"
-                                                     Watermark="e.g., 10000"
-                                                     Tooltip="Length of the arrival window for the diagnostic trace run (whole number of minutes ≥ 1)"
-                                                     IsVisible="{Binding IsCustomMinutesVisible}"
-                                                     Value="{Binding CustomMinutes.Value, Mode=TwoWay}"
-                                                     HasError="{Binding CustomMinutes.HasError}"
-                                                     ErrorMessage="{Binding CustomMinutes.ErrorMessage}"
-                                                     HelpAnchor="horizon-minutes"
-                                                     views:ConfigPanelValidation.ValidationKey="horizon-minutes"/>
-                        </StackPanel>
-                    </StackPanel>
-                </controls:CollapsibleSection>
-
-                <!-- ───── 6 · Advanced ─────────────────────────────────── -->
-                <controls:CollapsibleSection Title="6 · Advanced"
-                                             Summary="{Binding AdvancedSectionSummary}"
-                                             IsExpanded="{Binding IsAdvancedSectionExpanded, Mode=TwoWay}"
-                                             IsOptional="True"
-                                             IsEnabledToggle="{Binding AdvancedIsOptionalEnabled, Mode=TwoWay}"
-                                             HelpText="Reproducibility and the per-event trace detail written by a diagnostic-trace run (only that run mode records a trace).">
-                    <StackPanel Spacing="{DynamicResource SpaceM}">
-                        <controls:ValidatedField x:Name="SeedField"
-                                                 Label="Random seed"
-                                                 Watermark="e.g., 42"
+                <Border Classes="PanelCard">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Random seed" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <CheckBox Content="Use a fixed seed" IsChecked="{Binding AdvancedIsOptionalEnabled, Mode=TwoWay}"/>
+                        <controls:ValidatedField x:Name="SeedField" IsVisible="{Binding AdvancedIsOptionalEnabled}"
+                                                 Label="Seed value"
+                                                 Watermark="Automatic if blank"
                                                  Tooltip="Fixed random seed so the same configuration always reproduces the same run"
                                                  Value="{Binding Seed.Value, Mode=TwoWay}"
                                                  HasError="{Binding Seed.HasError}"
                                                  ErrorMessage="{Binding Seed.ErrorMessage}"
                                                  HelpAnchor="random-seed"
                                                  views:ConfigPanelValidation.ValidationKey="seed"/>
-                        <controls:DropdownField Label="Trace level"
-                                                     Placeholder="Choose a level…"
-                                                     Tooltip="How much per-event detail the diagnostic run logs (Minimal / Standard / Detailed / Debug)"
-                                                     IsVisible="{Binding TraceLevelVisible}"
-                                                     Items="{Binding TraceLevels}"
-                                                     SelectedItem="{Binding TraceLevel, Mode=TwoWay}"
-                                                     HelpAnchor="trace-level"/>
                     </StackPanel>
-                </controls:CollapsibleSection>
+                </Border>
 
                 <Border Classes="SubtleCard" Padding="10">
                     <StackPanel Spacing="3">

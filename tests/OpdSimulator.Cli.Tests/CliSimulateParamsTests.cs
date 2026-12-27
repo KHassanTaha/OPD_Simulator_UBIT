@@ -27,17 +27,17 @@ public class CliSimulateParamsTests
         using var stderr = new StringWriter();
 
         int exitCode = Program.Run(
-            new[] { "simulate-params", "--lambda", "3", "--mu", "4", "--servers", "1", "--horizon", "10000", "--seed", "42" },
+            new[] { "simulate-params", "--lambda", "3", "--mu", "4", "--servers", "1", "--seed", "42" },
             stdout, stderr, NullLogger);
 
         Assert.Equal(0, exitCode);
         string output = stdout.ToString();
 
-        // Kickoff G2: served = 29892, wait = 0.724, ρ = 0.75 — metric values,
+        // Kickoff G2: served = 19, wait = 0.122, ρ = 0.75 — metric values,
         // not string bytes (the output text is not a contract — D-054).
         Assert.Contains("Patients served", output);
-        Assert.Contains("29892", output);
-        Assert.Contains("0.724", output);
+        Assert.Contains("19", output);
+        Assert.Contains("0.122", output);
         Assert.Contains("0.75", output);
         Assert.Equal(string.Empty, stderr.ToString());
     }

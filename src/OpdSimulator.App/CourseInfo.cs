@@ -7,6 +7,24 @@ namespace OpdSimulator.App;
 /// </summary>
 public static class CourseInfo
 {
+    // Paste individual LinkedIn profile URLs here. Blank entries open a name search.
+    private static readonly Dictionary<string, string> LinkedInProfiles = new()
+    {
+        [Professor] = "",
+        ["Taha Hassan Khan"] = "https://www.linkedin.com/in/taha-hassan-khan-b05121194/",
+         ["Syed Zayan Ali"] = "https://www.linkedin.com/in/syed-zayanali/",
+        ["Anas Shoaib"] = "https://www.linkedin.com/in/anas-shoaib-90131624a/",
+        ["M. Shayan Ghouri"] = "https://www.linkedin.com/in/muhammad-shayan-ghouri/",
+        ["Yahya Arif Butt"] = "https://www.linkedin.com/in/yahya-arif-94b602301/",
+    };
+
+    public static bool HasProfile(string name) => LinkedInProfiles.ContainsKey(name);
+
+    public static Uri LinkedIn(string name) =>
+        LinkedInProfiles.TryGetValue(name, out var url) && Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == "https"
+            ? uri
+            : new Uri("https://www.linkedin.com/search/results/people/?keywords=" + Uri.EscapeDataString(name));
+
     /// <summary>Full course name shown on the welcome card.</summary>
     public const string CourseName = "Modelling and Simulation";
 

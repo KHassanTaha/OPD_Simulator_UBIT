@@ -19,8 +19,7 @@ public sealed class EngineConfig
     /// <param name="arrivalRate">Arrival rate λ (patients per minute).</param>
     /// <param name="serviceRate">Service rate per server μ (patients per minute).</param>
     /// <param name="serverCount">Number of parallel servers c at the stage.</param>
-    /// <param name="horizonMinutes">Length of the arrival-generation window in minutes (arrivals stop beyond it).</param>
-    /// <param name="seed">Random seed for reproducibility (FR-VAL-3, default 42).</param>
+    /// <param name="seed">Random seed for reproducibility (automatic when omitted).</param>
     /// <param name="stageName">Human-readable stage name used in logs and stability messages.</param>
     /// <param name="traceSink">Optional sink receiving the human-readable trace
     /// (<see cref="ITraceSink"/>); null disables tracing.</param>
@@ -28,15 +27,13 @@ public sealed class EngineConfig
         double arrivalRate,
         double serviceRate,
         int serverCount = 1,
-        double horizonMinutes = 10000,
-        int seed = SeededRandomSource.DefaultSeed,
+        int? seed = null,
         string stageName = "Stage 0 (single-stage)",
         ITraceSink? traceSink = null)
     {
         ArrivalRate = arrivalRate;
         ServiceRate = serviceRate;
         ServerCount = serverCount;
-        HorizonMinutes = horizonMinutes;
         Seed = seed;
         StageName = stageName;
         TraceSink = traceSink;
@@ -52,10 +49,9 @@ public sealed class EngineConfig
     public int ServerCount { get; }
 
     /// <summary>Length of the arrival-generation window in minutes.</summary>
-    public double HorizonMinutes { get; }
 
     /// <summary>Random seed for reproducibility.</summary>
-    public int Seed { get; }
+    public int? Seed { get; }
 
     /// <summary>Human-readable stage name for logs and stability messages.</summary>
     public string StageName { get; }
@@ -71,7 +67,6 @@ public sealed class EngineConfig
     /// <summary>
     /// Validates the configuration, refusing to run when ρ ≥ 1 (FR-VAL-1).
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">If any rate/server/horizon parameter is invalid.</exception>
     /// <exception cref="UnstableSystemException">If ρ ≥ 1 — the queue would grow without bound.</exception>
     public void Validate()
     {
@@ -81,8 +76,6 @@ public sealed class EngineConfig
             throw new ArgumentOutOfRangeException(nameof(ServiceRate), ServiceRate, "Service rate μ must be strictly positive.");
         if (ServerCount < 1)
             throw new ArgumentOutOfRangeException(nameof(ServerCount), ServerCount, "At least one server is required.");
-        if (HorizonMinutes <= 0)
-            throw new ArgumentOutOfRangeException(nameof(HorizonMinutes), HorizonMinutes, "Horizon must be strictly positive.");
 
         if (Rho >= 1.0)
             throw new UnstableSystemException(this);

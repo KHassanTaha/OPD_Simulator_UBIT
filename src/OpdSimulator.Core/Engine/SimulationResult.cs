@@ -48,6 +48,7 @@ public readonly record struct WaitSample(double Time, double Minutes);
 /// </remarks>
 public sealed class SimulationResult
 {
+    public PoissonLimit? Cp { get; init; }
     /// <summary>Queue and service intervals, including partial intervals at the stop clock.</summary>
     public IReadOnlyList<ServiceInterval> Intervals { get; init; } = Array.Empty<ServiceInterval>();
 
@@ -103,9 +104,6 @@ public sealed class SimulationResult
     /// <summary>Operating time (minutes): first arrival to last service end.</summary>
     public double OperatingTimeMinutes { get; init; }
 
-    /// <summary>Requested arrival window for a duration run. Calendar runs have no fixed horizon.</summary>
-    public double? RequestedHorizonMinutes { get; init; }
-
     /// <summary>
     /// Per-stage metrics for the serial network. A single-element array for the
     /// legacy single-stage model; one entry per stage for the multi-stage topology.
@@ -146,20 +144,6 @@ public sealed class SimulationResult
     /// </summary>
     /// <remarks>Empty for a plain horizon run.</remarks>
     public IReadOnlyList<double> DrainPerSession { get; init; } = Array.Empty<double>();
-
-    /// <summary>
-    /// Number of operating sessions the run covered — the count the user asked
-    /// for, where closed weekdays between them are stepped over and NOT counted
-    /// (FR-SIM-12, D-199); 0 for a plain horizon run.
-    /// </summary>
-    /// <remarks>
-    /// Named for the field the config panel binds to rather than for the unit: the
-    /// value is identical to the requested Days setting. Use
-    /// <see cref="Sessions"/> when the weekdays or block indices are needed, and
-    /// never read this as a count of 1440-minute blocks — from a Saturday start,
-    /// 4 sessions span 5.
-    /// </remarks>
-    public int GeneratorDays { get; init; }
 
     /// <summary>
     /// The operating sessions this run covered, in order: each one's 1-based

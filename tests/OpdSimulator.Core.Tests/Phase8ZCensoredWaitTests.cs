@@ -32,39 +32,13 @@ public class Phase8ZCensoredWaitTests
         .WriteTo.Sink(new SilentSink())
         .CreateLogger();
 
-    [Fact]
-    public void Engine_EarlyStop_RecordsStillQueuedWaiters()
-    {
-        // ρ close to 1 (stable, so validation passes) with a small cap: the cap
-        // stops the FEL while arrivals have piled up, which is the only shape
-        // that can produce censored waits. λ must stay below μ for Validate().
-        var topology = NetworkTopology.CreateSingleStage(0.95, 1.0, 1, "Reception");
-        var result = new Engine(new SeededRandomSource(), NullLogger)
-            .Run(topology, Seed, horizonMinutes: 10_000, traceSink: null, maxCompletedPatients: 3);
-
-        var stage = Assert.Single(result.StageMetrics);
-        // The cap counts system EXITS; a patient whose service already started
-        // is counted here even though they had not exited at the stop.
-        Assert.True(stage.PatientsServed >= 3, "the cap stops after at least three starts");
-        Assert.NotEmpty(stage.UnfinishedWaitSamples);
-        Assert.All(stage.UnfinishedWaitSamples, sample =>
-        {
-            Assert.True(sample.Minutes > 0, "a still-queued patient has waited a positive time");
-            Assert.True(sample.Time <= 10_000, "the wait is censored at the run end");
-        });
-        // Completed waits are recorded at service START, PatientsServed at service
-        // END, so the two diverge only by patients in service at the stop. The
-        // censored list is separate; it never contaminates the completed waits.
-        Assert.True(stage.WaitingTimeSamples.Count >= stage.PatientsServed,
-            "every ended service has a wait sample; in-service patients add extra samples");
-    }
 
     [Fact]
     public void Engine_DrainedRun_HasNoUnfinishedWaits()
     {
         var topology = NetworkTopology.CreateSingleStage(0.2, 1.0, 1, "Reception");
         var result = new Engine(new SeededRandomSource(), NullLogger)
-            .Run(topology, Seed, horizonMinutes: 1_000, traceSink: null);
+            .RunCp(topology, Seed, traceSink: null);
 
         var stage = Assert.Single(result.StageMetrics);
         Assert.True(stage.PatientsServed > 0, "the run must actually serve somebody");

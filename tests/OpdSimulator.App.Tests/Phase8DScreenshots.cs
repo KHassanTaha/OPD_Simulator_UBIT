@@ -58,10 +58,7 @@ public class Phase8DScreenshots
             main.Config.ManualLambda.Value = "0.1";
             main.Config.ManualMuPerStage.Value = "0.8, 0.5, 0.4";
             main.Config.AdvancedIsOptionalEnabled = true;
-            main.Config.IsDiagnosticTrace = true;
             main.Config.TraceLevel = "Standard";
-            main.Config.Duration = DiagnosticDurationPreset.CustomMinutes;
-            main.Config.CustomMinutes.Value = "1500";
 
             var outcome = SimulationCoordinator.Run(main.Config.TryBuildRunParameters()!, binding: null);
             Assert.Null(outcome.Error);
@@ -84,7 +81,6 @@ public class Phase8DScreenshots
             Assert.False(main.Config.IsModelSectionExpanded);
             Assert.False(main.Config.IsParametersSectionExpanded);
             Assert.False(main.Config.IsStagesSectionExpanded);
-            Assert.False(main.Config.IsHorizonSectionExpanded);
             Assert.False(main.Config.IsAdvancedSectionExpanded);
 
             main.Config.ExpandAllCommand.Execute(null);
@@ -92,7 +88,6 @@ public class Phase8DScreenshots
             Assert.True(main.Config.IsModelSectionExpanded);
             Assert.True(main.Config.IsParametersSectionExpanded);
             Assert.True(main.Config.IsStagesSectionExpanded);
-            Assert.True(main.Config.IsHorizonSectionExpanded);
             Assert.True(main.Config.IsAdvancedSectionExpanded);
 
             // The grouped results headings are present in the rendered frame.

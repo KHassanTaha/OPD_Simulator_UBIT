@@ -93,7 +93,7 @@
                                     <Path Data="M 4 8 H 20 M 4 16 H 20 M 9 5 V 11 M 15 13 V 19" Stroke="{DynamicResource BrushBrandGreenDark}" StrokeThickness="2" Width="15" Height="15" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <TextBlock Text="2  Configure stages" FontSize="{DynamicResource FontSizeLabel}" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextPrimary}"/>
-                                <TextBlock Text="Set arrival rate, service rates, server counts, and clinic operating days." Classes="Caption" TextWrapping="Wrap"/>
+                                <TextBlock Text="Set arrival rate, service rates, server counts, and routing." Classes="Caption" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
                         <Border Grid.Column="2" Classes="SubtleCard" Padding="14,12">

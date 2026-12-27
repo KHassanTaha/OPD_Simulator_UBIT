@@ -15,31 +15,31 @@ public sealed class PriorityNetworkTests
     [InlineData(QueueDiscipline.Preemptive, 4.0, 2.5, 1)]
     public void PriorityResumesTheOriginalServiceDraw(QueueDiscipline discipline, double firstExit, double secondExit, int interrupts)
     {
-        var rng = new Scripted(.9, Math.Exp(-.1), .1, Math.Exp(-2));
-        var topology = new NetworkTopology(.2, new[]
+        var rng = new Scripted(Math.Exp(-.001), .9, Math.Exp(-.0005), .1);
+        var topology = new NetworkTopology(.001, new[]
         {
             new StageSpec("Screening", 1, .5, new DistributionSpec(DistributionFamily.Deterministic, Mean: 2))
             { Discipline = discipline }
         }) { PriorityWeights = new[] { .5, .5 } };
 
-        var result = new SimulatorEngine(rng, Log.Logger).Run(topology, horizonMinutes: 1.5);
+        var result = new SimulatorEngine(rng, Log.Logger).RunCp(topology);
         Assert.Equal(2, result.TotalPatientsServed);
-        Assert.Equal(firstExit, result.Patients[0].Exit!.Value, 8);
-        Assert.Equal(secondExit, result.Patients[1].Exit!.Value, 8);
+        Assert.Equal(firstExit, result.Patients[0].Exit!.Value - result.Patients[0].Arrival, 8);
+        Assert.Equal(secondExit, result.Patients[1].Exit!.Value - result.Patients[0].Arrival, 8);
         Assert.Equal(interrupts, result.Patients[0].Interruptions);
         Assert.Equal(2, result.GeneratedServiceSamplesByStage[0].Count);
-        Assert.Equal(4, result.OperatingTimeMinutes, 8);
-        Assert.Equal(1, result.StageMetrics[0].StageUtilisation, 8);
+        Assert.Equal(4, result.OperatingTimeMinutes - result.Patients[0].Arrival, 8);
+        Assert.Equal(4 / result.OperatingTimeMinutes, result.StageMetrics[0].StageUtilisation, 8);
     }
 
     [Fact]
     public void NonPreemptivePriorityOvertakesWaitingButNeverInService()
     {
-        var rng = new Scripted(.9, Math.Exp(-.05), .9, Math.Exp(-.05), .1, Math.Exp(-2));
+        var rng = new Scripted(Math.Exp(-.005), .9, Math.Exp(-.00125), .9, Math.Exp(-.00125), .1);
         var stage = new StageSpec("Screening", 1, .5, new DistributionSpec(DistributionFamily.Deterministic, Mean: 2))
         { Discipline = QueueDiscipline.NonPreemptive };
-        var result = new SimulatorEngine(rng, Log.Logger).Run(
-            new NetworkTopology(.2, new[] { stage }) { PriorityWeights = new[] { .5, .5 } }, horizonMinutes: 1);
+        var result = new SimulatorEngine(rng, Log.Logger).RunCp(
+            new NetworkTopology(.005, new[] { stage }) { PriorityWeights = new[] { .5, .5 } });
         Assert.Equal(new[] { 1, 3, 2 }, result.Patients.OrderBy(p => p.Exit).Select(p => p.PatientId));
         Assert.All(result.Patients, patient => Assert.Equal(0, patient.Interruptions));
     }
@@ -73,12 +73,12 @@ public sealed class PriorityNetworkTests
     [Fact]
     public void MultiServerPreemptionPreservesWorkAndConservation()
     {
-        var rng = new Scripted(.9, Math.Exp(-.05), .9, Math.Exp(-.05), .1, Math.Exp(-2));
+        var rng = new Scripted(Math.Exp(-.005), .9, Math.Exp(-.00125), .9, Math.Exp(-.00125), .1);
         var stage = new StageSpec("Screening", 2, .5, new DistributionSpec(DistributionFamily.Deterministic, Mean: 2))
         { Discipline = QueueDiscipline.Preemptive };
-        var topology = new NetworkTopology(.2, new[] { stage }) { PriorityWeights = new[] { .5, .5 } };
+        var topology = new NetworkTopology(.005, new[] { stage }) { PriorityWeights = new[] { .5, .5 } };
         var result = new SimulatorEngine(rng, Log.Logger, new OpdSimulator.Core.Servers.LowestIdSelection())
-            .Run(topology, horizonMinutes: 1);
+            .RunCp(topology);
         Assert.Equal(3, result.TotalPatientsServed);
         Assert.Equal(3, result.GeneratedServiceSamplesByStage[0].Count);
         Assert.Equal(1, result.Patients.Sum(patient => patient.Interruptions));
@@ -95,8 +95,8 @@ public sealed class PriorityNetworkTests
             new DistributionSpec(DistributionFamily.Deterministic, Mean: 1))
             { PriorityWeights = new[] { .5, .5 } };
         var result = new SimulatorEngine(rng, Log.Logger, new OpdSimulator.Core.Servers.LowestIdSelection())
-            .Run(topology, horizonMinutes: 2.1);
-        Assert.Equal(3, result.TotalPatientsServed);
+            .RunCp(topology);
+        Assert.Equal(result.Cp!.Count, result.TotalPatientsServed);
         Assert.Equal(0, result.Patients.Sum(patient => patient.Interruptions));
     }
 
@@ -111,19 +111,19 @@ public sealed class PriorityNetworkTests
         var topology = new NetworkTopology(.1, stages, arrivalDistribution:
             new DistributionSpec(DistributionFamily.Deterministic, Mean: 10));
         var trace = new TestTraceSink();
-        var result = new SimulatorEngine(new SeededRandomSource(), Log.Logger).Run(topology, horizonMinutes: 21, traceSink: trace);
+        var result = new SimulatorEngine(new SeededRandomSource(), Log.Logger).RunCp(topology, traceSink: trace);
         foreach (var route in trace.Events.Where(e => e.Type == OpdSimulator.Core.Trace.TraceEventType.Route))
             Assert.Contains(trace.Events, e => e.Type == OpdSimulator.Core.Trace.TraceEventType.EndService &&
                 e.PatientId == route.PatientId && e.Time == route.Time);
-        Assert.Equal(3, trace.Events.Count(e => e.Type == OpdSimulator.Core.Trace.TraceEventType.Arrival));
-        Assert.Equal(3, result.Patients.Count);
-        Assert.All(result.StageMetrics, stage => Assert.Equal(3, stage.ObservedArrivals));
+        Assert.Equal(6, trace.Events.Count(e => e.Type == OpdSimulator.Core.Trace.TraceEventType.Arrival));
+        Assert.Equal(6, result.Patients.Count);
+        Assert.All(result.StageMetrics, stage => Assert.Equal(6, stage.ObservedArrivals));
         Assert.All(result.Patients, p => Assert.Equal(stageCount, p.Exit!.Value - p.Arrival, 8));
-        Assert.Equal(2, result.GeneratedInterArrivalSamples.Count);
+        Assert.Equal(6, result.GeneratedInterArrivalSamples.Count);
     }
 
     [Fact]
-    public void CalendarPriorityConservationAndReproducibility()
+    public void CpPriorityConservationAndReproducibility()
     {
         var topology = new NetworkTopology(.4, new[]
         {
@@ -133,8 +133,8 @@ public sealed class PriorityNetworkTests
         }, exitStageIndex: 1, exitProbability: .4)
         { PriorityWeights = new[] { .3, .7 } };
         var engine = new SimulatorEngine(new SeededRandomSource(), Log.Logger);
-        var first = engine.Run(topology, new OpdSimulator.Core.Calendar.ClinicCalendar(), generatorDays: 1, seed: 17);
-        var second = engine.Run(topology, new OpdSimulator.Core.Calendar.ClinicCalendar(), generatorDays: 1, seed: 17);
+        var first = engine.RunCp(topology, seed: 17);
+        var second = engine.RunCp(topology, seed: 17);
         Assert.Equal(first.Patients, second.Patients);
         Assert.Equal(first.Patients.Count, first.TotalPatientsServed + first.NotAdmittedArrivals);
         Assert.Equal(first.NotAdmittedArrivals, first.PriorityStatistics.Sum(level => level.Blocked));
@@ -161,6 +161,6 @@ public sealed class PriorityNetworkTests
     {
         private int _index;
         public void SetSeed(int seed) => _index = 0;
-        public double NextDouble() => values[_index++];
+        public double NextDouble() => _index < values.Length ? values[_index++] : .5;
     }
 }

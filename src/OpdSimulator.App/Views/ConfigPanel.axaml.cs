@@ -240,12 +240,6 @@ public partial class ConfigPanel : UserControl
             case "stage-count":
                 _vm.ValidateStageCount();
                 break;
-            case "days":
-                _vm.ValidateDays();
-                break;
-            case "horizon-minutes":
-                _vm.ValidateCustomMinutes();
-                break;
             case "seed":
                 _vm.ValidateSeed();
                 break;

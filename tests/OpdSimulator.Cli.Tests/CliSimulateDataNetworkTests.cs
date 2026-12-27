@@ -97,7 +97,7 @@ public class CliSimulateDataNetworkTests
         {
             string path = WriteStableThreeStageCsv(dir);
             int exitCode = Program.Run(
-                new[] { "simulate-data", "--file", path, "--servers", "1,2,3", "--horizon", "500", "--seed", "42" },
+                new[] { "simulate-data", "--file", path, "--servers", "1,2,3", "--seed", "42" },
                 stdout, stderr, NullLogger);
 
             Assert.Equal(0, exitCode);
@@ -128,7 +128,7 @@ public class CliSimulateDataNetworkTests
         {
             string path = WriteUnstableThreeStageCsv(dir);
             int exitCode = Program.Run(
-                new[] { "simulate-data", "--file", path, "--servers", "1,2,3", "--horizon", "500", "--seed", "42" },
+                new[] { "simulate-data", "--file", path, "--servers", "1,2,3", "--seed", "42" },
                 stdout, stderr, NullLogger);
 
             Assert.Equal(1, exitCode);
@@ -156,7 +156,7 @@ public class CliSimulateDataNetworkTests
         {
             string path = WriteStableThreeStageCsv(dir);
             int exitCode = Program.Run(
-                new[] { "simulate-data", "--file", path, "--servers", "1,2", "--horizon", "500", "--seed", "42" },
+                new[] { "simulate-data", "--file", path, "--servers", "1,2", "--seed", "42" },
                 stdout, stderr, NullLogger);
 
             Assert.Equal(2, exitCode);

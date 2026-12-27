@@ -32,9 +32,6 @@ public class Phase5Screenshot
             config.ManualMuPerStage.Value = "0.8, 0.5, 0.4";
             config.AdvancedIsOptionalEnabled = true;
             config.TraceLevel = "Detailed";
-            config.IsDiagnosticTrace = true;
-            config.Duration = DiagnosticDurationPreset.CustomMinutes;
-            config.CustomMinutes.Value = "1500";
 
             var outcome = SimulationCoordinator.Run(config.TryBuildRunParameters()!, binding: null);
             Assert.Null(outcome.Error);

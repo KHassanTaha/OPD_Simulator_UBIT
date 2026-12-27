@@ -49,7 +49,7 @@ public class TraceRegressionTests
         public void Flush() { }
     }
 
-    private const double Lambda = 3.0;
+    private const double Lambda = 0.05; // CP cutoff is five patients.
     private const double Mu = 4.0;
     private const int Patients = 5;
     private const int Seed = 42;
@@ -61,7 +61,7 @@ public class TraceRegressionTests
     {
         var sink = new CollectingSink();
         var topology = NetworkTopology.CreateSingleStage(Lambda, Mu, 1, "Reception");
-        new Engine(new SeededRandomSource(), NullLogger).Run(topology, Seed, horizonMinutes: 10_000, sink, Patients);
+        new Engine(new SeededRandomSource(), NullLogger).RunCp(topology, Seed, sink);
         return sink.Events
             .Select(e => TraceFormatter.Format(e, level))
             .Where(line => line is not null)
@@ -193,7 +193,7 @@ public class TraceRegressionTests
         var sink = new CollectingSink();
         var topology = NetworkTopology.CreateSingleStage(Lambda, Mu, 1, "Reception");
         var result = new Engine(new SeededRandomSource(), NullLogger)
-            .Run(topology, Seed, horizonMinutes: 10_000, sink, Patients);
+            .RunCp(topology, Seed, sink);
 
         int exits = sink.Events.Count(e => e.Type == TraceEventType.Exit);
         Assert.Equal(result.TotalPatientsServed, exits);
@@ -227,9 +227,9 @@ public class TraceRegressionTests
         var topology = NetworkTopology.CreateSingleStage(Lambda, Mu, 1, "Reception");
 
         var without = new Engine(new SeededRandomSource(), NullLogger)
-            .Run(topology, Seed, horizonMinutes: 10_000, traceSink: null, maxCompletedPatients: Patients);
+            .RunCp(topology, Seed, traceSink: null);
         var with = new Engine(new SeededRandomSource(), NullLogger)
-            .Run(topology, Seed, horizonMinutes: 10_000, traceSink: new CollectingSink(), maxCompletedPatients: Patients);
+            .RunCp(topology, Seed, traceSink: new CollectingSink());
 
         Assert.Equal(without.TotalPatientsServed, with.TotalPatientsServed);
         Assert.Equal(without.AverageWaitMinutes, with.AverageWaitMinutes, precision: 9);

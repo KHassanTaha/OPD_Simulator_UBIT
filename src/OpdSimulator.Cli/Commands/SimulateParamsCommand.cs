@@ -12,12 +12,11 @@ using Serilog;
 internal static class SimulateParamsCommand
 {
     private const string Usage =
-        "Usage: dotnet run --project src/OpdSimulator.Cli -- simulate-params --lambda <rate> --mu <rate> [--servers <int>] [--horizon <minutes>] [--seed <int>]\n" +
+        "Usage: dotnet run --project src/OpdSimulator.Cli -- simulate-params --lambda <rate> --mu <rate> [--servers <int>] [--seed <int>]\n" +
         "  --lambda   arrival rate λ (patients per minute, required)\n" +
         "  --mu       service rate per server μ (patients per minute, required)\n" +
         "  --servers  number of parallel servers c (default 1)\n" +
-        "  --horizon  arrival-generation window in minutes (default 10000)\n" +
-        "  --seed     random seed, default 42 (FR-VAL-3)";
+        "  --seed     random seed, automatic by default (FR-VAL-3)";
 
     public static int Run(string[] args, TextWriter stdout, TextWriter stderr, ILogger fileLogger)
     {
@@ -59,8 +58,7 @@ internal static class SimulateParamsCommand
         double lambda = double.NaN;
         double mu = double.NaN;
         int servers = 1;
-        double horizon = 10000;
-        int seed = SeededRandomSource.DefaultSeed;
+        int seed = SeededRandomSource.NewSeed();
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -78,10 +76,6 @@ internal static class SimulateParamsCommand
                     if (!int.TryParse(args[++i], out servers) || servers < 1)
                         return Fail($"Invalid --servers value '{args[i]}' (must be a positive integer).", out config, out error);
                     break;
-                case "--horizon" when i + 1 < args.Length:
-                    if (!CliShared.TryParseDouble(args[++i], out horizon) || horizon <= 0)
-                        return Fail($"Invalid --horizon value '{args[i]}' (must be positive).", out config, out error);
-                    break;
                 case "--seed" when i + 1 < args.Length:
                     if (!int.TryParse(args[++i], out seed))
                         return Fail($"Invalid --seed value '{args[i]}'.", out config, out error);
@@ -96,7 +90,7 @@ internal static class SimulateParamsCommand
         if (double.IsNaN(mu))
             return Fail("Missing required argument --mu (<patients per minute>).", out config, out error);
 
-        config = new EngineConfig(lambda, mu, servers, horizon, seed);
+        config = new EngineConfig(lambda, mu, servers, seed);
         return true;
     }
 

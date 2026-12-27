@@ -25,7 +25,13 @@ public sealed class FEL
     /// Schedules a new event.
     /// </summary>
     /// <param name="evt">The event to schedule.</param>
-    public void Enqueue(Event evt) => _queue.Enqueue(evt, evt);
+    public void Enqueue(Event evt)
+    {
+        _queue.Enqueue(evt, evt);
+        Changed?.Invoke(true, evt, Count);
+    }
+
+    internal Action<bool, Event, int>? Changed { get; init; }
 
     /// <summary>
     /// Removes and returns the earliest pending event.
@@ -35,7 +41,9 @@ public sealed class FEL
     {
         if (_queue.Count == 0)
             throw new InvalidOperationException("Cannot dequeue from an empty FEL.");
-        return _queue.Dequeue();
+        var item = _queue.Dequeue();
+        Changed?.Invoke(false, item, Count);
+        return item;
     }
 
     /// <summary>

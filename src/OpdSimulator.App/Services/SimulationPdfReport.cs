@@ -17,27 +17,37 @@ public static class SimulationPdfReport
     public static void Write(Stream output, SimulationResult result, IReadOnlyList<CalculationRow> calculations,
         IReadOnlyList<TraceRow> trace, bool includeAppendix)
     {
+        string Minutes(double value) => value.ToString(result.Cp is null ? "F0" : "F3", CultureInfo.InvariantCulture);
+        string Calculation(string text) => result.Cp is null ? MinuteDisplay.Calculation(text) : text;
+
         using var report = new ReportWriter(output);
         report.Heading("OPD Clinic Queue Simulator");
         report.Line("Simulation report | " + DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm zzz", CultureInfo.InvariantCulture));
         report.Line($"Run {result.RunId} | Seed {result.Seed}");
-        report.Line($"Connected discrete-event network | {result.StageMetrics.Count} stages");
+        report.Line($"Connected discrete-event network | {result.StageMetrics.Count} {(result.StageMetrics.Count == 1 ? "stage" : "stages")}");
         report.Heading("Executive summary");
-        report.Line("Times are rounded to whole minutes for display. Calculations use unrounded values.");
-        report.Line($"Generated: {result.Patients.Count}    Completed: {result.TotalPatientsServed}    Blocked: {result.NotAdmittedArrivals}");
-        report.Line($"Unfinished: {result.Patients.Count(p => !p.Blocked && p.Exit is null)}");
-        report.Line($"Mean wait: {result.AverageWaitMinutes:F0} min | System time: {result.AverageSystemTimeMinutes:F0} min");
-        report.Line($"Throughput: {result.ThroughputPerMinute:F3} patients/min | Operating time: {result.OperatingTimeMinutes:F0} min");
+        report.Line(result.Cp is null ? "Summary times use whole minutes. Calculations use unrounded values."
+            : "Times in minutes. The CP tables show six decimals. Calculations use unrounded values.");
+        report.Columns(new[] { "Generated", "Completed", "Blocked", "Unfinished" },
+            new[] { new[] { $"{result.Patients.Count}", $"{result.TotalPatientsServed}", $"{result.NotAdmittedArrivals}", $"{result.Patients.Count(p => !p.Blocked && p.Exit is null)}" } });
+        report.Columns(new[] { "Wait (min)", "System (min)", "Patients/min", "Duration (min)" },
+            new[] { new[] { Minutes(result.AverageWaitMinutes), Minutes(result.AverageSystemTimeMinutes), $"{result.ThroughputPerMinute:F3}", Minutes(result.OperatingTimeMinutes) } });
+        var details = result.Cp is null ? null : new CpReport(result);
+        if (details is not null)
+        {
+            report.Heading("Patient limit | Poisson cumulative probability");
+            report.Columns(new[] { "Step", "Calculation" }, details.Steps.Select(step => new[] { step.Label, step.Detail }));
+        }
         report.Heading("Network and configuration");
         if (result.Topology is { } network)
         {
-            report.Line($"External arrival: {MinuteDisplay.Calculation(CalculationsTextBuilder.DescribeDistribution(network.EffectiveArrivalDistribution))}; rate {network.ArrivalRate:F4} patients/min.");
+            report.Line($"External arrival: {Calculation(CalculationsTextBuilder.DescribeDistribution(network.EffectiveArrivalDistribution))}; rate {network.ArrivalRate:F4} patients/min.");
             report.Flow(result.StageMetrics.Select(stage => stage.StageName).ToArray(), network.ExitStageIndex, network.ExitProbability);
             if (network.ExitStageIndex >= 0)
                 report.Line($"Exit after {network.StageSpecs[network.ExitStageIndex].Name}: probability {network.ExitProbability:F3}");
             report.Line("Stage waiting queues: unlimited.");
             foreach (var stage in network.StageSpecs)
-                report.Line($"{stage.Name}: {stage.ServerCount} servers; {MinuteDisplay.Calculation(CalculationsTextBuilder.DescribeDistribution(stage.EffectiveServiceDistribution))}; discipline {stage.Discipline}");
+                report.Line($"{stage.Name}: {stage.ServerCount} {(stage.ServerCount == 1 ? "server" : "servers")}; {Calculation(CalculationsTextBuilder.DescribeDistribution(stage.EffectiveServiceDistribution))}; discipline {stage.Discipline}");
             report.Line(result.PriorityWeights.Count > 0
                 ? "Priority weights (highest first): " + string.Join(", ", result.PriorityWeights.Select(weight => weight.ToString("G4", CultureInfo.InvariantCulture)))
                 : "Priority assignment disabled.");
@@ -49,16 +59,16 @@ public static class SimulationPdfReport
                 $"{stage.ServiceRate:F3}", $"{stage.ObservedArrivals}", $"{stage.PatientsServed}", $"{stage.StageUtilisation:P1}" }));
         report.Columns(new[] { "Stage", "Mean queue", "Wait (min)", "Service (min)", "Stage time (min)" },
             result.StageMetrics.Select(stage => new[] { stage.StageName, $"{stage.AverageQueueLength:F3}",
-                $"{stage.AverageWaitMinutes:F0}", $"{stage.AverageServiceMinutes:F0}", $"{stage.AverageStageTimeMinutes:F0}" }));
-        report.Line("Blocking applies at the external admission gate; individual stage waiting queues are unlimited.");
+                $"{Minutes(stage.AverageWaitMinutes)}", $"{Minutes(stage.AverageServiceMinutes)}", $"{Minutes(stage.AverageStageTimeMinutes)}" }));
+        if (result.Cp is null) report.Line("Blocking applies at the external admission gate; individual stage waiting queues are unlimited.");
         if (result.StageMetrics.Count > 0)
         {
             var bottleneck = result.StageMetrics.MaxBy(stage => stage.StageUtilisation)!;
             report.Heading("Performance observations");
             report.Line($"Highest observed utilisation: {bottleneck.StageName} ({bottleneck.StageUtilisation:P1}).");
             var longestWait = result.StageMetrics.MaxBy(stage => stage.AverageWaitMinutes)!;
-            report.Line($"Longest mean queue wait: {longestWait.StageName} ({longestWait.AverageWaitMinutes:F0} min).");
-            report.Line($"Admission gate refused {result.NotAdmittedArrivals} external arrivals (closed day or outside the opening window).");
+            report.Line($"Longest mean queue wait: {longestWait.StageName} ({Minutes(longestWait.AverageWaitMinutes)} min).");
+            if (result.Cp is null) report.Line($"Admission gate refused {result.NotAdmittedArrivals} external arrivals (closed day or outside the opening window).");
         }
         report.StartChartSection();
         var visuals = new RunVisuals(result);
@@ -71,13 +81,13 @@ public static class SimulationPdfReport
             report.Heading("Priority analysis");
             report.Columns(new[] { "Class", "Arrivals", "Completed", "Blocked", "Interrupt.", "Wait min", "System min", "Max wait" },
                 result.PriorityStatistics.Select(priority => new[] { $"{priority.Priority}", $"{priority.Arrivals}", $"{priority.Completed}",
-                    $"{priority.Blocked}", $"{priority.Interruptions}", $"{priority.AverageWait:F0}",
-                    $"{priority.AverageSystemTime:F0}", $"{priority.MaximumWait:F0}" }));
+                    $"{priority.Blocked}", $"{priority.Interruptions}", $"{Minutes(priority.AverageWait)}",
+                    $"{Minutes(priority.AverageSystemTime)}", $"{Minutes(priority.MaximumWait)}" }));
             var measured = result.PriorityStatistics.Where(priority => priority.Completed > 0).ToArray();
             if (measured.Length > 0)
             {
                 var slowest = measured.MaxBy(priority => priority.AverageWait)!;
-                report.Line($"Largest measured priority-class mean wait: class {slowest.Priority}, {slowest.AverageWait:F0} min.");
+                report.Line($"Largest measured priority-class mean wait: class {slowest.Priority}, {Minutes(slowest.AverageWait)} min.");
             }
             else
                 report.Line("No priority class completed service; class time averages are not applicable.");
@@ -92,17 +102,25 @@ public static class SimulationPdfReport
             if (row.Kind == CalculationRowKind.Section)
                 report.Heading(row.Label);
             else
-                report.Line($"{row.Label.Trim()}: {MinuteDisplay.Calculation(row.Value)}", indent: row.IndentLevel * 8);
+                report.Line($"{row.Label.Trim()}: {Calculation(row.Value)}", indent: row.IndentLevel * 8);
         }
         report.Timeline(new JourneyChart(result));
         report.Timeline(new JourneyChart(result, servers: true));
+        if (details is not null)
+        {
+            foreach (var table in details.Tables)
+            {
+                report.Heading(table.Name);
+                report.Columns(table.Headers, table.Records);
+            }
+        }
         report.Heading("Patient and event appendix");
-        if (!includeAppendix)
+        if (!includeAppendix && result.Cp is null)
             report.Line("Detailed appendix excluded by export choice. Select the full appendix to include all available records.");
         else
         {
             report.Line(RunVisuals.WaitNote);
-            report.Columns(visuals.Headers, visuals.Patients(wholeMinutes: true));
+            report.Columns(visuals.Headers, visuals.Patients(wholeMinutes: result.Cp is null));
             report.Line($"Recorded events: {trace.Count} at the selected detail level.");
             report.Columns(new[] { "Event", "Min", "Type", "Patient", "Stage", "Server", "Queue", "Detail" },
                 trace.Select(r => new[] { r.SerialNumber, r.MinuteLabel, r.Type, r.Patient, r.Stage, r.Server, r.Queue, r.Detail }));
@@ -157,11 +175,12 @@ public static class SimulationPdfReport
         {
             var weights = headings.Select(h => h switch
             {
-                "Interruptions" => 1.45f, "Detail" => 3.8f, "Type" => 1.95f, "Outcome" or "Stage" => 1.6f,
+                "Calculation" => 3.5f, "U" => 1.8f, "Interruptions" => 1.45f, "Detail" => 3.8f, "Type" => 1.95f, "Outcome" or "Stage" => 1.6f,
                 "Server" or "Queue" or "Priority" or "Patient" => 1f,
                 _ => 1.1f
             }).ToArray();
-            float[] widths = weights.Select(w => w * (Width - 2 * Margin) / weights.Sum()).ToArray();
+            float totalWeight = weights.Sum();
+            float[] widths = weights.Select(w => w * (Width - 2 * Margin) / totalWeight).ToArray();
             var header = WrapCells(headings, widths, true);
             bool first = true;
             foreach (var record in records)

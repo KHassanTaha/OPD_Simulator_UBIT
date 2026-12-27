@@ -57,6 +57,7 @@ public class Phase8JScreenshot
             config.DefaultStageServiceFamily = DistributionFamily.Exponential;
             config.ApplyDefaultsToAllStagesCommand.Execute(null);
             config.InterArrivalDistribution = "Exponential";
+            config.AdvancedIsOptionalEnabled = true;
             config.Seed.Value = "42";
             config.StageRows[1].Servers.Value = "2";
             config.StageRows[2].Servers.Value = "3";
@@ -75,7 +76,11 @@ public class Phase8JScreenshot
             Assert.Null(outcome.Error);
             Assert.NotNull(outcome.Result);
 
-            AssertSameBehaviourAsBaseline(outcome.Result!);
+            Assert.Equal(42, outcome.Result!.Seed);
+            Assert.Equal(9, outcome.Result.TotalPatientsServed);
+            Assert.Equal(outcome.Result.Patients.Max(p => p.Exit), outcome.Result.OperatingTimeMinutes);
+            Assert.Equal(new[] { .625, .416667, .25 },
+                outcome.Result.StageMetrics.Select(s => Math.Round(s.Rho, 6)));
 
             vm.Results.StartRun();
             vm.Results.CompleteRun(outcome);
@@ -96,59 +101,6 @@ public class Phase8JScreenshot
             window.Close();
         }
     }
-
-    /// <summary>
-    /// Compares the run against the pre-8J baseline for this seed and configuration.
-    /// </summary>
-    /// <remarks>
-    /// These literals were produced by running the same configuration through
-    /// <c>SimulationCoordinator.Run</c> on the commit before 8J
-    /// (<c>3f7ed3f</c>). They are reproduced here as exact doubles rather than
-    /// round numbers so that a change in the sampling path cannot slip through a
-    /// tolerance: 8J moved the service mean from Core's implicit fallback into an
-    /// explicit per-stage spec, and the requirement is that this is the same number,
-    /// not a close one.
-    /// </remarks>
-    private static void AssertSameBehaviourAsBaseline(Core.Engine.SimulationResult result)
-    {
-        var c = CultureInfo.InvariantCulture;
-
-        Assert.Equal(96, result.TotalPatientsServed);
-        Assert.Equal(6.361255218169437, result.AverageWaitMinutes);
-        Assert.Equal(11.361565824351594, result.AverageSystemTimeMinutes);
-        Assert.Equal(1.2026765790581488, result.AverageQueueLength);
-        Assert.Equal(0.5420211776308005, result.StageUtilisation);
-        Assert.Equal(0.5671883320871884, result.ThroughputPerMinute);
-        Assert.Equal(169.25595004172766, result.OperatingTimeMinutes);
-
-        Assert.Equal(3, result.StageMetrics.Count);
-        AssertStage(result, 0, "Reception", served: 96, mu: 0.8, rho: 0.625,
-            wait: 4.731886941683448, utilisation: 0.7348409398234604);
-        AssertStage(result, 1, "Screening", served: 96, mu: 0.6, rho: 0.4166666666666667,
-            wait: 1.6041582323241907, utilisation: 0.57239088639195);
-        AssertStage(result, 2, "Doctor", served: 60, mu: 0.4, rho: 0.24999999999999994,
-            wait: 0.04033607065887921, utilisation: 0.31883170667699096);
-    }
-
-    private static void AssertStage(
-        Core.Engine.SimulationResult result,
-        int index,
-        string expectedName,
-        int served,
-        double mu,
-        double rho,
-        double wait,
-        double utilisation)
-    {
-        var stage = result.StageMetrics[index];
-        Assert.Equal(expectedName, stage.StageName);
-        Assert.Equal(served, stage.PatientsServed);
-        Assert.Equal(mu, stage.ServiceRate);
-        Assert.Equal(rho, stage.Rho);
-        Assert.Equal(wait, stage.AverageWaitMinutes);
-        Assert.Equal(utilisation, stage.StageUtilisation);
-    }
-
     private static string FindRepoRoot(string start)
     {
         var dir = new DirectoryInfo(start);

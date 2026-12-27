@@ -43,48 +43,7 @@ public class Phase8RTests
         Math.Abs(actual - expected) / Math.Max(expected, 1e-12);
 
 
-    [Fact]
-    public void HorizonRun_ASystemThatKeepsUpHasNothingToClearAtTheHorizon()
-    {
-        // The inverse of the backlog case, and the one that can be asserted exactly:
-        // λ = 0.1/min against two servers at μ = 5.0 is nowhere near saturation, so the
-        // last patient is served long before the horizon and there is nothing to clear.
-        // A non-zero backlog or drain here would mean the figures are measuring
-        // something other than what is left at the close.
-        var topology = new NetworkTopology(
-            arrivalRate: 0.1,
-            [new StageSpec("Screening", serverCount: 2, serviceRate: 5.0)],
-            exitStageIndex: -1, exitProbability: 0.0);
 
-        var result = NewEngine().Run(topology, seed: 7, horizonMinutes: 600);
-
-        var metrics = Assert.Single(result.StageMetrics);
-        Assert.Equal(0, metrics.BacklogAtClose);
-        Assert.Equal(0.0, metrics.DrainMinutes, 6);
-    }
-
-    [Fact]
-    public void CalendarRun_ReportsOneBacklogAndDrainFigurePerSession()
-    {
-        // A multi-day run reports a figure per session so the UI can average them,
-        // instead of quoting one day's number as if it described the week.
-        var topology = new NetworkTopology(
-            arrivalRate: 0.5,
-            [
-                new StageSpec("Screening", serverCount: 1, serviceRate: 0.6),
-                new StageSpec("Doctor", serverCount: 2, serviceRate: 0.6),
-            ],
-            exitStageIndex: 0, exitProbability: 0.5);
-
-        var result = NewEngine().Run(
-            topology, new ClinicCalendar(), generatorDays: 3, seed: 11);
-
-        Assert.Equal(3, result.BacklogPerSession.Count);
-        Assert.Equal(3, result.DrainPerSession.Count);
-        Assert.All(result.BacklogPerSession, b => Assert.True(b >= 0, $"backlog cannot be negative, got {b}"));
-        Assert.All(result.DrainPerSession, d => Assert.True(d >= 0, $"drain cannot be negative, got {d}"));
-        Assert.True(result.DrainPerSession.Any(d => d > 0), "a slow system must have drained something");
-    }
 
 
     [Fact]
@@ -184,7 +143,6 @@ public class Phase8RTests
         ],
         BacklogPerSession = [3, 8, 5],
         DrainPerSession = [10.0, 2.0, 9.0],
-        GeneratorDays = 3,
     };
 
     [Fact]
@@ -265,61 +223,9 @@ public class Phase8RTests
         Assert.DoesNotContain("mean across", text, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void EngineScalarBacklogIsTheFinalSessionsEntry()
-    {
-        // The scalar must not be a mean wearing a final-session label.
-        var result = CalendarRun(generatorDays: 3);
 
-        foreach (var stage in result.StageMetrics)
-        {
-            Assert.Equal(3, stage.BacklogAtCloseBySession.Count);
-            Assert.Equal(stage.BacklogAtCloseBySession[^1], stage.BacklogAtClose);
-            Assert.Equal(3, stage.DrainMinutesBySession.Count);
-            Assert.Equal(stage.DrainMinutesBySession[^1], stage.DrainMinutes, 9);
-            Assert.All(stage.DrainMinutesBySession, d => Assert.True(d >= 0));
-        }
-    }
-
-    [Fact]
-    public void HorizonRunYieldsASingleEntrySeriesEqualToItsScalar()
-    {
-        // A horizon run has no day blocks, so its one "session" is the whole run.
-        var topology = new NetworkTopology(
-            arrivalRate: 0.5,
-            [
-                new StageSpec("Screening", serverCount: 2, serviceRate: 1.0),
-                new StageSpec("Doctor", serverCount: 3, serviceRate: 1.0),
-            ],
-            exitStageIndex: 0, exitProbability: 0.5);
-
-        var engine = new OpdSimulator.Core.Engine.Engine(new SeededRandomSource(), Serilog.Log.Logger);
-        var result = engine.Run(topology, seed: 42, horizonMinutes: 120);
-
-        foreach (var stage in result.StageMetrics)
-        {
-            Assert.Single(stage.BacklogAtCloseBySession);
-            Assert.Single(stage.DrainMinutesBySession);
-            Assert.Equal(stage.BacklogAtClose, stage.BacklogAtCloseBySession[0]);
-            Assert.Equal(stage.DrainMinutes, stage.DrainMinutesBySession[0], 9);
-        }
-    }
 
     /// <summary>A real three-session clinic-day run, used where hand-built series would be circular.</summary>
-    private static SimulationResult CalendarRun(int generatorDays)
-    {
-        var topology = new NetworkTopology(
-            arrivalRate: 0.5,
-            [
-                new StageSpec("Screening", serverCount: 2, serviceRate: 0.5),
-                new StageSpec("Doctor", serverCount: 3, serviceRate: 0.25),
-            ],
-            exitStageIndex: 0, exitProbability: 0.5);
-
-        var engine = new OpdSimulator.Core.Engine.Engine(new SeededRandomSource(), Serilog.Log.Logger);
-        return engine.Run(topology, seed: 42, calendar: new ClinicCalendar(), generatorDays: generatorDays);
-    }
-
     private static SimulationResult Result() => new()
     {
         TotalPatientsServed = 120,
@@ -348,7 +254,6 @@ public class Phase8RTests
                 DrainMinutes = 11.2,
             },
         ],
-        GeneratorDays = 1,
     };
 
     private static SimulationResult MultiDayResult() => new()
@@ -369,7 +274,6 @@ public class Phase8RTests
         ],
         BacklogPerSession = [4, 6, 8],
         DrainPerSession = [2.0, 4.0, 6.0],
-        GeneratorDays = 3,
     };
 
     private static RunOutcome Outcome(SimulationResult result) =>

@@ -33,14 +33,14 @@ public class Phase4ConfigTests
     }
 
     [AvaloniaFact]
-    public void ConfigPanel_HasFiveSections_And_Footer()
+    public void ConfigPanel_HasThreeSections_And_Footer()
     {
         var panel = new ConfigPanel { DataContext = NewVm() };
         var window = Host(panel);
 
         try
         {
-            Assert.Equal(5, window.GetVisualDescendants().OfType<CollapsibleSection>().Count());
+            Assert.Equal(3, window.GetVisualDescendants().OfType<CollapsibleSection>().Count());
             var footer = window.GetVisualDescendants().OfType<PinnedFooterBar>().Single();
             Assert.Equal("Start Calculation", footer.PrimaryText);
         }
@@ -158,15 +158,12 @@ public class Phase4ConfigTests
         vm.PExit.Value = "0.4";
         vm.Seed.Value = "7";
         vm.StageCount.Value = "5";
-        vm.IsMultiDay = true;
-        vm.Days.Value = "10";
         vm.TraceLevel = "Debug";
         vm.InterArrivalDistribution = "Poisson";
         // Phase 8L: the global service string is gone; the value a reset must
         // restore is the one new stages are seeded from.
         vm.DefaultStageServiceFamily = DistributionFamily.Normal;
         vm.IsMeanWise = true;
-        vm.StartDay = "Saturday";
 
         vm.ResetToDefaults();
 
@@ -181,11 +178,7 @@ public class Phase4ConfigTests
         Assert.Equal("3", vm.StageCount.Value);
         Assert.Equal(3, vm.StageRows.Count);
         Assert.Equal("Reception", vm.StageRows[0].StageName);
-        Assert.True(vm.IsSingleDay);
-        Assert.False(vm.IsMultiDay);
-        Assert.Equal("Monday", vm.StartDay);
-        Assert.Equal("1", vm.Days.Value);
-        Assert.Equal("42", vm.Seed.Value);
+        Assert.Empty(vm.Seed.Value);
         Assert.Equal("Detailed", vm.TraceLevel);
         // D-128: a reset returns to an empty fit-mode config, which is not startable.
         Assert.False(vm.StartIsEnabled);

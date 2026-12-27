@@ -159,18 +159,22 @@ public sealed class PriorityReportTests
     [AvaloniaFact]
     public void PatientGanttMatchesTransfersAndPaginates()
     {
-        var topology = new NetworkTopology(.8, new[] {
-            new StageSpec("Reception", 2, 1), new StageSpec("Screening", 1, 1),
-            new StageSpec("Doctor", 1, 1) }, exitStageIndex: 1, exitProbability: .4);
+        var topology = new NetworkTopology(80, new[] {
+            new StageSpec("Reception", 2, 100), new StageSpec("Screening", 1, 100),
+            new StageSpec("Doctor", 1, 100) }, exitStageIndex: 1, exitProbability: .4);
         var sink = new CollectionTraceSink(OpdSimulator.Core.Trace.TraceLevel.Detailed, retainFullTrace: true);
-        var result = new SimulatorEngine(new SeededRandomSource(), Log.Logger).Run(topology, horizonMinutes: 180, traceSink: sink);
+        var result = new SimulatorEngine(new SeededRandomSource(), Log.Logger).RunCp(topology, 42, traceSink: sink);
         var chart = new JourneyChart(result);
         Assert.True(chart.Rows.Length > 100);
-        var servers = new JourneyChart(result, servers: true);
+        var slow = new NetworkTopology(.05, new[] {
+            new StageSpec("Reception", 2, 1), new StageSpec("Screening", 1, 1),
+            new StageSpec("Doctor", 1, 1) });
+        var slowRun = new SimulatorEngine(new SeededRandomSource(), Log.Logger).RunCp(slow, 42);
+        var servers = new JourneyChart(slowRun, servers: true);
         Assert.True(servers.PageCount > 1);
         var pages = Enumerable.Range(0, servers.PageCount).Select(servers.Page).ToArray();
         Assert.All(pages, p => Assert.Equal(4, p.Rows.Length));
-        foreach (var interval in result.Intervals.Where(i => i.Server.HasValue))
+        foreach (var interval in slowRun.Intervals.Where(i => i.Server.HasValue))
         {
             var lane = pages.Single(p => p.Start <= interval.Start && interval.Start < p.Start + p.Scale)
                 .Rows.Single(r => r.Label == $"{interval.Stage + 1} · S{interval.Server}");
@@ -224,7 +228,7 @@ public sealed class PriorityReportTests
             new StageSpec("Doctor", 1, .4) { Discipline = QueueDiscipline.Preemptive }
         }, exitStageIndex: 1, exitProbability: .4) { PriorityWeights = new[] { .2, .3, .5 } };
         var sink = new CollectionTraceSink(OpdSimulator.Core.Trace.TraceLevel.Detailed, retainFullTrace: true);
-        var result = new SimulatorEngine(new SeededRandomSource(), Log.Logger).Run(topology, horizonMinutes: 100, traceSink: sink);
+        var result = new SimulatorEngine(new SeededRandomSource(), Log.Logger).RunCp(topology, 42, traceSink: sink);
         var rows = CalculationsTextBuilder.BuildRows(result, null, "Manual", null);
         Assert.Contains(rows, row => row.Label.Contains("Priority 1"));
         var visuals = new RunVisuals(result);

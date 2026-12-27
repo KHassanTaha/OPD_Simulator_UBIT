@@ -277,6 +277,8 @@ public partial class ResultsPanelViewModel : ObservableObject
         IsWelcomeVisible = false;
         HasRun = true;
         IsBusy = true;
+        CpDetails = null;
+        HasInputFits = false;
         StatusText = "Running simulation…";
         RunError = null;
     }
@@ -346,6 +348,8 @@ public partial class ResultsPanelViewModel : ObservableObject
         OnPropertyChanged(nameof(CalculationsRows));
 
         ChiSquareRows.Clear();
+        CpDetails = outcome.Result?.Cp is null ? null : new CpReport(outcome.Result);
+        HasInputFits = outcome.Fits.Count > 0;
         for (var fitIndex = 0; fitIndex < outcome.Fits.Count; fitIndex++)
         {
             var fit = outcome.Fits[fitIndex];
@@ -407,6 +411,8 @@ public partial class ResultsPanelViewModel : ObservableObject
         StabilityRows.Clear();
         BottleneckText = string.Empty;
         ChiSquareRows.Clear();
+        HasInputFits = false;
+        CpDetails = null;
         UtilisationChart = null;
         _queueResult = null;
         QueueSessionNames = null;
@@ -426,6 +432,7 @@ public partial class ResultsPanelViewModel : ObservableObject
         _lastResult = null;
         OnPropertyChanged(nameof(HasCalculations));
         OnPropertyChanged(nameof(ReportResult));
+        OnPropertyChanged(nameof(PatientSummary));
         OnPropertyChanged(nameof(ModelSummary));
         OnPropertyChanged(nameof(PriorityResults));
         OnPropertyChanged(nameof(HasPriorityResults));
@@ -861,6 +868,7 @@ public partial class ResultsPanelViewModel : ObservableObject
         OnPropertyChanged(nameof(CalculationsRows));
             OnPropertyChanged(nameof(HasCalculations));
             OnPropertyChanged(nameof(ReportResult));
+            OnPropertyChanged(nameof(PatientSummary));
             OnPropertyChanged(nameof(ModelSummary));
             OnPropertyChanged(nameof(PriorityResults));
             OnPropertyChanged(nameof(HasPriorityResults));
@@ -1237,6 +1245,22 @@ public partial class ResultsPanelViewModel : ObservableObject
         CalculationsTextBuilder.BuildRows(_lastResult, _lastParameters, _parameterSource, _lastBinding);
 
     /// <summary>True once a run has produced a result, so the button has something to show.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCpReport))]
+    private CpReport? _cpDetails;
+
+    public string PatientSummary => _lastResult is { } run
+        ? $"Arrived {run.Patients.Count}    ·    Completed {run.TotalPatientsServed}    ·    Blocked {run.NotAdmittedArrivals}    ·    Seed {run.Seed}"
+        : string.Empty;
+
+    public bool HasCpReport => CpDetails is not null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowFitTable))]
+    private bool _hasInputFits;
+
+    public bool ShowFitTable => HasInputFits && ShowChiSquare;
+
     public bool HasCalculations => _lastResult is not null && !IsBusy;
 
     /// <summary>The exact completed run used by calculations and export.</summary>
@@ -1438,7 +1462,11 @@ public partial class ResultsPanelViewModel : ObservableObject
 
     partial void OnShowMetricsChanged(bool value) => OnWidgetVisibilityChanged();
 
-    partial void OnShowChiSquareChanged(bool value) => OnWidgetVisibilityChanged();
+    partial void OnShowChiSquareChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowFitTable));
+        OnWidgetVisibilityChanged();
+    }
 
     // ShowTrace is retained only so persisted data naming "trace" still deserialises
     // (see the constructor). It is forced true and drives no visibility, so its

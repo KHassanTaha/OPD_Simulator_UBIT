@@ -40,8 +40,6 @@ public sealed class Phase6PresetsTests
                 new PresetStage { Name = "Reception", Servers = "1", Mu = "0.5", ServiceFamily = "Exponential", ArrivalFamily = "Exponential" },
                 new PresetStage { Name = "Doctor", Servers = "2", Mu = "0.5", ServiceFamily = "Exponential", ArrivalFamily = "Exponential" },
             },
-            RunMode = "ClinicDay",
-            StartDay = "Monday",
             RandomSeed = "42",
             TraceLevel = "Detailed",
         },
@@ -250,7 +248,6 @@ public sealed class Phase6PresetsTests
             Assert.False(panel.IsAdvancedSectionExpanded);
             Assert.True(panel.IsModelSectionExpanded);
             Assert.True(panel.IsStagesSectionExpanded);
-            Assert.True(panel.IsHorizonSectionExpanded);
         }
         finally
         {
@@ -266,13 +263,13 @@ public sealed class Phase6PresetsTests
         {
             var panel = new ConfigPanelViewModel(new PresetStore(dir));
             panel.VisibleWidgetsAccessor = () => new[] { "metrics", "chiSquare" };
-            panel.IsHorizonSectionExpanded = false;
+            panel.IsAdvancedSectionExpanded = true;
 
             Assert.True(panel.SavePreset("Captured"));
 
             var saved = new PresetStore(dir).Load("Captured");
             Assert.Equal(new[] { "metrics", "chiSquare" }, saved.View!.VisibleWidgets);
-            Assert.Equal(new[] { "horizon" }, saved.View.CollapsedSections);
+            Assert.Empty(saved.View.CollapsedSections!);
         }
         finally
         {

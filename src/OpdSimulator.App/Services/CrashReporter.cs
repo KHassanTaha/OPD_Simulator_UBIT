@@ -30,11 +30,10 @@ internal static class CrashReporter
 
         Dispatcher.UIThread.Post(() =>
         {
-            var mainWindow = ApplicationLifetimeMainWindow();
-            var dialog = BuildDialog(exception, path);
-
             try
             {
+                var mainWindow = ApplicationLifetimeMainWindow();
+                var dialog = BuildDialog(exception, path);
                 if (mainWindow is not null)
                 {
                     dialog.ShowDialog(mainWindow);
@@ -83,10 +82,7 @@ internal static class CrashReporter
 
     private static string WriteCrashLog(Exception exception, string source, string simulationState)
     {
-        var logDir = Path.Combine(Environment.CurrentDirectory, "logs");
-        Directory.CreateDirectory(logDir);
 
-        var path = Path.Combine(logDir, $"crash-{DateTime.Now:yyyyMMdd}.log");
         var version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "unknown";
 
         var lines =
@@ -98,8 +94,25 @@ internal static class CrashReporter
             exception + Environment.NewLine +
             new string('=', 72) + Environment.NewLine;
 
-        File.AppendAllText(path, lines);
-        return path;
+        foreach (var directory in new[]
+        {
+            Path.Combine(Environment.CurrentDirectory, "logs"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpdSimulator", "logs")
+        })
+        {
+            try
+            {
+                Directory.CreateDirectory(directory);
+                var path = Path.Combine(directory, $"crash-{DateTime.Now:yyyyMMdd}.log");
+                File.AppendAllText(path, lines);
+                return path;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                System.Diagnostics.Debug.WriteLine(error);
+            }
+        }
+        return string.Empty;
     }
 
     /// <summary>Returns the main window if a desktop lifetime is available; otherwise null.</summary>
@@ -123,7 +136,7 @@ internal static class CrashReporter
                 Environment.NewLine +
                 exception.Message + Environment.NewLine +
                 Environment.NewLine +
-                $"Details were written to: {crashLogPath}",
+                (crashLogPath.Length == 0 ? "Unable to save the error log." : $"Details were written to: {crashLogPath}"),
             TextWrapping = Avalonia.Media.TextWrapping.Wrap,
             MaxWidth = 560,
         };

@@ -34,9 +34,6 @@ public sealed class PresetStoreTests
                 new PresetStage { Name = "Screening", Servers = "2", Mu = "0.5", ServiceFamily = "Exponential", ArrivalFamily = "Exponential" },
                 new PresetStage { Name = "Doctor", Servers = "3", Mu = "0.5", ServiceFamily = "Exponential", ArrivalFamily = "Exponential" },
             },
-            RunMode = "MultiDay",
-            Days = "3",
-            StartDay = "Monday",
             RandomSeed = "42",
             TraceLevel = "Detailed",
         },
@@ -456,9 +453,6 @@ public sealed class PresetStoreTests
         original.StageRows[1].Servers.Value = "3";
         original.StageRows[1].MuValue = "8";
         original.StageRows[1].ServiceFamily = DistributionFamily.Gamma;
-        original.IsMultiDay = true;
-        original.Days.Value = "4";
-        original.StartDay = "Saturday";
         original.Seed.Value = "7";
         original.TraceLevel = "Standard";
         original.ParametersIsOptionalEnabled = true;
@@ -477,30 +471,8 @@ public sealed class PresetStoreTests
         Assert.Equal(2, restored.StageRows.Count);
         Assert.Equal("Triage", restored.StageRows[0].StageName);
         Assert.Equal(DistributionFamily.Normal, restored.StageRows[0].ServiceFamily);
-        Assert.True(restored.IsMultiDay);
         Assert.Equal(OpdSimulator.App.Models.TimeUnit.Hours, restored.TimeUnit);
         Assert.Equal(ParameterMode.MeanWise, restored.ParameterMode);
     }
 
-    [Fact]
-    public void Mapping_Apply_ADiagnosticTracePresetRestoresThatRunMode()
-    {
-        var saved = new PresetConfig
-        {
-            RunMode = "DiagnosticTrace",
-            Duration = "FifteenMinutes",
-            CustomMinutes = "10000",
-            StageCount = "1",
-            Stages = new[] { new PresetStage { Name = "Doctor", Servers = "1", Mu = "0.5" } },
-        };
-
-        var panel = new ConfigPanelViewModel();
-        PresetMapping.Apply(saved, panel);
-
-        Assert.True(panel.IsDiagnosticTrace);
-        Assert.False(panel.IsSingleDay);
-        Assert.False(panel.IsMultiDay);
-        Assert.Single(panel.StageRows);
-        Assert.Equal("Doctor", panel.StageRows[0].StageName);
-    }
 }

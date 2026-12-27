@@ -18,9 +18,6 @@ using Serilog;
 /// <para>
 /// This is the viva proof artifact: the trace is deterministic (same seed → same
 /// bytes), so its rows can be checked by hand against the numbers of the RNG and
-/// the exponential transform. The run stops once <c>--patients</c> patients have
-/// fully left the system, which keeps a trace short and reviewable.
-/// </para>
 /// <para>
 /// The command deliberately runs the engine with a file-only logger (the CLI's
 /// detail logger) so the trace is the only thing on the console — the engine's
@@ -32,14 +29,13 @@ using Serilog;
 internal static class TraceCommand
 {
     private const string Usage =
-        "Usage: dotnet run --project src/OpdSimulator.Cli -- trace --lambda 0.5 --mu 2,1.5,1 --servers 1,2,3 [--p-exit 0.4] --patients 5 [--seed 42] [--level detailed] [--output trace.txt] [--real-start 08:15:00]\n" +
+        "Usage: dotnet run --project src/OpdSimulator.Cli -- trace --lambda 0.5 --mu 2,1.5,1 --servers 1,2,3 [--p-exit 0.4] [--seed 42] [--level detailed] [--output trace.txt] [--real-start 08:15:00]\n" +
         "  --lambda     external arrival rate λ₀, patients/minute (required)\n" +
         "  --mu         one service rate μᵢ per stage, patients/minute/server (required)\n" +
         "  --servers    one server count cᵢ per stage (required)\n" +
         "  --stages     stage names, default the clinic flow (Reception, Screening, Doctor)\n" +
         "  --p-exit     probability of exiting after the penultimate stage (needs ≥ 2 stages; default 0)\n" +
-        "  --patients   stop the run after this many patients have fully exited (required)\n" +
-        "  --seed       random seed, default 42 (FR-VAL-3)\n" +
+        "  --seed       random seed, automatic by default (FR-VAL-3)\n" +
         "  --level      trace detail: minimal | standard | detailed | debug (default detailed)\n" +
         "  --output     write the trace to this file instead of stdout\n" +
         "  --real-start wall-clock anchor of t = 0, HH:mm or HH:mm:ss (default 08:15:00)";
@@ -99,15 +95,6 @@ internal static class TraceCommand
             return 2;
         }
 
-        string? patientsText = GetOption(args, "--patients");
-        if (patientsText is null || !int.TryParse(patientsText, NumberStyles.None, CultureInfo.InvariantCulture, out int patients) || patients < 1)
-        {
-            stderr.WriteLine(patientsText is null
-                ? "Missing required argument --patients (the number of patients whose full journey to trace)."
-                : $"Invalid --patients value '{patientsText}' (must be a positive integer).");
-            stderr.WriteLine(Usage);
-            return 2;
-        }
 
         string[]? stageNames = ParseStageNames(GetOption(args, "--stages"));
         if (stageNames is not null && stageNames.Length != servers.Length)
@@ -117,7 +104,7 @@ internal static class TraceCommand
         }
         stageNames ??= ClinicStageOrder.Flow.Take(servers.Length).ToArray();
 
-        int seed = SeededRandomSource.DefaultSeed;
+        int seed = SeededRandomSource.NewSeed();
         string? seedText = GetOption(args, "--seed");
         if (seedText is not null && !int.TryParse(seedText, out seed))
         {
@@ -178,7 +165,8 @@ internal static class TraceCommand
                 }
 
                 var sink = new TextWriterTraceSink(writer, level, realStartMinutes);
-                SimulationResult result = engine.Run(topology, seed, horizonMinutes: 10_000, sink, patients);
+                var result = engine.RunCp(topology, seed, sink);
+                stderr.WriteLine($"Seed: {result.Seed}");
                 sink.Flush();
                 writer.Flush();
 

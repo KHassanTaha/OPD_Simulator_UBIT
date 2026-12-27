@@ -41,12 +41,11 @@ using Serilog;
 internal static class SimulateDataCommand
 {
     private const string Usage =
-        "Usage: dotnet run --project src/OpdSimulator.Cli -- simulate-data --file <path> --servers 1,2,3 [--horizon <minutes>] [--seed <int>] [--distribution exponential] [--fit-unit minutes|seconds|hours|days|sessions]\n" +
+        "Usage: dotnet run --project src/OpdSimulator.Cli -- simulate-data --file <path> --servers 1,2,3 [--seed <int>] [--distribution exponential] [--fit-unit minutes|seconds|hours|days|sessions]\n" +
         "  --file          .xlsx or .csv data file (required)\n" +
         "  --servers       single stage: comma-separated counts to sweep (e.g. 1,2,3);\n" +
         "                  stage-aware data: one count per detected stage in flow order (Reception, Screening, Doctor)\n" +
-        "  --horizon       arrival-generation window in minutes (default 10000)\n" +
-        "  --seed          random seed, default 42 (FR-VAL-3)\n" +
+        "  --seed          random seed, automatic by default (FR-VAL-3)\n" +
         "  --distribution  only 'exponential' is supported in M2 (default exponential)\n" +
         "  --fit-unit      unit the fitted λ/μ are PRINTED in (default minutes); the engine\n" +
         "                  still runs per minute. days = 24 h, sessions = 165 operating minutes";
@@ -89,15 +88,7 @@ internal static class SimulateDataCommand
             return 2;
         }
 
-        double horizon = 10000;
-        string? horizonText = GetOption(args, "--horizon");
-        if (horizonText is not null && (!CliShared.TryParseDouble(horizonText, out horizon) || horizon <= 0))
-        {
-            stderr.WriteLine($"Invalid --horizon value '{horizonText}' (must be positive).");
-            return 2;
-        }
-
-        int seed = SeededRandomSource.DefaultSeed;
+        int seed = SeededRandomSource.NewSeed();
         string? seedText = GetOption(args, "--seed");
         if (seedText is not null && !int.TryParse(seedText, out seed))
         {
@@ -190,7 +181,7 @@ internal static class SimulateDataCommand
             bool anyRan = false;
             foreach (int servers in serverCounts)
             {
-                var config = new EngineConfig(lambda, mu[0], servers, horizon, seed, stageName: orderedNames[0]);
+                var config = new EngineConfig(lambda, mu[0], servers, seed, stageName: orderedNames[0]);
                 try
                 {
                     var engine = new Engine(config, new SeededRandomSource(), Log.Logger);
@@ -223,8 +214,8 @@ internal static class SimulateDataCommand
         try
         {
             var engine = new Engine(new SeededRandomSource(), Log.Logger);
-            var result = engine.Run(new NetworkTopology(lambda, specs, exitStageIndex, exitProbability),
-                seed, horizon);
+            var result = engine.RunCp(new NetworkTopology(lambda, specs, exitStageIndex, exitProbability),
+                seed);
             Program.PrintNetworkMetrics(stdout, result);
             return 0;
         }

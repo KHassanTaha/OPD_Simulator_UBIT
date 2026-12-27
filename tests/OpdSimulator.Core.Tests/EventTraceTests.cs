@@ -59,7 +59,7 @@ public class EventTraceTests
             .WriteTo.Sink(sink)
             .CreateLogger();
 
-        var config = new EngineConfig(3.0, 4.0, serverCount: 1, horizonMinutes: 100, seed: 42);
+        var config = new EngineConfig(3.0, 4.0, serverCount: 1, seed: 42);
         new Engine(config, new SeededRandomSource(), logger).Run();
         return sink.Events.ToArray();
     }

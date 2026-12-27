@@ -33,7 +33,6 @@ public class Phase8T3QueueSessionTests
         Sessions = ThreeOpenSessions,
         SessionLengthMinutes = 165,
         SessionStartDay = DayOfWeek.Saturday,
-        GeneratorDays = 3,
         StageMetrics = new[]
         {
             new StageMetrics
@@ -60,7 +59,6 @@ public class Phase8T3QueueSessionTests
         Sessions = new[] { ThreeOpenSessions[0], ThreeOpenSessions[1] },
         SessionLengthMinutes = 165,
         SessionStartDay = DayOfWeek.Saturday,
-        GeneratorDays = 2,
         StageMetrics = new[]
         {
             new StageMetrics

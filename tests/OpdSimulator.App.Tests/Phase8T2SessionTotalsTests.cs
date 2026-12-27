@@ -63,7 +63,6 @@ public class Phase8T2SessionTotalsTests
             },
             SessionLengthMinutes = 165,
             SessionStartDay = DayOfWeek.Saturday,
-            GeneratorDays = 2,
             StageMetrics = new[]
             {
                 // Session 1 of Screening admitted nobody, so its means are absent.
@@ -147,30 +146,6 @@ public class Phase8T2SessionTotalsTests
         Assert.Contains("Saturday", results.SessionTotalsCaption);
     }
 
-    [Fact]
-    public void HorizonRun_RendersNoSessionRows()
-    {
-        // A horizon run has no operating sessions, so a "per-session" table has
-        // nothing to vary across and must not appear (FR-UI-38).
-        var results = new ResultsPanelViewModel();
-        results.CompleteRun(new RunOutcome(
-            new SimulationResult
-            {
-                TotalPatientsServed = 5,
-                Sessions = Array.Empty<ClinicSession>(),
-                StageMetrics = new[]
-                {
-                    Stage("Reception", new[] { 5 }, new double?[] { 1.0 }, new double?[] { 0.5 }, new[] { 0 }, new[] { 0.0 }),
-                },
-            },
-            Array.Empty<FitReport>(),
-            Array.Empty<string>(),
-            0.3,
-            null));
-
-        Assert.False(results.HasSessionTotals);
-        Assert.Empty(results.SessionTotalRows);
-    }
 
     [Fact]
     public void Reset_ClearsTheSessionTotalsSection()

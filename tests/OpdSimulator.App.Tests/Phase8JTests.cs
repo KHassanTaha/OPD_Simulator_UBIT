@@ -232,10 +232,6 @@ public sealed class Phase8JTests
             StageNames: ["Reception"],
             ServerCounts: [1],
             ManualServiceRates: new double?[] { mu },
-            RunMode.DiagnosticTrace,
-            HorizonMinutes: 60,
-            GeneratorDays: 1,
-            StartDay: DayOfWeek.Monday,
             Seed: 42,
             PExitOverride: null,
             TraceLevelName: "Standard")
@@ -271,10 +267,6 @@ public sealed class Phase8JTests
         ["Reception", "Screening", "Doctor"],
         [1, 2, 3],
         new double?[] { 0.8, 0.6, 0.4 },
-        RunMode.ClinicDay,
-        120,
-        1,
-        DayOfWeek.Monday,
         42,
         0.4,
         "Standard");

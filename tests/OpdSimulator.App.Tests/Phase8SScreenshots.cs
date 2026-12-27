@@ -119,106 +119,6 @@ public sealed class Phase8SScreenshots
         return text.TranslatePoint(new Point(0, 0), window)!.Value.Y;
     }
 
-    // ------------------------------------------------------------- issue 3 (8Y)
-
-    [AvaloniaFact]
-    public void Render_QueueOperatingAxis_SavePhase8YOperatingAxisPng()
-    {
-        // FR-UI-40 / D-223 verification: All sessions, multi-day run. Closed
-        // nights and days must be gone from the horizontal axis — the frame
-        // shows per-session day labels and a hard max well below 3 × 1440.
-        // New filename: the 8T3 frame stays as evidence of the old axis (D-166).
-        var window = new MainWindow();
-        window.Width = 1200;
-        window.Height = 900;
-        window.Show();
-        try
-        {
-            var main = Assert.IsType<MainViewModel>(window.DataContext);
-            RunThreeStageMultiDay(main, new[] { 2, 4, 5 }, "0.8, 0.5, 0.4");
-            window.UpdateLayout();
-
-            Assert.Equal(QueueLengthChartService.AllSessionsLabel, main.Results.SelectedQueueSession);
-            var chart = Assert.IsType<CartesianChart>(main.Results.QueueLengthChart);
-            var axis = chart.XAxes.Single();
-
-            Assert.Equal(0d, axis.MinLimit);
-            Assert.NotNull(axis.Labeler);
-            Assert.Equal("Day 1", axis.Labeler!(0));
-
-            // No adjacent rendered x pair may span a 1440-minute closure.
-            var xs = chart.Series
-                .SelectMany(s => s.Values!.Cast<LiveChartsCore.Defaults.ObservablePoint>())
-                .Select(p => p.X ?? 0d)
-                .Distinct()
-                .OrderBy(x => x)
-                .ToArray();
-            Assert.True(xs.Skip(1).Zip(xs).All(pair => pair.Second - pair.First < 400),
-                "the operating axis still contains a closed-period jump");
-
-            ScrollQueueChartIntoView(window, main);
-            Save(window, "phase-8y-queue-operating-axis.png");
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    [AvaloniaFact]
-    public void Render_QueueSessionDrain_SavePhase8YSessionDrainPng()
-    {
-        // D-223 verification: selecting a session whose queue drains past the
-        // 165-minute arrival window. The axis must reach the drain end (>165)
-        // and the frame records the dashed marker and its caption.
-        var window = new MainWindow();
-        window.Width = 1200;
-        window.Height = 900;
-        window.Show();
-        try
-        {
-            var main = Assert.IsType<MainViewModel>(window.DataContext);
-            RunThreeStageMultiDay(main, new[] { 2, 4, 5 }, "0.8, 0.5, 0.4");
-            window.UpdateLayout();
-
-            var dropdown = window.GetVisualDescendants().OfType<DropdownField>()
-                .First(d => d.Label == "Operating session");
-            var combo = dropdown.FindDescendantOfType<ComboBox>()!;
-            combo.SelectedItem = "Day 1 (Sat)";
-            window.UpdateLayout();
-
-            Assert.Equal("Day 1 (Sat)", main.Results.SelectedQueueSession);
-            var chart = Assert.IsType<CartesianChart>(main.Results.QueueLengthChart);
-            var axis = chart.XAxes.Single();
-            Assert.Equal(0d, axis.MinLimit);
-            Assert.True(axis.MaxLimit > 165d,
-                $"the drain is clipped at {axis.MaxLimit:F0}");
-            Assert.NotEmpty(chart.Sections);
-
-            ScrollQueueChartIntoView(window, main);
-            Save(window, "phase-8y-queue-session-drain.png");
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
-
-    /// <summary>Scrolls the single results sequence so the queue chart is visible in the frame.</summary>
-    private static void ScrollQueueChartIntoView(Window window, MainViewModel main)
-    {
-        var dropdown = window.GetVisualDescendants().OfType<DropdownField>()
-            .First(d => d.Label == "Operating session");
-        var scroller = window.GetVisualDescendants().OfType<ScrollViewer>()
-            .Single(s => s.Name == "ResultsScroller");
-        scroller.Offset = new Vector(
-            0,
-            dropdown.TranslatePoint(new Point(0, 0), scroller)!.Value.Y
-                + scroller.Offset.Y - 40);
-        window.UpdateLayout();
-    }
-
-    // ------------------------------------------------------------- issue 3 (cont.)
 
     [AvaloniaFact]
     public void Render_TraceAfterRun_SavePhase8T4EventTraceTablePng()
@@ -267,8 +167,7 @@ public sealed class Phase8SScreenshots
                 realised[0].GetVisualDescendants().OfType<SelectableTextBlock>()
                     .Select(t => t.Text ?? string.Empty));
             Assert.Contains("ARRIVAL", rendered, StringComparison.Ordinal);
-            Assert.True(main.Results.TraceRows.Count > 100,
-                $"the trace table holds only {main.Results.TraceRows.Count} rows — it is not the run's trace");
+            Assert.Equal(6, main.Results.TraceRows.Count(r => r.Type == "ARRIVAL"));
 
             Save(window, "phase-8t4-event-trace-table.png");
         }
@@ -389,42 +288,6 @@ public sealed class Phase8SScreenshots
         var outcome = SimulationCoordinator.Run(parameters, binding);
         Assert.Null(outcome.Error);
         Assert.NotNull(outcome.Result);
-
-        main.Results.StartRun();
-        main.Results.CompleteRun(outcome, parameters, "fitted from sample_3stage_clinic.csv");
-    }
-
-    /// <summary>
-    /// A three-session run from Saturday, so the queue widget offers one entry
-    /// per open session (FR-UI-40, D-203).
-    /// </summary>
-    private static void RunThreeStageMultiDay(MainViewModel main, int[] servers, string mu)
-    {
-        var binding = DataAnalyzer.Analyze(SamplePath("sample_3stage_clinic.csv"));
-        Assert.True(binding.IsUsable, "the multi-stage sample must analyse cleanly");
-
-        var config = new ConfigPanelViewModel
-        {
-            IsSingleDay = false,
-            IsMultiDay = true,
-            StartDay = "Saturday",
-        };
-        config.ParametersIsOptionalEnabled = true;
-        config.ManualLambda.Value = "0.1";
-        config.ManualMuPerStage.Value = mu;
-        config.Days.Value = "3";
-        for (int i = 0; i < servers.Length && i < config.StageRows.Count; i++)
-        {
-            config.StageRows[i].Servers.Value = servers[i].ToString();
-        }
-
-        var parameters = config.TryBuildRunParameters()!;
-        Assert.Equal(RunMode.MultiDay, parameters.RunMode);
-        var outcome = SimulationCoordinator.Run(parameters, binding);
-        Assert.Null(outcome.Error);
-        Assert.NotNull(outcome.Result);
-        Assert.True(outcome.Result!.Sessions.Count >= 3,
-            $"the frame needs at least three open sessions, got {outcome.Result.Sessions.Count}");
 
         main.Results.StartRun();
         main.Results.CompleteRun(outcome, parameters, "fitted from sample_3stage_clinic.csv");
