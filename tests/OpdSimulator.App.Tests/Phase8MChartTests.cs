@@ -413,10 +413,6 @@ public class Phase8MQueueAndCalculationsTests
             new[] { "Reception", "Screening" },
             new[] { 1, 2 },
             new double?[] { 0.4, 0.3 },
-            RunMode.ClinicDay,
-            0,
-            1,
-            DayOfWeek.Monday,
             42,
             0.4,
             "Standard");
@@ -470,10 +466,6 @@ public class Phase8MQueueAndCalculationsTests
             new[] { "Alpha", "Beta", "Gamma" },
             new[] { 1, 1, 1 },
             new double?[] { 0.3, 0.3, 0.3 },
-            RunMode.ClinicDay,
-            0,
-            1,
-            DayOfWeek.Monday,
             7,
             0.4,
             "Standard");
@@ -557,6 +549,7 @@ internal static class Phase8MFixtures
     {
         return new SimulationResult
         {
+            Seed = 42,
             OperatingTimeMinutes = 120,
             TotalPatientsServed = 90,
             ThroughputPerMinute = 0.75,

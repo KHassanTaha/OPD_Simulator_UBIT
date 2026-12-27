@@ -34,7 +34,6 @@ public class Phase8T1CaptionTests
             {
                 TotalPatientsServed = 10,
                 Sessions = sessions,
-                GeneratorDays = sessions.Length,
             },
             Array.Empty<OpdSimulator.App.Models.FitReport>(),
             Array.Empty<string>(),

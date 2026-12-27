@@ -26,7 +26,10 @@ using OpdSimulator.Core.Distributions;
 /// </remarks>
 public sealed class TraceRandomSource : IRandomSource
 {
+    internal (int Patient, string Purpose, string? Stage) Context { get; set; }
+
     private readonly IRandomSource _inner;
+    internal List<UniformDraw>? Capture { get; set; }
     private int _drawCount;
     private double _lastDraw;
 
@@ -59,6 +62,9 @@ public sealed class TraceRandomSource : IRandomSource
         double u = _inner.NextDouble();
         _drawCount++;
         _lastDraw = u;
+        Capture?.Add(new(Context.Patient, Context.Purpose, Context.Stage, u));
         return u;
     }
 }
+/// <summary>One raw draw. A single distribution sample can consume multiple draws.</summary>
+public readonly record struct UniformDraw(int Patient, string Purpose, string? Stage, double Value);

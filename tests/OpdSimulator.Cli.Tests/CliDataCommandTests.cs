@@ -115,7 +115,7 @@ public class CliDataCommandTests
         {
             string path = WriteValidSampleCsv(dir, "data.csv");
             int exitCode = Program.Run(
-                new[] { "simulate-data", "--file", path, "--servers", "1,2", "--horizon", "500", "--seed", "42" },
+                new[] { "simulate-data", "--file", path, "--servers", "1,2", "--seed", "42" },
                 stdout, stderr, NullLogger);
 
             Assert.Equal(0, exitCode);

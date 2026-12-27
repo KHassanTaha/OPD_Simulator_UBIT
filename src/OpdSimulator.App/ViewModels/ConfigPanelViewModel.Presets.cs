@@ -327,7 +327,7 @@ public partial class ConfigPanelViewModel
 
     /// <summary>
     /// Names of the configuration sections that are currently collapsed
-    /// ("model", "parameters", "stages", "horizon", "advanced"), stored in a
+    /// ("model", "parameters", "stages", "advanced"), stored in a
     /// preset's <c>view.collapsedSections</c> (FR-UI-19).
     /// </summary>
     public IReadOnlyList<string> CollapsedSectionKeys
@@ -338,7 +338,6 @@ public partial class ConfigPanelViewModel
             if (!IsModelSectionExpanded) { keys.Add("model"); }
             if (!IsParametersSectionExpanded) { keys.Add("parameters"); }
             if (!IsStagesSectionExpanded) { keys.Add("stages"); }
-            if (!IsHorizonSectionExpanded) { keys.Add("horizon"); }
             if (!IsAdvancedSectionExpanded) { keys.Add("advanced"); }
             return keys;
         }
@@ -355,7 +354,6 @@ public partial class ConfigPanelViewModel
         IsModelSectionExpanded = !collapsed.Contains("model");
         IsParametersSectionExpanded = !collapsed.Contains("parameters");
         IsStagesSectionExpanded = !collapsed.Contains("stages");
-        IsHorizonSectionExpanded = !collapsed.Contains("horizon");
         IsAdvancedSectionExpanded = !collapsed.Contains("advanced");
     }
 

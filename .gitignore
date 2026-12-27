@@ -52,3 +52,20 @@ appsettings*.json
 
 # Owner's local phase brief — never committed (planning.md is the source brief)
 planning.md
+
+# Local delivery files, exports and study notes
+/Publish-Linux/
+/screenshots/
+/release/*.zip
+/report/*.docx
+/report/*.pdf
+/report/PROJECT_REPORT.md
+/VIVA_*.md
+/docs/VIVA_ANSWERS.md
+/docs/M5_FAILURES.md
+/docs/REMAINING_GAPS_2026-12-17.md
+/docs/SUBMISSION_CLEANUP_PLAN.md
+/docs/agent-prompts/kickoff-bootstrap.md
+/docs/USER_MANUAL_FULL.md
+/validation_report.txt
+/docs/sample_run_reference.txt

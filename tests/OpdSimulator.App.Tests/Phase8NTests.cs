@@ -557,10 +557,6 @@ public class Phase8NDialogSizingTests
             new[] { "Reception", "Screening" },
             new[] { 1, 2 },
             new double?[] { 0.4, 0.3 },
-            RunMode.ClinicDay,
-            0,
-            1,
-            DayOfWeek.Monday,
             42,
             0.4,
             "Standard");

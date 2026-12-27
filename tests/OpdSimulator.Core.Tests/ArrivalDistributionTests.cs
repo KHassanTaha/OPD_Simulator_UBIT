@@ -80,7 +80,7 @@ public class ArrivalDistributionTests
             Lambda, Mu, serverCount: 1, "Reception", arrivalDistribution: spec);
 
         SimulationResult result = new Engine(new SeededRandomSource(), Log)
-            .Run(topology, seed: 42, horizonMinutes: 20_000);
+            .RunCp(topology, seed: 42);
 
         Assert.NotEmpty(result.GeneratedInterArrivalSamples);
         Assert.All(result.GeneratedInterArrivalSamples, sample => Assert.Equal(2.0, sample, 9));
@@ -96,10 +96,8 @@ public class ArrivalDistributionTests
         var topology = NetworkTopology.CreateSingleStage(
             Lambda, Mu, serverCount: 1, "Reception", arrivalDistribution: spec);
 
-        SimulationResult result = new Engine(new SeededRandomSource(), Log)
-            .Run(topology, seed: 42, horizonMinutes: 100_000);
 
-        Assert.InRange(SampleCa2(result.GeneratedInterArrivalSamples), 0.22, 0.28);
+        Assert.InRange(ArrivalCa2(topology), 0.22, 0.28);
     }
 
     [Fact]
@@ -111,10 +109,8 @@ public class ArrivalDistributionTests
         var topology = NetworkTopology.CreateSingleStage(
             Lambda, Mu, serverCount: 1, "Reception", arrivalDistribution: spec);
 
-        SimulationResult result = new Engine(new SeededRandomSource(), Log)
-            .Run(topology, seed: 42, horizonMinutes: 100_000);
 
-        Assert.InRange(SampleCa2(result.GeneratedInterArrivalSamples), 2.0, 2.55);
+        Assert.InRange(ArrivalCa2(topology), 2.0, 2.55);
     }
 
     [Fact]
@@ -122,12 +118,10 @@ public class ArrivalDistributionTests
     {
         var topology = NetworkTopology.CreateSingleStage(Lambda, Mu, serverCount: 1, "Reception");
 
-        SimulationResult result = new Engine(new SeededRandomSource(), Log)
-            .Run(topology, seed: 42, horizonMinutes: 100_000);
 
         Assert.Null(topology.ArrivalDistribution);
         Assert.Equal(DistributionFamily.Exponential, topology.EffectiveArrivalDistribution.Family);
-        Assert.InRange(SampleCa2(result.GeneratedInterArrivalSamples), 0.9, 1.1);
+        Assert.InRange(ArrivalCa2(topology), 0.9, 1.1);
     }
 
     [Fact]
@@ -139,8 +133,8 @@ public class ArrivalDistributionTests
             Lambda, Mu, 1, "Reception", arrivalDistribution: spec);
         var engine = new Engine(new SeededRandomSource(), Log);
 
-        SimulationResult first = engine.Run(topology, seed: 7, horizonMinutes: 5_000);
-        SimulationResult second = engine.Run(topology, seed: 7, horizonMinutes: 5_000);
+        SimulationResult first = engine.RunCp(topology, seed: 7);
+        SimulationResult second = engine.RunCp(topology, seed: 7);
 
         Assert.Equal(first.GeneratedInterArrivalSamples, second.GeneratedInterArrivalSamples);
     }
@@ -154,6 +148,13 @@ public class ArrivalDistributionTests
         DistributionFamily.Uniform => new DistributionSpec(family, Mean: 2.0, Min: 1.0, Max: 3.0),
         _ => throw new ArgumentOutOfRangeException(nameof(family))
     };
+
+    private static double ArrivalCa2(NetworkTopology topology)
+    {
+        var engine = new Engine(new SeededRandomSource(), Log);
+        return SampleCa2(Enumerable.Range(1, 3000)
+            .SelectMany(seed => engine.RunCp(topology, seed).GeneratedInterArrivalSamples).ToArray());
+    }
 
     private static double SampleCa2(IReadOnlyList<double> samples)
     {

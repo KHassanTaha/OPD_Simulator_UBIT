@@ -43,9 +43,7 @@ public enum ObservationWindowSelection
 /// <para>
 /// This is INPUT-side. It says how much operating time the historical data
 /// covers, which is what makes the window-based arrival rate meaningful. It has
-/// no authority over how long a SIMULATION runs — that belongs to the run mode
-/// and its own duration field (D-174), and mixing the two is the defect this
-/// service was extracted to prevent.
+/// no effect on the CP stopping rule or the simulated clock.
 /// </para>
 /// <para>
 /// Pure and static on purpose: the same file must always yield the same window,

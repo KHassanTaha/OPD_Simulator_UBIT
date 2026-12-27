@@ -15,9 +15,6 @@ using Serilog;
 /// counts and service rates come from the command line; the internal arrival
 /// rate is λ₀ = <c>--lambda</c>. This is the parameter-driven twin of the
 /// fitted <c>simulate-data</c> path and carries the Milestone-3 day model
-/// (D-009): <c>--days</c> runs over the clinic calendar (open Mon–Thu + Sat,
-/// 08:15–11:00 arrival window, FR-SIM-6 drain), otherwise the classic
-/// <c>--horizon</c> run is used.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -33,17 +30,13 @@ using Serilog;
 internal static class SimulateNetworkCommand
 {
     private const string Usage =
-        "Usage: dotnet run --project src/OpdSimulator.Cli -- simulate-network --lambda 0.2 --c 1,2,3 --mu 0.5,0.25,0.2 [--stages Reception,Screening,Doctor] [--p-exit 0.7] [--days N] [--start-day Monday] [--horizon <minutes>] [--seed <int>] [--verbose]\n" +
+        "Usage: dotnet run --project src/OpdSimulator.Cli -- simulate-network --lambda 0.2 --c 1,2,3 --mu 0.5,0.25,0.2 [--stages Reception,Screening,Doctor] [--p-exit 0.7] [--seed <int>] [--verbose]\n" +
         "  --lambda        external arrival rate λ₀, patients/minute (required)\n" +
         "  --c             one server count per stage (required)\n" +
         "  --mu            one service rate μᵢ per stage, patients/minute/server (required)\n" +
         "  --stages        stage names, default the clinic flow (Reception, Screening, Doctor)\n" +
         "  --p-exit        probability of exiting after the penultimate stage (needs ≥ 2 stages; default 0)\n" +
-        "  --days N        run N operating sessions (open Mon–Thu + Sat, window 08:15–11:00;\n" +
-        "                  Friday and Sunday are skipped, so 4 from Saturday is Sat/Mon/Tue/Wed)\n" +
-        "  --start-day     weekday the first session falls on, used with --days (default Monday)\n" +
-        "  --horizon       arrival-generation window in minutes, used without --days (default 10000)\n" +
-        "  --seed          random seed, default 42 (FR-VAL-3)\n" +
+        "  --seed          random seed, automatic by default (FR-VAL-3)\n" +
         "  --verbose       print pre-run routing-derived ρᵢ per stage (B3)";
 
     public static int Run(string[] args, TextWriter stdout, TextWriter stderr, ILogger fileLogger)
@@ -109,50 +102,11 @@ internal static class SimulateNetworkCommand
         }
         stageNames ??= ClinicStageOrder.Flow.Take(serverCounts.Length).ToArray();
 
-        int seed = SeededRandomSource.DefaultSeed;
+        int seed = SeededRandomSource.NewSeed();
         string? seedText = GetOption(args, "--seed");
         if (seedText is not null && !int.TryParse(seedText, out seed))
         {
             stderr.WriteLine($"Invalid --seed value '{seedText}'.");
-            return 2;
-        }
-
-        string? daysText = GetOption(args, "--days");
-        string? horizonText = GetOption(args, "--horizon");
-        if (daysText is not null && horizonText is not null)
-        {
-            stderr.WriteLine("--days and --horizon are mutually exclusive run modes.");
-            return 2;
-        }
-
-        DayOfWeek? startDay = null;
-        string? startDayText = GetOption(args, "--start-day");
-        if (startDayText is not null)
-        {
-            if (daysText is null)
-            {
-                stderr.WriteLine("--start-day requires --days (it names day 0 of the calendar).");
-                return 2;
-            }
-            if (!TryParseWeekday(startDayText, out var day))
-            {
-                stderr.WriteLine($"Invalid --start-day '{startDayText}' (use a weekday name, e.g. Monday).");
-                return 2;
-            }
-            startDay = day;
-        }
-
-        int generatorDays = 0;
-        if (daysText is not null && (!int.TryParse(daysText, NumberStyles.None, CultureInfo.InvariantCulture, out generatorDays) || generatorDays < 1))
-        {
-            stderr.WriteLine($"Invalid --days value '{daysText}' (must be a positive integer).");
-            return 2;
-        }
-
-        double horizon = 10000;
-        if (horizonText is not null && (!CliShared.TryParsePositive("--horizon", horizonText, out horizon, out _)))
-        {
-            stderr.WriteLine($"Invalid --horizon value '{horizonText}' (must be positive).");
             return 2;
         }
 
@@ -170,13 +124,7 @@ internal static class SimulateNetworkCommand
         var engine = new Engine(new SeededRandomSource(), Log.Logger);
         try
         {
-            SimulationResult result = generatorDays > 0
-                ? engine.Run(topology, new ClinicCalendar(startDayOfWeek: startDay ?? DayOfWeek.Monday), generatorDays, seed)
-                : engine.Run(topology, seed, horizon);
-
-            if (generatorDays > 0)
-                PrintDayModel(stdout, generatorDays, startDay ?? DayOfWeek.Monday, result.Sessions);
-
+            var result = engine.RunCp(topology, seed);
             Program.PrintNetworkMetrics(stdout, result);
             return 0;
         }
@@ -204,24 +152,6 @@ internal static class SimulateNetworkCommand
         }
         stdout.WriteLine("─────────────────────────────────────────────────────");
         stdout.WriteLine();
-    }
-
-    private static void PrintDayModel(
-        TextWriter stdout,
-        int generatorDays,
-        DayOfWeek startDay,
-        IReadOnlyList<ClinicSession> sessions)
-    {
-        stdout.WriteLine("── Clinic day model ──");
-        stdout.WriteLine($"  Operating sessions   : {generatorDays}");
-        stdout.WriteLine($"  First session weekday: {startDay}");
-        stdout.WriteLine($"  Open weekdays        : Mon, Tue, Wed, Thu, Sat");
-        stdout.WriteLine($"  Arrival window       : 08:15 – 11:00 (services drain past it)");
-        // The resolved sessions are printed rather than left for the reader to infer from
-        // the start weekday, because that inference is the bug this phase fixed.
-        stdout.WriteLine(
-            $"  Sessions             : {string.Join(" · ", sessions.Select(s => $"Day {s.Ordinal} ({s.DayOfWeek.ToString()[..3]})"))}");
-        stdout.WriteLine("─────────────────────────────────────────────────────");
     }
 
     private static int[] ParseIntList(string? text)

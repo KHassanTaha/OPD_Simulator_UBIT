@@ -18,24 +18,28 @@
                     <Border Background="{DynamicResource BrushSurfaceBrandTint}" CornerRadius="10" Padding="14">
                     <StackPanel Spacing="6">
                         <TextBlock Text="THEORY   /   01" Classes="Caption" Foreground="{DynamicResource BrushBrandGreenDark}"/>
-                        <TextBlock Text="Single-server model"
+                        <TextBlock Text="Queueing calculator"
                                    FontSize="{DynamicResource FontSizeTitle}"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource BrushTextPrimary}"/>
-                        <TextBlock Text="Choose a model and unit. Enter rates or mean times, then press Tab to update the answer."
+                        <TextBlock Text="Use one shared queue. Enter the total arrival rate and the service rate per server."
                                    Classes="Caption"
                                    TextWrapping="Wrap"/>
                     </StackPanel>
                     </Border>
 
                     <controls:CollapsibleSection Title="1 · Model &amp; units"
-                                                 HelpText="Pick the single-server model, how rates are entered, and one time unit for everything.">
+                                                 HelpText="Pick the queue model, how rates are entered, and one time unit for everything.">
                         <StackPanel Spacing="{DynamicResource SpaceS}">
                             <controls:DropdownField Label="Model"
                                                     Placeholder="Choose a model…"
-                                                    Tooltip="M/M/1 is exact Erlang-C; M/G/1 is exact Pollaczek–Khinchine; G/G/1 is a two-moment approximation."
-                                                    Items="{Binding ModelOptions}"
-                                                    SelectedItem="{Binding SelectedModel, Mode=TwoWay}"/>
+                                                    Tooltip="M/M/c uses Erlang C. M/G/1 is exact. Other general models use approximations."
+                                                    Items="{Binding Families}"
+                                                    SelectedItem="{Binding Family, Mode=TwoWay}"/>
+                            <CheckBox Content="Use multiple servers" IsChecked="{Binding MultipleServers, Mode=TwoWay}"/>
+                            <controls:DropdownField Label="Number of servers" IsVisible="{Binding MultipleServers}"
+                                Items="{Binding ServerChoices}" SelectedItem="{Binding MultipleCount, Mode=TwoWay}"
+                                Tooltip="Identical servers serving one shared queue."/>
                             <controls:DropdownField Label="Parameter entry"
                                                     Placeholder="Rate-wise or mean-wise…"
                                                     Tooltip="Rate-wise enters λ and μ; mean-wise enters their reciprocals, 1/λ and 1/μ. The unit applies to the number you type."
@@ -46,7 +50,7 @@
                     </controls:CollapsibleSection>
 
                     <controls:CollapsibleSection Title="2 · Arrival &amp; service"
-                                                 HelpText="λ feeds the queue; μ is the service rate of the one server. Both must be positive and ρ must stay below 1.">
+                                                 HelpText="λ feeds the queue; μ is the service rate per server. Both must be positive and ρ must stay below 1.">
                         <StackPanel Spacing="{DynamicResource SpaceS}">
                             <controls:ValidatedField x:Name="LambdaField"
                                                      Label="{Binding LambdaFieldLabel}"
@@ -60,7 +64,7 @@
                             <controls:ValidatedField x:Name="MuField"
                                                      Label="{Binding MuFieldLabel}"
                                                      Watermark="{Binding MuFieldWatermark}"
-                                                     Tooltip="Average completions per unit of time for the single server (rate-wise) or the mean service time (mean-wise)."
+                                                     Tooltip="Average completions per unit of time per server (rate-wise) or the mean service time (mean-wise)."
                                                      Unit="{Binding MuFieldUnit}"
                                                      Value="{Binding MuInput, Mode=TwoWay}"
                                                      HasError="{Binding MuHasError}"
@@ -90,7 +94,7 @@
                                                      IsVisible="{Binding IsArrivalVariabilityVisible}"
                                                      Label="Inter-arrival spread"
                                                      Watermark="e.g. 1"
-                                                     Tooltip="Spread of the time between arrivals. CV = 1 is Poisson, 0 is deterministic."
+                                                     Tooltip="Spread of the time between arrivals. CV = 1 matches exponential variability, 0 is deterministic."
                                                      Value="{Binding ArrivalVariabilityInput, Mode=TwoWay}"
                                                      HasError="{Binding ArrivalVariabilityHasError}"
                                                      ErrorMessage="{Binding ArrivalVariabilityError}"
@@ -99,7 +103,7 @@
                                                      IsVisible="{Binding IsServiceVariabilityVisible}"
                                                      Label="Service-time spread"
                                                      Watermark="e.g. 1"
-                                                     Tooltip="Spread of service time. CV = 1 is exponential, 0 is deterministic."
+                                                     Tooltip="Spread of service time. CV = 1 matches exponential variability, 0 is deterministic."
                                                      Value="{Binding ServiceVariabilityInput, Mode=TwoWay}"
                                                      HasError="{Binding ServiceVariabilityHasError}"
                                                      ErrorMessage="{Binding ServiceVariabilityError}"
@@ -170,8 +174,8 @@
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource BrushTextPrimary}"/>
                             <ScrollViewer x:Name="WorkedTableScroll" AllowAutoHide="False" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                            <StackPanel Spacing="{DynamicResource SpaceXs}" MinWidth="660" MaxWidth="950">
-                                                        <Grid Background="{DynamicResource BrushSurfaceBrandTint}" ColumnDefinitions="28,52,150,120,*,96" ColumnSpacing="8" MinHeight="32">
+                            <StackPanel Spacing="{DynamicResource SpaceXs}" MinWidth="750" MaxWidth="950">
+                                                        <Grid Background="{DynamicResource BrushSurfaceBrandTint}" ColumnDefinitions="28,72,150,140,*,110" ColumnSpacing="8" MinHeight="32">
                                 <TextBlock Text="#" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}" TextAlignment="Right"/>
                                 <TextBlock Grid.Column="1" Text="Metric" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}"/>
                                 <TextBlock Grid.Column="2" Text="Name" FontSize="{DynamicResource FontSizeCaption}" Foreground="{DynamicResource BrushTextMuted}"/>
@@ -183,7 +187,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="services:TheoryWorkedRow">
                                         <Border BorderBrush="{DynamicResource BrushBorderDefault}" BorderThickness="0,0,0,1" Padding="0,7">
-                                        <Grid ColumnDefinitions="28,52,150,120,*,96" ColumnSpacing="8" Margin="0,3">
+                                        <Grid ColumnDefinitions="28,72,150,140,*,110" ColumnSpacing="8" Margin="0,3">
                                             <TextBlock Text="{Binding SerialNumber}"
                                                        FontSize="{DynamicResource FontSizeCaption}"
                                                        Foreground="{DynamicResource BrushTextMuted}"

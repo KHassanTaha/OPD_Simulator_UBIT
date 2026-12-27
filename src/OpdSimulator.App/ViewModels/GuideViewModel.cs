@@ -50,7 +50,6 @@ public partial class GuideViewModel : ObservableObject
             ["start-day"] = "config-fields-explained",
             ["days"] = "step-by-step",
             ["duration"] = "config-fields-explained",
-            ["horizon-minutes"] = "config-fields-explained",
             ["random-seed"] = "config-fields-explained",
             ["trace-level"] = "config-fields-explained",
             ["queue-length-chart"] = "reading-the-results",

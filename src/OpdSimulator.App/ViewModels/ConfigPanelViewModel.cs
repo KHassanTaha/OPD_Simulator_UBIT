@@ -18,7 +18,7 @@ namespace OpdSimulator.App.ViewModels;
 
 /// <summary>
 /// Drives the configuration panel (Phase 4): data upload state, distribution
-/// and parameter-mode choices, per-stage parameters, horizon and advanced
+/// and parameter-mode choices, per-stage parameters and advanced
 /// options, plus the pinned Start / Clear-All actions. Validation is
 /// blur-based and deterministic (AGENTS §16.9); the p_exit boundary [0,1)
 /// mirrors the Core contract exactly. No Core engine call yet — Phase 5 wires
@@ -69,7 +69,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     private const string ModelSection = "the \"2 · Model\" section";
     private const string ParametersSection = "the \"3 · Parameters\" section";
     private const string StagesSection = "the \"4 · Stages\" section";
-    private const string HorizonSection = "the \"5 · Horizon\" section";
     private const string AdvancedSection = "the \"6 · Advanced\" section";
 
     /// <summary>Distribution options offered by both model dropdowns.</summary>
@@ -117,9 +116,6 @@ public partial class ConfigPanelViewModel : ObservableObject
     [ObservableProperty]
     private DistributionFamily _defaultStageArrivalFamily = DistributionFamily.Exponential;
 
-    /// <summary>Day-of-week options for a multi-day run (clinic week, CONTEXT §1.1).</summary>
-    public IReadOnlyList<string> StartDays { get; } =
-        new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Saturday" };
 
     /// <summary>Trace detail levels offered by the advanced dropdown.</summary>
     public IReadOnlyList<string> TraceLevels { get; } =
@@ -140,7 +136,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         PresetStore = presetStore ?? new PresetStore();
         StageCount.Value = DefaultStages.ToString();
         foreach (var field in new[] { ManualLambda, ManualMuPerStage, PExit,
-                     StageCount, Days, Seed, ArrivalSpread, CustomMinutes })
+                     StageCount, Seed, ArrivalSpread })
         {
             field.ValueChanged += (_, _) => RunInputChanged?.Invoke();
         }
@@ -171,14 +167,15 @@ public partial class ConfigPanelViewModel : ObservableObject
         };
         StageCount.ValueChanged += (_, _) => OnStageCountEdited();
         StageRows.CollectionChanged += (_, _) => OnPropertyChanged(nameof(StagesSectionSummary));
-        Days.ValueChanged += (_, _) => OnPropertyChanged(nameof(HorizonSectionSummary));
-        Seed.ValueChanged += (_, _) => OnPropertyChanged(nameof(AdvancedSectionSummary));
+        Seed.ValueChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(EffectiveSeed));
+            OnPropertyChanged(nameof(AdvancedSectionSummary));
+            ValidateSeed();
+        };
         // The arrival spread participates in the Start gate, so an edit must
         // re-evaluate it immediately — the same reason λ and the comma-list μ do.
         ArrivalSpread.ValueChanged += (_, _) => OnSimulationInputChanged();
-        Days.ValueChanged += (_, _) => OnSimulationInputChanged();
-        CustomMinutes.ValueChanged += (_, _) => OnSimulationInputChanged();
-        Seed.ValueChanged += (_, _) => OnSimulationInputChanged();
         EnsureStageCount(DefaultStages);
         // The effective-value sentence exists from launch, not only after the
         // first file — a fresh user still deserves to know the default.
@@ -701,186 +698,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// </summary>
     public bool PExitVisible => TryStageCount(out var n) && n >= 2;
 
-    /// <summary>Run-mode radio: true for a single clinic day (default).</summary>
-    [ObservableProperty]
-    private bool _isSingleDay = true;
-
-    /// <summary>Run-mode radio: true for a multi-day horizon.</summary>
-    [ObservableProperty]
-    private bool _isMultiDay;
-
-    /// <summary>Run-mode radio: true for the diagnostic trace run (D-105).</summary>
-    [ObservableProperty]
-    private bool _isDiagnosticTrace;
-
-    /// <summary>Accounts the three radios: exactly one is checked, from <see cref="RunMode"/>.</summary>
-    public RunMode ActiveRunMode => IsDiagnosticTrace ? RunMode.DiagnosticTrace
-        : IsMultiDay ? RunMode.MultiDay
-        : RunMode.ClinicDay;
-
-
-    /// <summary>
-    /// Duration labels for the diagnostic-trace run, in dropdown order, with
-    /// the default first (ruling 6).
-    /// </summary>
-    /// <remarks>
-    /// The default is 1 hour, not 15 minutes and not the old 10000-minute field.
-    /// A diagnostic trace prints every event, so its cost is paid per simulated
-    /// minute: the previous default produced a trace too long to read, and 15
-    /// minutes was too short to show a patient completing the network. One
-    /// operating session's worth of arrivals is the length that actually
-    /// demonstrates the engine.
-    /// </remarks>
-    public IReadOnlyList<string> DurationOptions { get; } =
-        new[] { "1 hour", "15 minutes", "Custom minutes…" };
-
-    /// <summary>Currently selected diagnostic duration (ruling 6).</summary>
-    [ObservableProperty]
-    private DiagnosticDurationPreset duration = DiagnosticDurationPreset.OneHour;
-
-    /// <summary>The dropdown's committed label, kept in sync with <see cref="Duration"/>.</summary>
-    [ObservableProperty]
-    private string durationSelection = "1 hour";
-
-    /// <summary>Whether the custom-minutes field is shown (ruling 6).</summary>
-    [ObservableProperty]
-    private bool isCustomMinutesVisible;
-
-    /// <summary>Custom arrival-window minutes, visible only for <see cref="DiagnosticDurationPreset.CustomMinutes"/>.</summary>
-    [ObservableProperty]
-    private ConfigFieldViewModel customMinutes = new() { Value = "10000" };
-
-    partial void OnDurationSelectionChanged(string value)
-    {
-        OnPropertyChanged(nameof(HorizonSectionSummary));
-        var preset = ParseDurationPreset(value);
-        if (preset != Duration)
-        {
-            Duration = preset;
-        }
-    }
-
-    partial void OnDurationChanged(DiagnosticDurationPreset value)
-    {
-        string label = DurationLabel(value);
-        if (!string.Equals(DurationSelection, label, StringComparison.Ordinal))
-        {
-            DurationSelection = label;
-        }
-
-        IsCustomMinutesVisible = value == DiagnosticDurationPreset.CustomMinutes;
-        OnSimulationInputChanged();
-    }
-
-    /// <summary>
-    /// The diagnostic run's arrival window in minutes (ruling 6).
-    /// </summary>
-    /// <returns>
-    /// 60 or 15 for the fixed presets; the validated field for Custom, or 0 when
-    /// that field does not parse — the run then refuses at build time rather
-    /// than silently simulating a default.
-    /// </returns>
-    public int ResolveDiagnosticMinutes() =>
-        Duration switch
-        {
-            DiagnosticDurationPreset.OneHour => DefaultDiagnosticMinutes,
-            DiagnosticDurationPreset.FifteenMinutes => 15,
-            _ => int.TryParse(CustomMinutes.Value, out var minutes) && minutes >= 1 ? minutes : 0,
-        };
-
-    /// <summary>
-    /// The diagnostic run's default arrival window, in minutes (D-174 ruling 6).
-    /// </summary>
-    /// <remarks>
-    /// Also the value handed to a CALENDAR run's <c>HorizonMinutes</c>, which that
-    /// mode ignores. A constant rather than a second switch: the calendar modes
-    /// need *some* legal number in the record, and reusing the diagnostic default
-    /// says plainly that the field is inert here. Naming it keeps a reader from
-    /// wondering whether 60 is a clinic figure or a magic number.
-    /// </remarks>
-    public const int DefaultDiagnosticMinutes = 60;
-
-    private static string DurationLabel(DiagnosticDurationPreset preset) =>
-        preset switch
-        {
-            DiagnosticDurationPreset.FifteenMinutes => "15 minutes",
-            DiagnosticDurationPreset.CustomMinutes => "Custom minutes…",
-            _ => "1 hour",
-        };
-
-    private static DiagnosticDurationPreset ParseDurationPreset(string label) =>
-        label switch
-        {
-            "15 minutes" => DiagnosticDurationPreset.FifteenMinutes,
-            "Custom minutes…" => DiagnosticDurationPreset.CustomMinutes,
-            _ => DiagnosticDurationPreset.OneHour,
-        };
-
-    /// <summary>Number of clinic days (visible only in multi-day mode).</summary>
-    public ConfigFieldViewModel Days { get; } = new();
-
-    /// <summary>First day of a multi-day run (clinic week, CONTEXT §1.1).</summary>
-    [ObservableProperty]
-    private string? _startDay = "Monday";
-
-    partial void OnStartDayChanged(string? value) => OnSimulationInputChanged();
-
-    /// <summary>Whether the Days and Start-day fields are shown (multi-day mode only).</summary>
-    public bool IsMultiDayViewVisible => IsMultiDay;
-
-    /// <summary>Whether the Trace-level dropdown is shown — only in diagnostic mode (D-105).</summary>
-    public bool TraceLevelVisible => IsDiagnosticTrace;
-
-    partial void OnIsMultiDayChanged(bool value)
-    {
-        OnPropertyChanged(nameof(HorizonSectionSummary));
-        if (value)
-        {
-            IsSingleDay = false;
-            IsDiagnosticTrace = false;
-            ValidateDays();
-        }
-        else
-        {
-            Days.ClearError();
-        }
-
-        OnSimulationInputChanged();
-    }
-
-    partial void OnIsSingleDayChanged(bool value)
-    {
-        OnPropertyChanged(nameof(HorizonSectionSummary));
-        if (value)
-        {
-            IsMultiDay = false;
-            IsDiagnosticTrace = false;
-            OnSimulationInputChanged();
-        }
-    }
-
-    partial void OnIsDiagnosticTraceChanged(bool value)
-    {
-        OnPropertyChanged(nameof(HorizonSectionSummary));
-        if (value)
-        {
-            IsSingleDay = false;
-            IsMultiDay = false;
-            if (IsCustomMinutesVisible)
-            {
-                ValidateCustomMinutes();
-            }
-        }
-        else
-        {
-            CustomMinutes.ClearError();
-        }
-        RecomputeRho();
-        OnSimulationInputChanged();
-    }
-
-
-    /// <summary>Random seed (default 42) — deterministic runs.</summary>
+    /// <summary>Optional fixed seed for reproducible runs.</summary>
     public ConfigFieldViewModel Seed { get; } = new();
 
     /// <summary>Selected trace level (default Detailed).</summary>
@@ -899,10 +717,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     [ObservableProperty]
     private bool _parametersIsOptionalEnabled;
 
-    /// <summary>
-    /// Enable switch for the optional Advanced section. When off (default),
-    /// the random seed defaults to 42 and the trace level to Detailed.
-    /// </summary>
+    /// <summary>Use the entered seed instead of automatic selection.</summary>
     [ObservableProperty]
     private bool _advancedIsOptionalEnabled;
 
@@ -947,10 +762,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     partial void OnAdvancedIsOptionalEnabledChanged(bool value)
     {
         OnPropertyChanged(nameof(AdvancedSectionSummary));
-        if (!value)
-        {
-            Seed.ClearError();
-        }
+        ValidateSeed();
 
         OnPropertyChanged(nameof(EffectiveSeed));
         OnPropertyChanged(nameof(EffectiveTraceLevel));
@@ -978,13 +790,11 @@ public partial class ConfigPanelViewModel : ObservableObject
     [ObservableProperty]
     private bool _isStagesSectionExpanded = true;
 
-    /// <summary>Whether the "5 · Horizon" section is expanded.</summary>
-    [ObservableProperty]
-    private bool _isHorizonSectionExpanded = true;
+    /// <summary>Whether the "5 · Simulation mode" section is expanded.</summary>
 
     /// <summary>Whether the "6 · Advanced" section is expanded.</summary>
     [ObservableProperty]
-    private bool _isAdvancedSectionExpanded = true;
+    private bool _isAdvancedSectionExpanded;
 
     /// <summary>Compact configuration summary shown in the collapsed Model section header.</summary>
     public string ModelSectionSummary =>
@@ -1007,21 +817,14 @@ public partial class ConfigPanelViewModel : ObservableObject
         }
     }
 
-    /// <summary>Compact configuration summary shown in the collapsed Horizon section header.</summary>
-    public string HorizonSectionSummary =>
-        IsDiagnosticTrace
-            ? $"Diagnostic · {DurationSelection}"
-            : $"Clinic day · {(string.IsNullOrWhiteSpace(Days.Value) ? "1" : Days.Value)} day(s)";
 
     /// <summary>Compact configuration summary shown in the collapsed Advanced section header.</summary>
     public string AdvancedSectionSummary =>
-        AdvancedIsOptionalEnabled
-            ? $"Seed {(string.IsNullOrWhiteSpace(Seed.Value) ? "42" : Seed.Value)}"
-            : "Off (seed 42)";
+        EffectiveSeed is int seed ? $"Seed {seed}" : "Automatic seed";
 
     // ─── Step-wise Simulation Setup wizard (pure UI navigation) ────────────
 
-    /// <summary>Active wizard step index: 0 = Data &amp; Source, 1 = Model &amp; Stages, 2 = Horizon &amp; Run.</summary>
+    /// <summary>Active wizard step index: 0 = Data &amp; Source, 1 = Model &amp; Stages, 2 = Run.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStep1))]
     [NotifyPropertyChangedFor(nameof(IsStep2))]
@@ -1035,7 +838,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <summary>True when Step 2 (Model &amp; Stages) is active.</summary>
     public bool IsStep2 => CurrentSetupStep == 1;
 
-    /// <summary>True when Step 3 (Horizon &amp; Run) is active.</summary>
+    /// <summary>True when Step 3 (Run) is active.</summary>
     public bool IsStep3 => CurrentSetupStep == 2;
 
     /// <summary>Short label describing the active wizard step.</summary>
@@ -1043,7 +846,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     {
         0 => "Step 1 of 3 · Data & Source",
         1 => "Step 2 of 3 · Model & Stages",
-        _ => "Step 3 of 3 · Horizon & Run",
+        _ => "Step 3 of 3 · Run",
     };
 
     /// <summary>Advances to the next wizard step (clamped to 2).</summary>
@@ -1077,7 +880,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         IsModelSectionExpanded = false;
         IsParametersSectionExpanded = false;
         IsStagesSectionExpanded = false;
-        IsHorizonSectionExpanded = false;
         IsAdvancedSectionExpanded = false;
     }
 
@@ -1115,7 +917,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         IsModelSectionExpanded = true;
         IsParametersSectionExpanded = true;
         IsStagesSectionExpanded = true;
-        IsHorizonSectionExpanded = true;
         IsAdvancedSectionExpanded = true;
     }
 
@@ -1193,12 +994,12 @@ public partial class ConfigPanelViewModel : ObservableObject
         RaiseDataBindingChanged();
     }
 
-    /// <summary>Random seed the run will use (42 while the Advanced section is off).</summary>
-    public int EffectiveSeed =>
-        AdvancedIsOptionalEnabled && int.TryParse(Seed.Value, out var seed) ? seed : 42;
+    /// <summary>Null requests a fresh seed at execution time.</summary>
+    public int? EffectiveSeed =>
+        AdvancedIsOptionalEnabled && int.TryParse(Seed.Value, out var seed) ? seed : null;
 
     /// <summary>Trace level the run will use (Detailed while the Advanced section is off).</summary>
-    public string EffectiveTraceLevel => AdvancedIsOptionalEnabled ? TraceLevel ?? "Detailed" : "Detailed";
+    public string EffectiveTraceLevel => "Detailed";
 
 
     /// <summary>
@@ -1419,43 +1220,11 @@ public partial class ConfigPanelViewModel : ObservableObject
         RecomputeBlockingState();
     }
 
-    /// <summary>Blur validation for the custom diagnostic minutes field (integer ≥ 1; D-174).</summary>
-    public void ValidateCustomMinutes()
-    {
-        var value = CustomMinutes.Value;
-        if (int.TryParse(value, out var n) && n >= 1)
-        {
-            CustomMinutes.ClearError();
-        }
-        else
-        {
-            CustomMinutes.SetError($"Duration must be a whole number of minutes above 0. You entered \"{value}\".");
-        }
-
-        RecomputeBlockingState();
-    }
-
-    /// <summary>Blur validation for the horizon days field (integer ≥ 1).</summary>
-    public void ValidateDays()
-    {
-        var value = Days.Value;
-        if (int.TryParse(value, out var n) && n >= 1)
-        {
-            Days.ClearError();
-        }
-        else
-        {
-            Days.SetError($"Operating days must be a whole number of at least 1. You entered \"{value}\".");
-        }
-
-        RecomputeBlockingState();
-    }
-
     /// <summary>Blur validation for the random seed (any integer).</summary>
     public void ValidateSeed()
     {
         var value = Seed.Value;
-        if (int.TryParse(value, out _))
+        if (!AdvancedIsOptionalEnabled || string.IsNullOrWhiteSpace(value) || int.TryParse(value, out _))
         {
             Seed.ClearError();
         }
@@ -1846,15 +1615,9 @@ public partial class ConfigPanelViewModel : ObservableObject
         StageMismatchMessage = "";
         ParametersIsOptionalEnabled = false;
         AdvancedIsOptionalEnabled = false;
-        Seed.Value = "42";
+        Seed.Value = "";
         TraceLevel = "Detailed";
-        IsMultiDay = false;
-        IsDiagnosticTrace = false;
-        IsSingleDay = true;
-        StartDay = "Monday";
-        Duration = DiagnosticDurationPreset.OneHour;
-        CustomMinutes.Value = "10000";
-        Days.Value = "1";
+        IsAdvancedSectionExpanded = false;
 
         foreach (var field in AllFieldErrors())
         {
@@ -1886,8 +1649,6 @@ public partial class ConfigPanelViewModel : ObservableObject
         yield return PExit;
         yield return ArrivalSpread;
         yield return StageCount;
-        yield return Days;
-        yield return CustomMinutes;
         yield return Seed;
         foreach (var row in StageRows)
         {
@@ -1907,6 +1668,7 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     private void OnSimulationInputChanged()
     {
+        OnPropertyChanged(nameof(AdvancedSectionSummary));
         RecomputeBlockingState();
         SimulationInputChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -2124,7 +1886,7 @@ public partial class ConfigPanelViewModel : ObservableObject
             return;
         }
 
-        // Compare unrounded loads, including routing and any active session cap.
+        // Compare unrounded loads including routing.
         var overloaded = StageRows
             .Select((row, i) => (row.StageName, Load: topology!.RhoFor(i)))
             .Where(stage => stage.Load >= 1)
@@ -2958,16 +2720,14 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// EnterManually mode a valid λ, every per-stage μ, a server count and a
     /// valid p_exit. Fields of an optional section that is switched OFF do
     /// **not** participate — OFF means "not supplied" (D-103). The same rule
-    /// applies to fields hidden by the current run mode (D-105, 4-c.1).
+    /// applies to fields hidden by the selected inputs.
     /// <see cref="StartBlockedMessage"/> names exactly what is missing.
     /// </summary>
     private void RecomputeBlockingState()
     {
         // Phase 9P (D-244): the gate reads the fields that are VISIBLE AND IN USE,
         // never a hand-written chain of `HasError` checks. A hidden field (p_exit
-        // with one stage, the comma list in manual mode, the cap in a diagnostic
-        // trace) is simply not in this collection, so a stale error on it cannot
-        // disable Start — the two 9A G4 repros.
+        // with one stage, for example) cannot block a valid configuration.
         //
         // The arrival spread is evaluated from the current text rather than from
         // HasError: the error flag is only raised on blur (FR-UI-17), and Start
@@ -3086,16 +2846,6 @@ public partial class ConfigPanelViewModel : ObservableObject
 
         }
 
-        if (IsMultiDay)
-        {
-            yield return (HorizonSection, "operating days", Days);
-        }
-
-        if (IsDiagnosticTrace && IsCustomMinutesVisible)
-        {
-            yield return (HorizonSection, "custom minutes", CustomMinutes);
-        }
-
         if (AdvancedIsOptionalEnabled)
         {
             yield return (AdvancedSection, "random seed", Seed);
@@ -3184,6 +2934,9 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <returns>The parameters, or null when a required field cannot be parsed (defence in depth — Start is already gated).</returns>
     public SimulationParameters? TryBuildRunParameters()
     {
+        if (AdvancedIsOptionalEnabled && !string.IsNullOrWhiteSpace(Seed.Value) && EffectiveSeed is null)
+            return null;
+
         if (PriorityEnabled && !ImportPriorityWeights && ParsePriorityWeights() is null)
             return null;
         if (PriorityEnabled && ImportPriorityWeights &&
@@ -3191,20 +2944,6 @@ public partial class ConfigPanelViewModel : ObservableObject
             return null;
 
         if (!TryStageCount(out var stageCount) || stageCount is < 1 or > 3)
-        {
-            return null;
-        }
-
-        // The diagnostic duration dropdown owns the arrival window (D-174 ruling 6);
-        // the free-text field backs only its Custom option. The calendar run modes
-        // do not read it AT ALL — they take their length from GeneratorDays — so
-        // a malformed hidden field must not refuse a run that never looks at it.
-        // Resolving it unconditionally would have done exactly that: a user who
-        // typed a bad custom value, switched to "Multi-day", and forgot the field
-        // was still there would find Start silently refusing, with the offending
-        // control scrolled out of sight.
-        int horizonMinutes = IsDiagnosticTrace ? ResolveDiagnosticMinutes() : DefaultDiagnosticMinutes;
-        if (horizonMinutes < 1)
         {
             return null;
         }
@@ -3359,16 +3098,6 @@ public partial class ConfigPanelViewModel : ObservableObject
                 ? pExit
                 : null;
 
-        var runMode = ActiveRunMode;
-        int generatorDays = runMode == RunMode.MultiDay && int.TryParse(Days.Value, out var days)
-            ? days
-            : runMode == RunMode.MultiDay ? 0 : 1;
-        if (runMode == RunMode.MultiDay && generatorDays < 1)
-        {
-            return null;
-        }
-
-        _ = Enum.TryParse<DayOfWeek>(StartDay, ignoreCase: true, out var startDay);
 
         // Arrival process (Phase 8V, D-211). Arrivals are still one engine-wide
         // stream, never per stage (D-150 ruling 3): the Model section's dropdown is
@@ -3415,14 +3144,11 @@ public partial class ConfigPanelViewModel : ObservableObject
             names,
             serverCounts,
             manualRates,
-            runMode,
-            horizonMinutes,
-            generatorDays,
-            startDay,
             EffectiveSeed,
             pExitOverride,
             EffectiveTraceLevel)
         {
+            ManualInput = SourceMode == DataSourceMode.EnterManually,
             PriorityWeights = PriorityEnabled ? ParsePriorityWeights() ?? Array.Empty<double>() : Array.Empty<double>(),
             ImportPriorityWeights = PriorityEnabled && ImportPriorityWeights,
             StageDisciplines = StageRows.Select(row => PriorityEnabled ? row.Discipline : QueueDiscipline.Fifo).ToArray(),
@@ -3670,24 +3396,4 @@ public partial class ConfigPanelViewModel : ObservableObject
             .Select(part => part.Trim())
             .Where(part => part.Length > 0)
             .All(part => double.TryParse(part, out var rate) && rate > 0);
-}
-
-/// <summary>
-/// Arrival-window presets for the Horizon section's DIAGNOSTIC mode (D-174).
-/// </summary>
-/// <remarks>
-/// This type was <c>TimeSpanPreset</c>, and its day-or-longer members drove a
-/// calendar run's generator-day count. That coupling is withdrawn: a calendar
-/// run's length is the <c>Days</c> field and nothing else, so a preset that can
-/// only be expressed in minutes has nothing to say about it. The rename is the
-/// point — the old name is a claim about scope that the type no longer has.
-/// </remarks>
-public enum DiagnosticDurationPreset
-{
-    /// <summary>60 simulated minutes. The default (D-174 ruling 6).</summary>
-    OneHour,
-    /// <summary>15 simulated minutes — long enough to see a few patients clear the network.</summary>
-    FifteenMinutes,
-    /// <summary>A user-entered number of arrival-window minutes.</summary>
-    CustomMinutes,
 }

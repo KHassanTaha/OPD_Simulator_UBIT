@@ -342,7 +342,6 @@ public class TableSerialAlignmentTests
             {
                 ("Wait (min)", new[] { 0, 2, 3, 4, 5, 6, 7, 8, 9 }, null),   // per stage
                 ("Distribution", new[] { 0, 3, 4, 5 }, null),                   // chi-square: χ², df, p
-                ("#", new[] { 0, 3, 4, 5, 6, 7 }, "Per-session totals"),        // per-session: serial and numerics
             };
 
             foreach (var (marker, numeric, sectionTitle) in tables)
@@ -399,7 +398,6 @@ public class TableSerialAlignmentTests
             {
                 ("Wait (min)", new[] { 1 }, null),                  // per stage: Stage
                 ("Distribution", new[] { 1, 2, 6 }, null),          // chi-square: Series, Distribution, Decision
-                ("Session", new[] { 1, 2 }, "Per-session totals"),  // per-session totals: Session, Stage
             };
 
             foreach (var (marker, text, sectionTitle) in tables)
@@ -451,79 +449,6 @@ public class TableSerialAlignmentTests
     }
 
 
-    [AvaloniaFact]
-    public void PerSessionTotals_HasSerialNumberColumn()
-    {
-        var vm = CompletedRun(out _);
-        var window = Host(vm);
-        try
-        {
-            var panel = window.GetVisualDescendants().OfType<ResultsPanel>().First();
-            var header = HeaderGrid(panel, "#", "Per-session totals");
-            Assert.Equal("#", Cell(header, 0).Text);
-            var rows = RowsFor(header);
-            Assert.True(rows.Count > 0);
-            Assert.Equal(
-                Enumerable.Range(1, rows.Count).Select(i => i.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                SerialsOf(header, rows));
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
 
-    [AvaloniaFact]
-    public void PerSessionTotals_NumericColumns_AreRightAligned()
-    {
-        var vm = CompletedRun(out _);
-        var window = Host(vm);
-        try
-        {
-            var panel = window.GetVisualDescendants().OfType<ResultsPanel>().First();
-            var header = HeaderGrid(panel, "#", "Per-session totals");
-            var rows = RowsFor(header);
-            Assert.True(rows.Count > 0);
-            var numeric = new[] { 0, 3, 4, 5, 6, 7 };
-            foreach (var col in numeric)
-            {
-                Assert.Equal(TextAlignment.Right, Cell(header, col).TextAlignment);
-                foreach (var row in rows)
-                {
-                    Assert.Equal(TextAlignment.Right, Cell(row, col).TextAlignment);
-                }
-            }
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
 
-    [AvaloniaFact]
-    public void PerSessionTotals_TextColumns_AreLeftAligned()
-    {
-        var vm = CompletedRun(out _);
-        var window = Host(vm);
-        try
-        {
-            var panel = window.GetVisualDescendants().OfType<ResultsPanel>().First();
-            var header = HeaderGrid(panel, "Session", "Per-session totals");
-            var rows = RowsFor(header);
-            Assert.True(rows.Count > 0);
-            var text = new[] { 1, 2 };
-            foreach (var col in text)
-            {
-                Assert.Equal(TextAlignment.Left, Cell(header, col).TextAlignment);
-                foreach (var row in rows)
-                {
-                    Assert.Equal(TextAlignment.Left, Cell(row, col).TextAlignment);
-                }
-            }
-        }
-        finally
-        {
-            window.Close();
-        }
-    }
 }

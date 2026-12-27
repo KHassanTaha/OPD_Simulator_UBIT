@@ -285,7 +285,7 @@ public class ResultsPanelBufferTraceTests
             var firstArrival = rows.First(r => r.Contains("ARRIVAL"));
             Assert.Equal("P1", PatientId(firstArrival));
             Assert.Contains("Reception", firstArrival, StringComparison.Ordinal);
-            Assert.Contains(" 0 08:15 ARRIVAL ", firstArrival, StringComparison.Ordinal);
+            Assert.Matches(@" \d+ \d\d:\d\d ARRIVAL ", firstArrival);
         }
         finally
         {

@@ -187,11 +187,6 @@ public partial class MainViewModel : ObservableObject
             or nameof(ConfigPanelViewModel.PriorityEnabled)
             or nameof(ConfigPanelViewModel.PriorityWeights)
             or nameof(ConfigPanelViewModel.ImportPriorityWeights)
-            or nameof(ConfigPanelViewModel.IsSingleDay)
-            or nameof(ConfigPanelViewModel.IsMultiDay)
-            or nameof(ConfigPanelViewModel.IsDiagnosticTrace)
-            or nameof(ConfigPanelViewModel.Duration)
-            or nameof(ConfigPanelViewModel.StartDay)
             or nameof(ConfigPanelViewModel.TraceLevel)
             or nameof(ConfigPanelViewModel.ParametersIsOptionalEnabled)
             or nameof(ConfigPanelViewModel.AdvancedIsOptionalEnabled))
@@ -519,7 +514,19 @@ public partial class MainViewModel : ObservableObject
             Dispatcher.UIThread.Post(() =>
             {
                 if (generation != _runGeneration) return;
-                Results.CompleteRun(outcome, parameters, source, binding);
+                try
+                {
+                    Results.CompleteRun(outcome, parameters, source, parameters.ManualInput ? null : binding);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    Log.Error(ex, "Unable to display simulation results");
+                    Results.Reset();
+                    Results.IsWelcomeVisible = false;
+                    Results.HasRun = true;
+                    Results.RunSummary = "Results unavailable";
+                    Results.RunError = "Could not display the results. Check your inputs and run again. Details are in the application log.";
+                }
             });
         });
     }

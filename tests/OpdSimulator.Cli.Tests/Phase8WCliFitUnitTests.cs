@@ -108,7 +108,7 @@ public class Phase8WCliFitUnitTests
             string path = WriteConstantGapCsv(dir, "data.csv");
 
             int exitCode = Program.Run(
-                new[] { "simulate-data", "--file", path, "--servers", "1,2", "--horizon", "500", "--seed", "42", "--fit-unit", "hours" },
+                new[] { "simulate-data", "--file", path, "--servers", "1,2", "--seed", "42", "--fit-unit", "hours" },
                 stdout, stderr, NullLogger);
 
             Assert.Equal(0, exitCode);

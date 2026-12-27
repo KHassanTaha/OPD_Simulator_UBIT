@@ -93,7 +93,10 @@ public static class SimulationCoordinator
         if (parameters.StageNames.Count is < 1 or > 3)
             return Refused(Array.Empty<FitReport>(), 0, "A network must contain one to three stages.");
 
-        status?.Invoke("Fitting distributions…");
+        // CSV priorities can be explicitly requested even when rates are manual.
+        var prioritySource = binding;
+        if (parameters.ManualInput) binding = null;
+        if (binding is not null) status?.Invoke("Fitting distributions…");
         var fits = BuildFits(parameters, binding);
 
         status?.Invoke("Running simulation…");
@@ -151,9 +154,6 @@ public static class SimulationCoordinator
         // unhandled exception.
         try
         {
-            var calendar = parameters.RunMode == RunMode.DiagnosticTrace
-                ? null
-                : new ClinicCalendar(startDayOfWeek: parameters.StartDay);
 
             // Relocate the configured arrival process onto the λ this run actually
             // resolved (Phase 8V, D-211). WithMean preserves Ca², so a shape typed
@@ -170,17 +170,14 @@ public static class SimulationCoordinator
                 exitStageIndex, routingExitProbability,
                 arrivalSpec)
             {
-                PriorityWeights = ResolvePriorityWeights(parameters, binding)
+                PriorityWeights = ResolvePriorityWeights(parameters, prioritySource)
             };
 
             var traceLevel = TraceLevelFromName(parameters.TraceLevelName);
             var sink = new CollectionTraceSink(traceLevel, retainFullTrace: true);
             var engine = new Engine(new SeededRandomSource(), Log.Logger);
 
-            SimulationResult result = parameters.RunMode == RunMode.DiagnosticTrace
-                ? engine.Run(topology, parameters.Seed, parameters.HorizonMinutes, sink)
-                : engine.Run(topology, calendar!,
-                    parameters.GeneratorDays, parameters.Seed, sink);
+            var result = engine.RunCp(topology, parameters.Seed, sink);
 
             status?.Invoke(string.Empty);
             return new RunOutcome(result, fits, sink.Lines, exitProbability, null)

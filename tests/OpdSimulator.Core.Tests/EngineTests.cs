@@ -22,7 +22,7 @@ public class EngineTests
     [Fact]
     public void Run_SameSeed_TwoRuns_ProduceIdenticalResults()
     {
-        var config = new EngineConfig(3.0, 4.0, serverCount: 1, horizonMinutes: 10000, seed: 42);
+        var config = new EngineConfig(3.0, 4.0, serverCount: 1, seed: 42);
 
         var first = new Engine(config, new SeededRandomSource(), Log).Run();
         var second = new Engine(config, new SeededRandomSource(), Log).Run();
@@ -39,12 +39,9 @@ public class EngineTests
     [Fact]
     public void Run_MatchesAnalyticalMM1_AverageWaitWithin15Percent()
     {
-        // Analytical M/M/1 (λ = 3, μ = 4):  ρ = 0.75, Wq = ρ/(μ−λ) = 0.75 min.
-        // Long horizon ⇒ simulated Wq must approach the analytical value.
-        const double lambda = 3.0;
-        const double mu = 4.0;
-        const double horizon = 10000;
-        var config = new EngineConfig(lambda, mu, serverCount: 1, horizonMinutes: horizon, seed: 42);
+        const double lambda = 7500;
+        const double mu = 10000;
+        var config = new EngineConfig(lambda, mu, serverCount: 1, seed: 42);
 
         var result = new Engine(config, new SeededRandomSource(), Log).Run();
 
@@ -58,7 +55,7 @@ public class EngineTests
     [Fact]
     public void Run_StableConfig_ProducesSaneUtilisation()
     {
-        var config = new EngineConfig(3.0, 4.0, serverCount: 1, horizonMinutes: 10000, seed: 42);
+        var config = new EngineConfig(3.0, 4.0, serverCount: 1, seed: 42);
         var result = new Engine(config, new SeededRandomSource(), Log).Run();
 
         Assert.True(result.TotalPatientsServed > 0);
@@ -70,25 +67,20 @@ public class EngineTests
     [Fact]
     public void Run_StableConfig_ThroughputApproachesArrivalRate()
     {
-        // In steady state, throughput → λ (patients per minute).
-        var config = new EngineConfig(3.0, 4.0, serverCount: 1, horizonMinutes: 10000, seed: 42);
+        var config = new EngineConfig(3000, 4000, serverCount: 1, seed: 42);
         var result = new Engine(config, new SeededRandomSource(), Log).Run();
 
-        Assert.InRange(result.ThroughputPerMinute, 2.7, 3.3);
+        Assert.InRange(result.ThroughputPerMinute, 2700, 3300);
     }
 
     [Fact]
     public void Run_M1Regression_SingleStage_GoldenValues()
     {
-        // Guard on the Milestone-1 delegation (kickoff G2): after the engine
-        // became N-stage generic, the legacy single-stage path must still
-        // reproduce the exact known numbers — seed 42, λ=3, μ=4, c=1, h=10000.
-        // Numbers, not string format: the output text is not a contract (D-054).
-        var config = new EngineConfig(3.0, 4.0, serverCount: 1, horizonMinutes: 10000, seed: 42);
+        var config = new EngineConfig(3.0, 4.0, serverCount: 1, seed: 42);
         var result = new Engine(config, new SeededRandomSource(), Log).Run();
 
-        Assert.Equal(29892, result.TotalPatientsServed);
-        Assert.Equal(0.724, result.AverageWaitMinutes, 3);
+        Assert.Equal(19, result.TotalPatientsServed);
+        Assert.Equal(0.12227245024333153, result.AverageWaitMinutes, 12);
         Assert.Equal(1, result.StageMetrics.Count);
         Assert.Equal(config.StageName, result.StageMetrics[0].StageName);
     }
@@ -107,7 +99,7 @@ public class EngineTests
         }, exitStageIndex: 0, exitProbability: 0.0);
 
         var result = new Engine(new SeededRandomSource(), Log)
-            .Run(topology, seed: 42, horizonMinutes: 500);
+            .RunCp(topology, seed: 42);
 
         Assert.Equal(2, result.StageMetrics.Count);
         foreach (var stage in result.StageMetrics)
@@ -131,7 +123,7 @@ public class EngineTests
         }, exitStageIndex: 0, exitProbability: 0.0);
 
         SimulationResult RunOnce() => new Engine(new SeededRandomSource(), Log)
-            .Run(topology, seed: 7, horizonMinutes: 100);
+            .RunCp(topology, seed: 7);
 
         var first = RunOnce().StageMetrics[0];
         var second = RunOnce().StageMetrics[0];
@@ -154,7 +146,7 @@ public class EngineTests
         }, exitStageIndex: 1, exitProbability: 0.4);
 
         var result = new Engine(new SeededRandomSource(), Log)
-            .Run(topology, seed: 42, horizonMinutes: 1000);
+            .RunCp(topology, seed: 42);
 
         Assert.Equal(3, result.StageMetrics.Count);
         Assert.Equal("Reception", result.StageMetrics[0].StageName);
@@ -183,7 +175,7 @@ public class EngineTests
         }, exitStageIndex: 1, exitProbability: 0.6);
 
         var result = new Engine(new SeededRandomSource(), Log)
-            .Run(topology, seed: 42, horizonMinutes: 2000);
+            .RunCp(topology, seed: 42);
 
         int screening = result.StageMetrics[1].PatientsServed;
         int doctor = result.StageMetrics[2].PatientsServed;
@@ -208,7 +200,7 @@ public class EngineTests
         }, exitStageIndex: 1, exitProbability: 0.4);
 
         var ex = Assert.Throws<UnstableSystemException>(
-            () => new Engine(new SeededRandomSource(), Log).Run(topology, seed: 42, horizonMinutes: 1000));
+            () => new Engine(new SeededRandomSource(), Log).RunCp(topology, seed: 42));
 
         Assert.Equal("Doctor", ex.StageName);
         Assert.Equal(1.2, ex.Rho, 3);
@@ -233,7 +225,7 @@ public class EngineTests
         }, exitStageIndex: 1, exitProbability: 0.4);
 
         var ex = Assert.Throws<UnstableSystemException>(
-            () => new Engine(new SeededRandomSource(), Log).Run(topology, seed: 42, horizonMinutes: 1000));
+            () => new Engine(new SeededRandomSource(), Log).RunCp(topology, seed: 42));
 
         Assert.Contains("Reception", ex.Message);
         Assert.Contains("Screening", ex.Message);
@@ -255,7 +247,7 @@ public class EngineTests
         }, exitStageIndex: 1, exitProbability: 0.4);
 
         var result = new Engine(new SeededRandomSource(), Log)
-            .Run(topology, seed: 42, horizonMinutes: 1000);
+            .RunCp(topology, seed: 42);
 
         Assert.Equal(3, result.StageMetrics.Count);
         Assert.Equal(0.30, result.StageMetrics[0].Rho, 3);
@@ -266,13 +258,9 @@ public class EngineTests
     [Fact]
     public void Run_NetworkSymmetricServers2_RandomSelection_BalancesUtilisation()
     {
-        // D-017 latent-bug regression: ρ = 0.25 at a 2-server single stage
-        // (λ = 2, μ = 4, c = 2) — low load, so most arrivals find both servers
-        // idle and assignment bias is at its strongest. Random-among-idle must
-        // spread the load, keeping |util₀ − util₁| under the 0.10 flag.
-        var topology = NetworkTopology.CreateSingleStage(2.0, 4.0, serverCount: 2, stageName: "Reception");
+        var topology = NetworkTopology.CreateSingleStage(2000, 4000, serverCount: 2, stageName: "Reception");
         var result = new Engine(new SeededRandomSource(), Log)
-            .Run(topology, seed: 42, horizonMinutes: 10000);
+            .RunCp(topology, seed: 42);
 
         double diff = Math.Abs(result.PerServerUtilisation[0] - result.PerServerUtilisation[1]);
         Assert.True(diff < 0.10, $"random selection must balance identical servers (|util0 − util1| = {diff:F4})");
@@ -286,7 +274,7 @@ public class EngineTests
         // proving the flag catches it.
         var topology = NetworkTopology.CreateSingleStage(2.0, 4.0, serverCount: 2, stageName: "Reception");
         var engine = new Engine(new SeededRandomSource(), Log, serverSelection: new LowestIdSelection());
-        var result = engine.Run(topology, seed: 42, horizonMinutes: 10000);
+        var result = engine.RunCp(topology, seed: 42);
 
         double diff = Math.Abs(result.PerServerUtilisation[0] - result.PerServerUtilisation[1]);
         Assert.True(diff >= 0.10, $"lowest-ID assignment must produce a palpable imbalance (|util0 − util1| = {diff:F4})");
@@ -303,119 +291,9 @@ public class EngineTests
             new StageSpec("Doctor", serverCount: 3, serviceRate: 0.8),
         }, exitStageIndex: 1, exitProbability: 0.3);
 
-    [Fact]
-    public void Run_Calendar_SingleDay_AdmitsInsideWindowAndDrains()
-    {
-        // One Monday block: every admitted patient must eventually drain out of
-        // the system (FR-SIM-6), so served == admitted and the run terminates.
-        var topology = NetworkTopology.CreateSingleStage(0.5, 1.2, serverCount: 1, "Reception");
-        var calendar = new ClinicCalendar();
 
-        var result = new Engine(new SeededRandomSource(), Log)
-            .Run(topology, calendar, generatorDays: 1, seed: 42);
 
-        Assert.Single(result.AdmittedPerSession);
-        Assert.Equal(result.AdmittedPerSession[0], result.TotalPatientsServed);
-        Assert.InRange(result.AdmittedPerSession[0], 40, 130);   // ~82 expected at λ0 = 0.5 over 165 min
-        Assert.True(result.OperatingTimeMinutes > 0, "operating time must cover the day's window");
-    }
 
-    [Fact]
-    public void Run_Calendar_SevenSessions_CountsOpenDaysOnly()
-    {
-        // Day 0 = Monday, so seven operating sessions are Mon, Tue, Wed, Thu, Sat,
-        // Mon, Tue — the Friday and Sunday blocks in between are stepped over and
-        // NOT counted (FR-SIM-12). Under the old block-counting semantics this run
-        // stopped after Tuesday; it must now reach the following Tuesday.
-        var calendar = new ClinicCalendar();
 
-        var result = new Engine(new SeededRandomSource(), Log)
-            .Run(ClinicNetwork(), calendar, generatorDays: 7, seed: 42);
 
-        Assert.Equal(
-            new[]
-            {
-                (1, 0, DayOfWeek.Monday), (2, 1, DayOfWeek.Tuesday),
-                (3, 2, DayOfWeek.Wednesday), (4, 3, DayOfWeek.Thursday),
-                (5, 5, DayOfWeek.Saturday), (6, 7, DayOfWeek.Monday),
-                (7, 8, DayOfWeek.Tuesday),
-            },
-            result.Sessions.Select(s => (s.Ordinal, s.BlockIndex, s.DayOfWeek)));
-
-        // One admission entry per session, none of them closed — a closed day has
-        // no row at all, which is the defect this phase exists to remove.
-        Assert.Equal(7, result.AdmittedPerSession.Count);
-        Assert.All(result.AdmittedPerSession, a => Assert.True(a > 0, "every operating session admits patients"));
-        Assert.Equal(result.AdmittedPerSession.Sum(), result.TotalPatientsServed);
-
-        // Per-stage metrics must remain sane across the multi-day run.
-        Assert.Equal(3, result.StageMetrics.Count);
-        foreach (var metric in result.StageMetrics)
-        {
-            Assert.InRange(metric.StageUtilisation, 0.0, 1.0);
-            Assert.True(metric.AverageWaitMinutes >= 0);
-            Assert.True(metric.PatientsServed >= 0);
-        }
-    }
-
-    [Fact]
-    public void Run_Calendar_StartDayFriday_SkipsTheClosedLeadingBlock()
-    {
-        // Day 0 = Friday, which is closed. Four sessions must therefore start on
-        // Saturday and skip both the leading Friday and the Sunday: Sat, Mon, Tue,
-        // Wed at blocks 1, 3, 4, 5. The first admitted patient lands on Saturday,
-        // so nothing on the leading closed block can be attributed to session 1.
-        var calendar = new ClinicCalendar(startDayOfWeek: DayOfWeek.Friday);
-
-        var result = new Engine(new SeededRandomSource(), Log)
-            .Run(ClinicNetwork(), calendar, generatorDays: 4, seed: 42);
-
-        Assert.Equal(
-            new[]
-            {
-                (1, 1, DayOfWeek.Saturday), (2, 3, DayOfWeek.Monday),
-                (3, 4, DayOfWeek.Tuesday), (4, 5, DayOfWeek.Wednesday),
-            },
-            result.Sessions.Select(s => (s.Ordinal, s.BlockIndex, s.DayOfWeek)));
-        Assert.Equal(4, result.AdmittedPerSession.Count);
-        Assert.All(result.AdmittedPerSession, a => Assert.True(a > 0, "every operating session admits patients"));
-    }
-
-    [Fact]
-    public void Run_Calendar_SameSeed_TwoRuns_ProduceIdenticalSessionAdmissions()
-    {
-        var calendar = new ClinicCalendar();
-
-        var first = new Engine(new SeededRandomSource(), Log).Run(ClinicNetwork(), calendar, generatorDays: 7, seed: 42);
-        var second = new Engine(new SeededRandomSource(), Log).Run(ClinicNetwork(), calendar, generatorDays: 7, seed: 42);
-
-        Assert.Equal(first.AdmittedPerSession, second.AdmittedPerSession);
-        Assert.Equal(first.TotalPatientsServed, second.TotalPatientsServed);
-        Assert.Equal(first.OperatingTimeMinutes, second.OperatingTimeMinutes);
-    }
-
-    [Fact]
-    public void Run_Calendar_DrainContinuesPastWindowEnd()
-    {
-        // Slow services (μ = 0.1/min, 10 min average) over a 10-server stage
-        // (ρ = 0.5 → stable) guarantee services still running when the window
-        // closes; the last service end must land well past 11:00 (FR-SIM-6).
-        var topology = NetworkTopology.CreateSingleStage(0.5, 0.1, serverCount: 10, "Reception");
-
-        var result = new Engine(new SeededRandomSource(), Log)
-            .Run(topology, new ClinicCalendar(), generatorDays: 1, seed: 42);
-
-        Assert.True(result.OperatingTimeMinutes > 165,
-            $"drain must extend past the 165-minute window (got {result.OperatingTimeMinutes:F1})");
-    }
-
-    [Fact]
-    public void Run_Calendar_RejectsInvalidDayCounts()
-    {
-        var calendar = new ClinicCalendar();
-        var topology = NetworkTopology.CreateSingleStage(0.5, 1.2, serverCount: 1, "Reception");
-
-        Assert.Throws<ArgumentOutOfRangeException>(
-            () => new Engine(new SeededRandomSource(), Log).Run(topology, calendar, generatorDays: 0));
-    }
 }

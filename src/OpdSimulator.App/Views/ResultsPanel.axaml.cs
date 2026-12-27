@@ -103,7 +103,7 @@ public partial class ResultsPanel : UserControl
         // Capture the same run before opening any asynchronous picker.
         var rows = _results.CalculationsRows.ToArray();
         var traceEvents = _results.ReportTraceEvents;
-        var include = new CheckBox { Content = "Include all patient records and recorded event rows", Margin = new Avalonia.Thickness(12) };
+        var include = new CheckBox { IsChecked = result.Cp is not null, IsEnabled = result.Cp is null, Content = "Include all patient records and recorded event rows", Margin = new Avalonia.Thickness(12) };
         var confirm = new Button { Content = "Choose destination", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, Margin = new Avalonia.Thickness(12) };
         var dialog = new Window { Title = "Export simulation report", Width = 480, Height = 160, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var panel = new StackPanel();
@@ -111,10 +111,10 @@ public partial class ResultsPanel : UserControl
         panel.Children.Add(confirm);
         dialog.Content = panel;
         confirm.Click += (_, _) => dialog.Close(true);
-        if (!await dialog.ShowDialog<bool>(owner))
-            return;
         try
         {
+            if (!await dialog.ShowDialog<bool>(owner))
+                return;
             var destination = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 SuggestedFileName = "OPD-simulation-report.pdf",
@@ -143,7 +143,7 @@ public partial class ResultsPanel : UserControl
         {
             Log.Error(error, "PDF export failed");
             if (sender is Button button)
-                button.Content = "Export failed — retry";
+                button.Content = "Export failed. Retry";
         }
         finally
         {

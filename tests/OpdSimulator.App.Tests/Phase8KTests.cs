@@ -87,6 +87,8 @@ public class Phase8KTests
     public void SeededFilePresetRestoresPatientRecords()
     {
         var panel = Panel(3);
+        panel.AdvancedIsOptionalEnabled = true;
+        panel.Seed.Value = "42";
         panel.SourceMode = DataSourceMode.FitFromData;
         panel.ApplyLoadedFile(VariablePath());
         panel.ParametersIsOptionalEnabled = true;
@@ -876,10 +878,6 @@ public class Phase8KTests
             StageNames: ["Stage"],
             ServerCounts: [1],
             ManualServiceRates: new double?[] { mu },
-            RunMode.DiagnosticTrace,
-            HorizonMinutes: 600,
-            GeneratorDays: 1,
-            StartDay: DayOfWeek.Monday,
             Seed: seed,
             PExitOverride: null,
             TraceLevelName: "Standard")
@@ -888,10 +886,12 @@ public class Phase8KTests
             ServiceRates = new double?[] { mu },
         };
 
-        var outcome = SimulationCoordinator.Run(parameters, binding: null);
-        Assert.Null(outcome.Error);
-        var samples = outcome.Result!.GeneratedServiceSamplesByStage[0];
-        Assert.NotEmpty(samples);
+        var samples = Enumerable.Range(seed, 300).SelectMany(runSeed =>
+        {
+            var outcome = SimulationCoordinator.Run(parameters with { Seed = runSeed }, binding: null);
+            Assert.Null(outcome.Error);
+            return outcome.Result!.GeneratedServiceSamplesByStage[0];
+        }).ToArray();
         return samples;
     }
 
@@ -986,10 +986,6 @@ public class Phase8KTests
             StageNames: ["Reception", "Screening", "Doctor"],
             ServerCounts: [1, 2, 3],
             ManualServiceRates: new double?[] { 0.5, 0.25, 0.4 },
-            RunMode.DiagnosticTrace,
-            HorizonMinutes: 600,
-            GeneratorDays: 1,
-            StartDay: DayOfWeek.Monday,
             Seed: 42,
             PExitOverride: null,
             TraceLevelName: "Standard")
@@ -1205,19 +1201,16 @@ public class Phase8KTests
         panel.StageRows[0].Servers.Value = "2";
         // Diagnostic trace runs a raw window of minutes, so the sample size is under
         // this test's control; the calendar modes would cap it at one clinic morning.
-        panel.IsDiagnosticTrace = true;
-        panel.Duration = DiagnosticDurationPreset.CustomMinutes;
-        panel.CustomMinutes.Value = "600";
 
         var parameters = panel.TryBuildRunParameters();
         Assert.NotNull(parameters);
-        Assert.Equal(RunMode.DiagnosticTrace, parameters!.RunMode);
 
         var outcome = SimulationCoordinator.Run(parameters, binding: null);
 
         Assert.Null(outcome.Error);
         Assert.NotNull(outcome.Result);
-        var samples = outcome.Result!.GeneratedServiceSamplesByStage[0];
+        var samples = Enumerable.Range(1, 200).SelectMany(seed =>
+            SimulationCoordinator.Run(parameters with { Seed = seed }, null).Result!.GeneratedServiceSamplesByStage[0]).ToArray();
         Assert.NotEmpty(samples);
         Assert.All(samples, v => Assert.True(v > 0, "Gamma support is strictly positive"));
         // The drawn mean must match the resolved μ's mean, i.e. 1/0.5 = 2.
@@ -1254,9 +1247,6 @@ public class Phase8KTests
         panel.StageRows[2].Servers.Value = "3";
         panel.StageRows[1].ServiceFamily = DistributionFamily.Gamma;
         panel.StageRows[1].ServiceShape = "2";
-        panel.IsDiagnosticTrace = true;
-        panel.Duration = DiagnosticDurationPreset.CustomMinutes;
-        panel.CustomMinutes.Value = "600";
         Assert.Equal(DistributionFamily.Gamma, panel.StageRows[1].ServiceFamily);
 
         // The fitted rate this stage resolves to, read back from the binding rather
@@ -1281,7 +1271,8 @@ public class Phase8KTests
         // And the run it produces must not throw, which was the whole defect.
         var outcome = SimulationCoordinator.Run(parameters, panel.Binding);
         Assert.Null(outcome.Error);
-        var samples = outcome.Result!.GeneratedServiceSamplesByStage[1];
+        var samples = Enumerable.Range(1, 200).SelectMany(seed =>
+            SimulationCoordinator.Run(parameters with { Seed = seed }, panel.Binding).Result!.GeneratedServiceSamplesByStage[1]).ToArray();
         Assert.NotEmpty(samples);
         Assert.InRange(samples.Average(), (1.0 / fitted) * 0.8, (1.0 / fitted) * 1.2);
     }
@@ -1343,9 +1334,6 @@ public class Phase8KTests
         panel.ManualMuPerStage.Value = "0.25";
         panel.StageRows[0].ServiceFamily = DistributionFamily.Uniform;
         panel.StageRows[0].ServiceSpread = "0.5";
-        panel.IsDiagnosticTrace = true;
-        panel.Duration = DiagnosticDurationPreset.CustomMinutes;
-        panel.CustomMinutes.Value = "600";
         Assert.Equal(DistributionFamily.Uniform, panel.StageRows[0].ServiceFamily);
 
         var parameters = panel.TryBuildRunParameters();

@@ -8,7 +8,7 @@ using OpdSimulator.App;
 /// Welcome card content (FR-UI-5 / AGENTS §16.6): the two logos, the course
 /// identity and the member list, all read from the single
 /// <see cref="CourseInfo"/> source so the XAML never carries course details.
-/// Logos are resolved eagerly so a missing asset logs a warning instead of
+/// Logos are loaded once on first use so a missing asset logs a warning instead of
 /// crashing at render time (the card degrades to text alone).
 /// </summary>
 public sealed class WelcomeCardViewModel
@@ -31,10 +31,12 @@ public sealed class WelcomeCardViewModel
     };
 
     /// <summary>Gets the University of Karachi logo, or null when unavailable.</summary>
-    public Bitmap? UokLogoImage => BitmapFromAvares(CourseInfo.UokLogoPath);
+    public Bitmap? UokLogoImage => _uokLogo.Value;
+    private readonly Lazy<Bitmap?> _uokLogo = new(() => BitmapFromAvares(CourseInfo.UokLogoPath));
 
     /// <summary>Gets the UBIT/DCS logo, or null when unavailable.</summary>
-    public Bitmap? UbitLogoImage => BitmapFromAvares(CourseInfo.UbitLogoPath);
+    public Bitmap? UbitLogoImage => _ubitLogo.Value;
+    private readonly Lazy<Bitmap?> _ubitLogo = new(() => BitmapFromAvares(CourseInfo.UbitLogoPath));
 
     /// <summary>Gets the full course name.</summary>
     public string CourseName => CourseInfo.CourseName;
@@ -46,6 +48,7 @@ public sealed class WelcomeCardViewModel
     public string CourseIdentity => $"{CourseCode} — {CourseName}";
 
     /// <summary>Gets the instructor's name.</summary>
+    public Uri InstructorLinkedIn => CourseInfo.LinkedIn(Professor);
     public string Professor => CourseInfo.Professor;
 
     /// <summary>Names and initials for the About page, in the same order as the welcome card.</summary>
@@ -64,6 +67,8 @@ public sealed class WelcomeCardViewModel
 public sealed record MemberCredit(string Name)
 {
     /// <summary>First and last initials, including for names with middle words.</summary>
+    public bool HasProfile => CourseInfo.HasProfile(Name);
+    public Uri LinkedIn => CourseInfo.LinkedIn(Name);
     public string Initials
     {
         get

@@ -295,7 +295,6 @@ public class Phase8EFixTests
             row.Servers.Value = "1";
         }
 
-        vm.IsDiagnosticTrace = true;
         return vm;
     }
 

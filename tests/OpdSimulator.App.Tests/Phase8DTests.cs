@@ -18,10 +18,11 @@ public class Phase8DTests
     public void CollapseAll_SetsEverySectionCollapsed()
     {
         var vm = NewVm();
+        Assert.False(vm.IsAdvancedSectionExpanded);
+        vm.ExpandAllCommand.Execute(null);
         Assert.True(vm.IsModelSectionExpanded);
         Assert.True(vm.IsParametersSectionExpanded);
         Assert.True(vm.IsStagesSectionExpanded);
-        Assert.True(vm.IsHorizonSectionExpanded);
         Assert.True(vm.IsAdvancedSectionExpanded);
 
         vm.CollapseAllCommand.Execute(null);
@@ -29,7 +30,6 @@ public class Phase8DTests
         Assert.False(vm.IsModelSectionExpanded);
         Assert.False(vm.IsParametersSectionExpanded);
         Assert.False(vm.IsStagesSectionExpanded);
-        Assert.False(vm.IsHorizonSectionExpanded);
         Assert.False(vm.IsAdvancedSectionExpanded);
     }
 
@@ -44,7 +44,6 @@ public class Phase8DTests
         Assert.True(vm.IsModelSectionExpanded);
         Assert.True(vm.IsParametersSectionExpanded);
         Assert.True(vm.IsStagesSectionExpanded);
-        Assert.True(vm.IsHorizonSectionExpanded);
         Assert.True(vm.IsAdvancedSectionExpanded);
     }
 }

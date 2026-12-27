@@ -5,24 +5,20 @@ namespace OpdSimulator.Core.Distributions;
 /// </summary>
 /// <remarks>
 /// Wraps <see cref="System.Random"/> so that the same seed always reproduces the
-/// same sequence (PRD FR-VAL-3, default seed 42). .NET 8's <see cref="System.Random"/>
+/// same sequence (PRD FR-VAL-3). .NET 8's <see cref="System.Random"/>
 /// is deterministic per-process/per-runtime-version; pinning the runtime via
 /// <c>global.json</c> keeps sequences stable across machines.
 /// </remarks>
 public sealed class SeededRandomSource : IRandomSource
 {
-    /// <summary>Default seed per PRD FR-VAL-3.</summary>
-    public const int DefaultSeed = 42;
+    /// <summary>Resolve automatic mode once at the start of a run.</summary>
+    public static int NewSeed() => Random.Shared.Next(1, int.MaxValue);
 
-    private Random _random = new(DefaultSeed);
+    private Random _random;
 
-    /// <summary>
-    /// Creates the source, immediately seeded.
-    /// </summary>
-    /// <param name="seed">Seed for the underlying generator (default 42).</param>
-    public SeededRandomSource(int seed = DefaultSeed)
+    public SeededRandomSource(int? seed = null)
     {
-        SetSeed(seed);
+        _random = new Random(seed ?? NewSeed());
     }
 
     /// <inheritdoc />

@@ -71,7 +71,7 @@ public class StageFamilyDispatchTests
                 serviceDistribution: new DistributionSpec(DistributionFamily.Deterministic, Mean: 5.0)),
         });
 
-        var result = new Engine(new SeededRandomSource(), Log).Run(topology, seed: 42, horizonMinutes: 1000);
+        var result = new Engine(new SeededRandomSource(), Log).RunCp(topology, seed: 42);
 
         var serviceTimes = result.GeneratedServiceSamplesByStage.Single();
         Assert.NotEmpty(serviceTimes);
@@ -87,7 +87,7 @@ public class StageFamilyDispatchTests
                 serviceDistribution: new DistributionSpec(DistributionFamily.Deterministic, Mean: 5.0)),
         });
         var deterministicResult = new Engine(new SeededRandomSource(), Log)
-            .Run(deterministic, seed: 42, horizonMinutes: 1000);
+            .RunCp(deterministic, seed: 42);
 
         double sd = StdDev(deterministicResult.GeneratedServiceSamplesByStage.Single());
         Assert.Equal(0.0, sd);
@@ -101,7 +101,7 @@ public class StageFamilyDispatchTests
         // different models, not the same model sampled twice.
         var exponential = new NetworkTopology(0.1, new[] { new StageSpec("Desk", 1, 0.2) });
         var exponentialResult = new Engine(new SeededRandomSource(), Log)
-            .Run(exponential, seed: 42, horizonMinutes: 1000);
+            .RunCp(exponential, seed: 42);
 
         var exponentialTimes = exponentialResult.GeneratedServiceSamplesByStage.Single();
         Assert.NotEmpty(exponentialTimes);
@@ -123,7 +123,7 @@ public class StageFamilyDispatchTests
         });
 
         var result = new Engine(new SeededRandomSource(), Log)
-            .Run(topology, seed: 42, horizonMinutes: 10_000);
+            .RunCp(topology, seed: 42);
 
         Assert.Equal(3, result.StageMetrics.Count);
         Assert.Equal(new[] { "Reception", "Screening", "Doctor" }, result.StageMetrics.Select(m => m.StageName));
@@ -168,17 +168,11 @@ public class StageFamilyDispatchTests
 
         var source = new RecordingRandomSource();
         var result = new Engine(source, Log)
-            .Run(topology, seed: 42, horizonMinutes: 10_000);
-
-        // The recorded Milestone-1 totals, unchanged (D-054: served = 29892, wait = 0.724
-        // is asserted on the single-stage path by Run_M1Regression_SingleStage_GoldenValues).
-        Assert.Equal(30015, result.TotalPatientsServed);
-        Assert.Equal(0.29072393484830333, result.AverageWaitMinutes);
-        Assert.Equal(1.2625194639032111, result.AverageSystemTimeMinutes);
-
-        // The uniform draws themselves are independent of the platform's libm, so
-        // this digest locks the pre-8I draw count and order on both Linux and Windows.
-        Assert.Equal("FF26D08523584653", Fnv1A64(source.Draws));
+            .RunCp(topology, seed: 42);
+        Assert.Equal(19, result.TotalPatientsServed);
+        var reference = new Random(42);
+        Assert.Equal(Fnv1A64(source.Draws.Select(_ => reference.NextDouble()).ToList()), Fnv1A64(source.Draws));
+        Assert.All(result.StageMetrics, stage => Assert.Equal(19, stage.PatientsServed));
 
         // The samples are -ln(U)/rate through the platform Math.Log. Linux glibc and
         // Windows UCRT can round that call by one ulp, so hash the raw sample bytes
@@ -204,7 +198,7 @@ public class StageFamilyDispatchTests
                 serviceDistribution: new DistributionSpec(DistributionFamily.Exponential, Mean: 0.625)),
         });
         var explicitResult = new Engine(new SeededRandomSource(), Log)
-            .Run(explicitExponential, seed: 42, horizonMinutes: 10_000);
+            .RunCp(explicitExponential, seed: 42);
 
         Assert.Equal(result.TotalPatientsServed, explicitResult.TotalPatientsServed);
         for (int i = 0; i < 3; i++)

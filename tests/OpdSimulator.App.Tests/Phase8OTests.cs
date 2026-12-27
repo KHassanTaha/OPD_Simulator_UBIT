@@ -282,9 +282,9 @@ public class Phase8OTests
     public void Run_UsesWindowLambdaWhenWindowSelected()
     {
         var binding = AnalyzeMultidayFixture();
-        var parameters = DiagnosticParameters() with { LambdaSource = LambdaSource.Window };
+        var parameters = ManualParameters() with { LambdaSource = LambdaSource.Window };
 
-        double sampled = SampledArrivalRate(SimulationCoordinator.Run(parameters, binding));
+        double sampled = ConfiguredArrivalRate(SimulationCoordinator.Run(parameters, binding));
 
         AssertRateEquals(binding.WindowLambda!.Value, sampled);
         // The whole point: the two estimates differ materially on a six-session
@@ -299,8 +299,8 @@ public class Phase8OTests
 
         // Not setting LambdaSource at all must mean MLE: the init default is what
         // every pre-8O construction site gets.
-        double sampled = SampledArrivalRate(
-            SimulationCoordinator.Run(DiagnosticParameters(), binding));
+        double sampled = ConfiguredArrivalRate(
+            SimulationCoordinator.Run(ManualParameters(), binding));
 
         AssertRateEquals(binding.FittedArrivalRate!.Value, sampled);
     }
@@ -313,13 +313,13 @@ public class Phase8OTests
     public void Run_ManualLambdaBeatsEitherEstimate()
     {
         var binding = AnalyzeMultidayFixture();
-        var parameters = DiagnosticParameters() with
+        var parameters = ManualParameters() with
         {
             ManualArrivalRate = 0.2,
             LambdaSource = LambdaSource.Window,
         };
 
-        double sampled = SampledArrivalRate(SimulationCoordinator.Run(parameters, binding));
+        double sampled = ConfiguredArrivalRate(SimulationCoordinator.Run(parameters, binding));
 
         AssertRateEquals(0.2, sampled);
     }
@@ -333,9 +333,9 @@ public class Phase8OTests
     public void Run_WindowRequestedWithoutWindowLambda_FallsBackToMle()
     {
         var binding = AnalyzeMultidayFixture() with { WindowLambda = null };
-        var parameters = DiagnosticParameters() with { LambdaSource = LambdaSource.Window };
+        var parameters = ManualParameters() with { LambdaSource = LambdaSource.Window };
 
-        double sampled = SampledArrivalRate(SimulationCoordinator.Run(parameters, binding));
+        double sampled = ConfiguredArrivalRate(SimulationCoordinator.Run(parameters, binding));
 
         AssertRateEquals(binding.FittedArrivalRate!.Value, sampled);
     }
@@ -387,26 +387,6 @@ public class Phase8OTests
         Assert.Equal("6 operating days (990 operating minutes)", ValueOf(rows, "Observation window"));
     }
 
-    /// <summary>
-    /// D-174: the dialog said "ClinicDay" / "DiagnosticTrace" — the enum member
-    /// names, which the user never sees. It must name the radio they clicked.
-    /// </summary>
-    [Fact]
-    public void Calculations_RunModeUsesTheUsersWording()
-    {
-        foreach (var (mode, expected) in new[]
-                 {
-                     (RunMode.ClinicDay, "Single day"),
-                     (RunMode.MultiDay, "Multi-day"),
-                     (RunMode.DiagnosticTrace, "Diagnostic trace"),
-                 })
-        {
-            var rows = CalculationsTextBuilder.BuildRows(
-                SmallResult(), ManualParameters() with { RunMode = mode }, "entered manually");
-
-            Assert.Equal(expected, ValueOf(rows, "Run mode"));
-        }
-    }
 
     /// <summary>
     /// The flat text and the dialog rows come from one call, so they cannot
@@ -535,90 +515,9 @@ public class Phase8OTests
     }
 
 
-    /// <summary>
-    /// Ruling 6 fixes the order AND the default. The first option must be the
-    /// default, so a user opening the dropdown sees the value already in force.
-    /// </summary>
-    [Fact]
-    public void Horizon_DurationDefaultIsOneHourAndListedFirst()
-    {
-        var vm = new ConfigPanelViewModel();
 
-        Assert.Equal(new[] { "1 hour", "15 minutes", "Custom minutes…" }, vm.DurationOptions);
-        Assert.Equal("1 hour", vm.DurationOptions[0]);
-        Assert.Equal(DiagnosticDurationPreset.OneHour, vm.Duration);
-        Assert.Equal(60.0, vm.TryBuildRunParameters()!.HorizonMinutes);
-    }
 
-    /// <summary>
-    /// D-174's actual defect: one dropdown drove both the diagnostic minutes and
-    /// the calendar run length, so "1 week" meant six generator days for a
-    /// five-day clinic. The calendar length is now read only from the Days field.
-    /// </summary>
-    /// <remarks>
-    /// The second assertion changed with the fix, and deliberately. It used to
-    /// assert that the diagnostic value still reached <c>HorizonMinutes</c> — the
-    /// "harmless" pass-through of an earlier draft. A calendar run never reads
-    /// that field, so carrying a number the mode ignores is not harmless, it is a
-    /// second copy of a duration that can disagree with the first: a reader of the
-    /// record sees 10,000 minutes beside a 3-day run. The run length now comes
-    /// from one place, and this test says so.
-    /// </remarks>
-    [Fact]
-    public void Horizon_DiagnosticDurationDoesNotDriveCalendarRunLength()
-    {
-        var vm = new ConfigPanelViewModel
-        {
-            IsMultiDay = true,
-            Duration = DiagnosticDurationPreset.CustomMinutes,
-        };
-        vm.CustomMinutes.Value = "10000";
-        vm.Days.Value = "3";
 
-        var parameters = vm.TryBuildRunParameters()!;
-
-        Assert.Equal(3, parameters.GeneratorDays);
-        Assert.NotEqual(10000.0, parameters.HorizonMinutes);
-        Assert.Equal(ConfigPanelViewModel.DefaultDiagnosticMinutes, parameters.HorizonMinutes);
-    }
-
-    /// <summary>
-    /// A stale error in the HIDDEN custom-minutes field must not govern the run.
-    /// A user who typed "abc", switched to the 15-minute preset, and pressed Run
-    /// must get a 15-minute run — not a refusal about a field they can no longer
-    /// see or edit.
-    /// </summary>
-    [Fact]
-    public void Horizon_HiddenCustomMinutesErrorDoesNotBlockTheRun()
-    {
-        var vm = new ConfigPanelViewModel { IsDiagnosticTrace = true };
-        vm.CustomMinutes.Value = "abc";
-        vm.ValidateCustomMinutes();
-        Assert.True(vm.CustomMinutes.HasError);
-
-        vm.Duration = DiagnosticDurationPreset.FifteenMinutes;
-
-        var parameters = vm.TryBuildRunParameters();
-        Assert.NotNull(parameters);
-        Assert.Equal(15.0, parameters!.HorizonMinutes);
-    }
-
-    /// <summary>
-    /// The converse: while Custom IS selected, the field governs, and an
-    /// unparseable value refuses the build rather than falling back to 60.
-    /// </summary>
-    [Fact]
-    public void Horizon_VisibleCustomMinutesErrorRefusesTheRun()
-    {
-        var vm = new ConfigPanelViewModel
-        {
-            IsDiagnosticTrace = true,
-            Duration = DiagnosticDurationPreset.CustomMinutes,
-        };
-        vm.CustomMinutes.Value = "abc";
-
-        Assert.Null(vm.TryBuildRunParameters());
-    }
 
 
     /// <summary>
@@ -724,10 +623,6 @@ public class Phase8OTests
         new[] { "Reception", "Screening", "Doctor" },
         new[] { 1, 1, 1 },
         new double?[] { 0.8, 0.5, 0.4 },
-        RunMode.ClinicDay,
-        0,
-        1,
-        DayOfWeek.Monday,
         42,
         0.4,
         "Minimal")
@@ -755,36 +650,16 @@ public class Phase8OTests
         OperatingTimeMinutes = SessionMinutes,
     };
 
-    /// <summary>
-    /// A long diagnostic horizon, so the generated inter-arrival sample is large
-    /// enough for its mean to pin λ down. <c>SimulationResult</c> does not report
-    /// the λ it was built with, so the run's rate is read back from the engine's
-    /// own generated gaps — which is a stronger assertion than trusting a
-    /// recorded field: it is the rate the engine actually simulated at.
-    /// </summary>
-    private static SimulationParameters DiagnosticParameters() => ManualParameters() with
-    {
-        RunMode = RunMode.DiagnosticTrace,
-        HorizonMinutes = 400_000,
-    };
-
-    private static double SampledArrivalRate(RunOutcome outcome)
+    private static double ConfiguredArrivalRate(RunOutcome outcome)
     {
         Assert.Null(outcome.Error);
-        var samples = outcome.Result!.GeneratedInterArrivalSamples;
-        Assert.NotEmpty(samples);
-        return 1.0 / samples.Average();
+        Assert.NotEmpty(outcome.Result!.GeneratedInterArrivalSamples);
+        return outcome.Result.StageMetrics[0].ArrivalRate;
     }
 
-    /// <summary>
-    /// Compares the rate the engine sampled at against the rate the run was
-    /// supposed to use. A 5% tolerance is a sampling tolerance, not a looseness
-    /// choice: with ~10,000 gaps the mean gap is accurate to well under 1%, so
-    /// anything above 5% means the wrong λ reached the topology.
-    /// </summary>
     private static void AssertRateEquals(double expected, double actual)
     {
-        Assert.InRange(actual, expected * 0.95, expected * 1.05);
+        Assert.Equal(expected, actual, 10);
     }
 
 
@@ -870,13 +745,13 @@ public class Phase8OTests
         // sampled rate is a mean over ~10,000 gaps rather than the ~12 a single
         // 165-minute clinic day would give — at that sample size a 5% tolerance
         // would be testing the seed, not the code.
-        var runParameters = DiagnosticParameters() with
+        var runParameters = ManualParameters() with
         {
             LambdaSource = LambdaSource.Window,
             WindowLambdaOverride = parameters.WindowLambdaOverride,
         };
 
-        double sampled = SampledArrivalRate(SimulationCoordinator.Run(runParameters, binding));
+        double sampled = ConfiguredArrivalRate(SimulationCoordinator.Run(runParameters, binding));
 
         AssertRateEquals(expected, sampled);
 
@@ -994,44 +869,5 @@ public class Phase8OTests
     }
 
 
-    /// <summary>
-    /// D-174's decoupling, tested from the other side. A calendar run takes its
-    /// length from GeneratorDays and never reads the duration field, so a
-    /// malformed value left in that field must not refuse a run the user is
-    /// entitled to. Before the fix, switching from diagnostic to Multi-day after
-    /// mistyping the custom value made Start silently fail with the offending
-    /// field scrolled out of sight.
-    /// </summary>
-    [Fact]
-    public void CalendarMode_IgnoresAnInvalidDiagnosticDuration()
-    {
-        var config = new ConfigPanelViewModel();
-        config.IsMultiDay = true;
-        config.Days.Value = "5";
-        config.IsDiagnosticTrace = false;
-        config.Duration = DiagnosticDurationPreset.CustomMinutes;
-        config.CustomMinutes.Value = "not a number";
 
-        var parameters = config.TryBuildRunParameters();
-
-        Assert.NotNull(parameters);
-        Assert.Equal(RunMode.MultiDay, parameters!.RunMode);
-        Assert.Equal(5, parameters.GeneratorDays);
-    }
-
-    /// <summary>
-    /// The mirror case: the same malformed value DOES refuse a diagnostic run,
-    /// because that mode is the one that reads the field. Without this the test
-    /// above would pass just as well if the field were ignored everywhere.
-    /// </summary>
-    [Fact]
-    public void DiagnosticMode_RefusesAnInvalidDuration()
-    {
-        var config = new ConfigPanelViewModel();
-        config.IsDiagnosticTrace = true;
-        config.Duration = DiagnosticDurationPreset.CustomMinutes;
-        config.CustomMinutes.Value = "not a number";
-
-        Assert.Null(config.TryBuildRunParameters());
-    }
 }

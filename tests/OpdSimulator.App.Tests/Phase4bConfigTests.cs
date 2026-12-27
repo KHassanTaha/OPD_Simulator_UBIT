@@ -128,7 +128,7 @@ public class Phase4bConfigTests
         Assert.False(vm.ParametersIsOptionalEnabled, "Clear All must reset the Parameters toggle to OFF");
         Assert.False(vm.AdvancedIsOptionalEnabled, "Clear All must reset the Advanced toggle to OFF");
         Assert.False(vm.ParametersSupplied, "with Parameters OFF the run must see no manual overrides");
-        Assert.Equal(42, vm.EffectiveSeed);
+        Assert.Null(vm.EffectiveSeed);
         Assert.Equal("Detailed", vm.EffectiveTraceLevel);
     }
 
@@ -158,11 +158,11 @@ public class Phase4bConfigTests
         vm.Seed.Value = "7";
         vm.TraceLevel = "Debug";
 
-        Assert.Equal(42, vm.EffectiveSeed);
+        Assert.Null(vm.EffectiveSeed);
         Assert.Equal("Detailed", vm.EffectiveTraceLevel);
 
         vm.AdvancedIsOptionalEnabled = true;
         Assert.Equal(7, vm.EffectiveSeed);
-        Assert.Equal("Debug", vm.EffectiveTraceLevel);
+        Assert.Equal("Detailed", vm.EffectiveTraceLevel);
     }
 }

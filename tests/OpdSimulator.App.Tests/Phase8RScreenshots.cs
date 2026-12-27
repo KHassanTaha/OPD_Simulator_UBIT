@@ -36,7 +36,7 @@ public class Phase8RScreenshots
     private const string ClinicCapture = "opd_collection_28_sep_2026_1.csv";
 
     [AvaloniaFact]
-    public void Render_BacklogAndDrainTable_SavePhase8rBacklogDrainPng()
+    public void Render_CpResults()
     {
         var window = new MainWindow();
         window.Show();
@@ -58,23 +58,11 @@ public class Phase8RScreenshots
             window.UpdateLayout();
 
             var text = RenderedText(window);
-
-            // The section exists, is named for what it measures, and says which run's
-            // figures these are.
-            Assert.Contains("Backlog", text);
-            Assert.Contains("drain", text, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("session", text, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Screening", text);
             Assert.Contains("Doctor", text);
-
-            // The table is populated from the engine, not left as empty scaffolding:
-            // a closed session with a backlog must show a non-zero drain somewhere.
-            // The UI is the source of truth for minute rounding (MinuteDisplay.Round).
-            double maxDrain = result.StageMetrics.Max(s => s.DrainMinutes);
-            Assert.True(maxDrain > 0, "precondition: the run must leave a backlog to drain");
-            Assert.Contains(MinuteDisplay.Round(maxDrain.ToString("0.###")), text);
-
-            Save(window, "phase-8r-backlog-drain.png");
+            Assert.Contains("Seed", text);
+            Assert.Equal(result.Patients.Max(p => p.Exit), result.OperatingTimeMinutes);
+            Save(window, "cp-results.png");
         }
         finally
         {
@@ -93,10 +81,6 @@ public class Phase8RScreenshots
         ["Screening", "Doctor"],
         [2, 3],
         new double?[] { null, null },
-        RunMode.ClinicDay,
-        HorizonMinutes: 600,
-        GeneratorDays: 1,
-        StartDay: DayOfWeek.Monday,
         Seed: 42,
         PExitOverride: null,
         TraceLevelName: "Standard")

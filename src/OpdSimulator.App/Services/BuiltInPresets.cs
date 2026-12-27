@@ -23,8 +23,6 @@ public static class BuiltInPresets
         StandardClinicDay(),
         SingleStageClinic(),
         BusyClinicDay(),
-        FiveDayClinicWeek(),
-        DiagnosticTrace(),
     };
 
     private static Preset StandardClinicDay() => new()
@@ -42,7 +40,6 @@ public static class BuiltInPresets
             Stage("Clinic", servers: "1", mu: "0.5"),
         };
         config.PExit = null;
-        config.RunMode = "ClinicDay";
 
         return new Preset { Name = "Single-Stage Clinic", Config = config };
     }
@@ -50,30 +47,8 @@ public static class BuiltInPresets
     private static Preset BusyClinicDay()
     {
         var config = ThreeStageConfig(lambda: "0.45", pExit: "0.3");
-        config.RunMode = "ClinicDay";
 
         return new Preset { Name = "Busy Clinic Day", Config = config };
-    }
-
-    private static Preset FiveDayClinicWeek()
-    {
-        var config = ThreeStageConfig(lambda: "0.2", pExit: "0.4");
-        config.RunMode = "MultiDay";
-        config.Days = "5";
-        config.StartDay = "Monday";
-
-        return new Preset { Name = "Five-Day Clinic Week", Config = config };
-    }
-
-    private static Preset DiagnosticTrace()
-    {
-        var config = ThreeStageConfig(lambda: "0.2", pExit: "0.4");
-        config.RunMode = "DiagnosticTrace";
-        config.Duration = "OneHour";
-        config.TraceLevel = "Debug";
-        config.AdvancedOptional = true;
-
-        return new Preset { Name = "Diagnostic Trace — One Hour", Config = config };
     }
 
     private static PresetConfig ThreeStageConfig(
@@ -96,12 +71,6 @@ public static class BuiltInPresets
             Stage("Screening", servers: "2", mu: "0.25"),
             Stage("Doctor", servers: "3", mu: "0.2"),
         },
-        RunMode = "ClinicDay",
-        Days = "5",
-        StartDay = "Monday",
-        Duration = "OneHour",
-        CustomMinutes = "10000",
-        RandomSeed = "42",
         TraceLevel = "Detailed",
         ParametersOptional = true,
         AdvancedOptional = false,

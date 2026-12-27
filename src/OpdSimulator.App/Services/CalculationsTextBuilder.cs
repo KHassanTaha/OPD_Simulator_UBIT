@@ -78,20 +78,6 @@ public static class CalculationsTextBuilder
     private static string Percent(double value) =>
         (value * 100).ToString("0.00", CultureInfo.InvariantCulture) + "%";
 
-    /// <summary>
-    /// The run mode as the user named it on the Horizon radios (D-174).
-    /// </summary>
-    /// <param name="mode">The recorded mode, or null when no run is recorded.</param>
-    /// <returns>A user-facing label, never the enum member name.</returns>
-    private static string RunModeLabel(RunMode? mode) =>
-        mode switch
-        {
-            RunMode.ClinicDay => "Single day",
-            RunMode.MultiDay => "Multi-day",
-            RunMode.DiagnosticTrace => "Diagnostic trace",
-            _ => "(not recorded)",
-        };
-
     /// <summary>Culture-invariant fixed-point, used for rates and times.</summary>
     private static string Num(double value, int decimals = 4) =>
         value.ToString("F" + decimals.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
@@ -187,22 +173,11 @@ public static class CalculationsTextBuilder
         Field(text, "Parameter source", string.IsNullOrWhiteSpace(sourceDescription)
             ? "(not recorded)"
             : sourceDescription!);
-        Field(text, "Random seed", parameters?.Seed.ToString(CultureInfo.InvariantCulture) ?? "(not recorded)");
-
-        // D-174: the enum member name is an implementation detail ("ClinicDay"
-        // is what the class is called). The user picked from three radios, so the
-        // label says what they picked.
-        Field(text, "Run mode", RunModeLabel(parameters?.RunMode));
-        if (parameters is not null)
+        Field(text, "Random seed", result.Seed.ToString(CultureInfo.InvariantCulture));
+        Field(text, "Run mode", CpReport.Title);
+        if (result.Cp is not null)
         {
-            Field(text, "Start day", parameters.StartDay.ToString());
-            Field(text, "Operating sessions", parameters.GeneratorDays.ToString(CultureInfo.InvariantCulture));
-            if (parameters.RunMode == RunMode.DiagnosticTrace)
-            {
-                // Named "Duration" to match the dropdown the user set it in.
-                Field(text, "Duration (arrival window)", $"{Num(parameters.HorizonMinutes, 2)} min");
-            }
-
+            Field(text, "Stopping rule", CpReport.Summary(result));
         }
 
         Section(text, "ARRIVAL PROCESS");

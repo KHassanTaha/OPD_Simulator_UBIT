@@ -109,6 +109,8 @@
                                FontSize="21"
                                FontWeight="Bold"
                                Foreground="{DynamicResource BrushTextPrimary}"/>
+                    <TextBlock Text="{Binding PatientSummary}" IsVisible="{Binding HasCalculations}"
+                               TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextPrimary}"/>
                     <TextBlock Text="{Binding ModelSummary}" TextWrapping="Wrap" FontWeight="SemiBold"
                                Foreground="{DynamicResource BrushBrandGreenDark}"
                                ToolTip.Tip="Configured model: external arrivals / service / servers. M = exponential, D = fixed, G = general. Downstream arrivals follow routing."/>
@@ -148,7 +150,7 @@
                                ToolTip.Tip="Widget visibility is remembered; configuration and results are not"/>
                     <UniformGrid Columns="2">
                         <CheckBox IsChecked="{Binding ShowMetrics, Mode=TwoWay}" Content="Metrics"/>
-                        <CheckBox IsChecked="{Binding ShowChiSquare, Mode=TwoWay}" Content="Chi-square"/>
+                        <CheckBox IsVisible="{Binding HasInputFits}" IsChecked="{Binding ShowChiSquare, Mode=TwoWay}" Content="Chi-square"/>
                         <CheckBox IsChecked="{Binding ShowUtilisation, Mode=TwoWay}" Content="Utilisation"/>
                         <CheckBox IsChecked="{Binding ShowQueueLength, Mode=TwoWay}" Content="Queue length"/>
                         <CheckBox IsChecked="{Binding ShowBusyStatus, Mode=TwoWay}" Content="Stage busy status"/>
@@ -196,44 +198,6 @@
                 </StackPanel>
             </Grid>
 
-            <Expander x:Name="JourneyExpander" Header="Patient Gantt chart" IsVisible="{Binding HasCalculations}"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <controls:JourneyView DataContext="{Binding ReportResult}" IsVisible="{Binding #JourneyExpander.IsExpanded}"/>
-            </Expander>
-
-            <Expander x:Name="ServerExpander" Header="Server Gantt chart" IsVisible="{Binding HasCalculations}"
-                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-                <controls:JourneyView ShowServers="True" DataContext="{Binding ReportResult}" IsVisible="{Binding #ServerExpander.IsExpanded}"/>
-            </Expander>
-
-            <Border Classes="PanelCard" IsVisible="{Binding HasPriorityResults}">
-                <StackPanel Spacing="10">
-                    <TextBlock Text="Priority analysis" FontWeight="Bold" FontSize="17"/>
-                    <TextBlock Text="Priority 1 is highest. Times describe completed patients; interruptions include all admitted patients." Classes="Caption" TextWrapping="Wrap"/>
-                    <ItemsControl ItemsSource="{Binding PriorityResults}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Classes="KpiCard" Margin="0,3">
-                                    <StackPanel Spacing="4">
-                                        <TextBlock FontWeight="SemiBold" Text="{Binding Priority, StringFormat='Priority {0}'}"/>
-                                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
-                                            <TextBlock Text="{Binding Arrivals, StringFormat='Arrivals {0}'}"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding Completed, StringFormat='Completed {0}'}"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding Blocked, StringFormat='Blocked {0}'}"/>
-                                            <TextBlock Grid.Column="3" Text="{Binding Interruptions, StringFormat='Interruptions {0}'}"/>
-                                        </Grid>
-                                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
-                                            <TextBlock Text="{Binding AverageWait, StringFormat='Wait {0:F0} min'}"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding AverageSystemTime, StringFormat='System {0:F0} min'}"/>
-                                            <TextBlock Grid.Column="2" Text="{Binding MaximumWait, StringFormat='Max wait {0:F0} min'}"/>
-                                        </Grid>
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
             <!-- Metrics widget (FR-STAT-6/7). -->
             <Border IsVisible="{Binding ShowMetrics}"
                     Classes="PanelCard">
@@ -272,7 +236,82 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                </StackPanel>
+            </Border>
 
+            <Border Classes="PanelCard" IsVisible="{Binding HasCpReport}">
+                <StackPanel Spacing="8">
+                    <TextBlock FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Text="How the patient limit was calculated"/>
+                    <ItemsControl ItemsSource="{Binding CpDetails.Steps}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:CompileBindings="False">
+                                <Border Padding="10,7" BorderBrush="{DynamicResource BrushBorderSubtle}" BorderThickness="0,0,0,1">
+                                    <Grid ColumnDefinitions="130,*" ColumnSpacing="12">
+                                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Foreground="{DynamicResource BrushBrandGreenDark}" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Detail}" TextWrapping="Wrap"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="Caption" Text="Run records • Times in minutes" />
+                    <ItemsControl ItemsSource="{Binding CpDetails.Tables}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:CompileBindings="False">
+                                <Expander Header="{Binding Name}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Header}" FontFamily="Consolas,DejaVu Sans Mono" FontWeight="Bold" Margin="12,4"/>
+                                            <ListBox MaxHeight="275" FontFamily="Consolas,DejaVu Sans Mono" ItemsSource="{Binding Lines}"/>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </Expander>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <Expander x:Name="JourneyExpander" Header="Patient Gantt chart" IsVisible="{Binding HasCalculations}"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <controls:JourneyView DataContext="{Binding ReportResult}" IsVisible="{Binding #JourneyExpander.IsExpanded}"/>
+            </Expander>
+
+            <Expander x:Name="ServerExpander" Header="Server Gantt chart" IsVisible="{Binding HasCalculations}"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <controls:JourneyView ShowServers="True" DataContext="{Binding ReportResult}" IsVisible="{Binding #ServerExpander.IsExpanded}"/>
+            </Expander>
+
+            <Border Classes="PanelCard" IsVisible="{Binding HasPriorityResults}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Priority analysis" FontWeight="Bold" FontSize="17"/>
+                    <TextBlock Text="Priority 1 is highest. Times describe completed patients; interruptions include all admitted patients." Classes="Caption" TextWrapping="Wrap"/>
+                    <ItemsControl ItemsSource="{Binding PriorityResults}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Classes="KpiCard" Margin="0,3">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock FontWeight="SemiBold" Text="{Binding Priority, StringFormat='Priority {0}'}"/>
+                                        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding Arrivals, StringFormat='Arrivals {0}'}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Completed, StringFormat='Completed {0}'}"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Blocked, StringFormat='Blocked {0}'}"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding Interruptions, StringFormat='Interruptions {0}'}"/>
+                                        </Grid>
+                                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                                            <TextBlock Text="{Binding AverageWait, StringFormat='Wait {0:F0} min'}"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding AverageSystemTime, StringFormat='System {0:F0} min'}"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding MaximumWait, StringFormat='Max wait {0:F0} min'}"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+            <Border IsVisible="{Binding ShowMetrics}" Classes="PanelCard">
+                <StackPanel Spacing="{DynamicResource SpaceM}">
                     <TextBlock Text="Per stage   ·   Wq = mean wait (min)   ·   ρ = expected load   ·   U = observed utilization" TextWrapping="Wrap"
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource BrushTextPrimary}"/>
@@ -321,7 +360,7 @@
                          when arrivals stopped, and how long each stage took to clear
                          it. A "#" column per the 8Q.5 listing rule, and a Basis
                          column so a multi-day average is never read as one day. -->
-                    <StackPanel Spacing="{DynamicResource SpaceS}" Margin="0,12,0,0">
+                    <StackPanel IsVisible="{Binding !HasCpReport}" Spacing="{DynamicResource SpaceS}" Margin="0,12,0,0">
                         <TextBlock Text="Backlog and drain"
                                    FontWeight="SemiBold"
                                    Foreground="{DynamicResource BrushTextPrimary}"/>
@@ -593,14 +632,14 @@
 
             <!-- Group heading: Statistical Validation (Phase 8D.1) — the
                  input-side chi-square table below. -->
-            <TextBlock Text="Statistical Validation"
+            <TextBlock IsVisible="{Binding ShowFitTable}" Text="Statistical Validation"
                        FontSize="{DynamicResource FontSizeTitle}"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource BrushTextPrimary}"
                        Margin="0,6,0,0"/>
 
             <!-- Chi-square widget (FR-STAT-8). -->
-            <Border IsVisible="{Binding ShowChiSquare}"
+            <Border IsVisible="{Binding ShowFitTable}"
                     Classes="PanelCard">
                 <StackPanel Spacing="{DynamicResource SpaceS}">
                     <TextBlock Text="{Binding ChiSquareCaption}"
