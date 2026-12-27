@@ -25,6 +25,9 @@ public sealed class CpReport
 
     private static string Time(double x) => x.ToString("F6", CultureInfo.InvariantCulture);
 
+    private static string Probability(double p) =>
+        p.ToString(p is > 0 and < 0.0000000005 ? "E4" : "F9", CultureInfo.InvariantCulture);
+
     public CpReport(SimulationResult result)
     {
         var cp = result.Cp!;
@@ -32,8 +35,8 @@ public sealed class CpReport
         Steps = new CpStep[]
         {
             new("Arrival rate", $"λ = {rate} patients per minute. The Poisson mean covers one minute."),
-            new("Probability", $"P(X = x) = exp(−λ) × λ^x / x!   •   P(0) = {cp.Rows[0].Probability:F9}"),
-            new("Next count", $"P(1) = P(0) × λ = {cp.Rows[1].Probability:F9}"),
+            new("Probability", $"P(X = x) = exp(−λ) × λ^x / x!   •   P(0) = {Probability(cp.Rows[0].Probability)}"),
+            new("Next count", $"P(1) = P(0) × λ = {Probability(cp.Rows[1].Probability)}"),
             new("Cumulative probability", $"CP(x) = CP(x − 1) + P(X = x). Start with CP(0) = P(0)."),
             new("Patient limit", $"CP({cp.Count - 1}) = {cp.Rows[^2].Cumulative:F9}. CP({cp.Count}) first rounds to 1.000000000. Generate {cp.Count} patients."),
             new("Final departure", $"{result.OperatingTimeMinutes:F3} min. All patients have exited and the event list is empty. Seed {result.Seed}.")

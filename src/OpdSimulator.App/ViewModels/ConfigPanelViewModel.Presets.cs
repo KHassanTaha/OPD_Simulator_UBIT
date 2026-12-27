@@ -261,6 +261,7 @@ public partial class ConfigPanelViewModel
             // that still cannot supply its file sets the message again below.
             ClearPresetMissingFileStatus();
             var preset = PresetStore.Load(name);
+            if (Binding is not null) ClearLoadedFile();
             if (preset.Config is not null)
             {
                 PresetMapping.Apply(preset.Config, this);
@@ -285,7 +286,7 @@ public partial class ConfigPanelViewModel
             }
             else if (File.Exists(preset.DataFile))
             {
-                ApplyLoadedFile(preset.DataFile!);
+                LoadFileWithCurrentParameters(preset.DataFile!);
                 if (LoadedFilePath is not null)
                 {
                     SetPresetStatus($"Loaded preset '{name}' and its data file.", isError: false);

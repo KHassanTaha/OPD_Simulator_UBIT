@@ -107,7 +107,7 @@ public class Phase8KTests
 
         var restored = Panel(1);
         PresetMapping.Apply(PresetMapping.Capture(panel), restored);
-        restored.ApplyLoadedFile(VariablePath());
+        restored.LoadFileWithCurrentParameters(VariablePath());
         restored.ApplyAutoFit(AutoFitService.Fit(restored.Binding!, 0.05));
         var after = SimulationCoordinator.Run(restored.TryBuildRunParameters()!, restored.Binding);
         Assert.Null(after.Error);

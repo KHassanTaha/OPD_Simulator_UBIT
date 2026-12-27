@@ -240,11 +240,11 @@
                                         Spacing="{DynamicResource SpaceM}">
                                 <RadioButton GroupName="ParamMode"
                                              Content="Rate-wise"
-                                             ToolTip.Tip="Enter λ and μ as events per minute (default)"
+                                             ToolTip.Tip="Enter λ and μ as patients per selected time unit"
                                              IsChecked="{Binding IsRateWise, Mode=TwoWay}"/>
                                 <RadioButton GroupName="ParamMode"
                                              Content="Mean-wise"
-                                             ToolTip.Tip="Enter 1/λ and 1/μ as minutes per event"
+                                             ToolTip.Tip="Enter the mean time per patient in the selected unit"
                                              IsChecked="{Binding IsMeanWise, Mode=TwoWay}"/>
                             </StackPanel>
                         </StackPanel>
@@ -252,13 +252,14 @@
                         <controls:ValidatedField x:Name="ManualLambdaField"
                                                  Label="{Binding LambdaFieldLabel}"
                                                  Watermark="e.g., 0.5"
-                                                 Tooltip="Override the fitted arrival rate. Blank uses the fitted value."
+                                                 Tooltip="For hourly rates, choose Hours. In file mode, leave blank to use the fitted value."
                                                  Unit="{Binding LambdaFieldUnit}"
                                                  Value="{Binding ManualLambda.Value, Mode=TwoWay}"
                                                  HasError="{Binding ManualLambda.HasError}"
                                                  ErrorMessage="{Binding ManualLambda.ErrorMessage}"
                                                  HelpAnchor="manual-lambda"
                                                  views:ConfigPanelValidation.ValidationKey="manual-lambda"/>
+                        <TextBlock Text="{Binding ArrivalPreview}" Classes="Caption" TextWrapping="Wrap"/>
                         <controls:ValidatedField x:Name="ManualMuField"
                                                  Label="{Binding MuFieldLabel}"
                                                  Watermark="e.g., 0.8, 0.6, 0.4"
@@ -321,7 +322,7 @@
                                 <CheckBox Content="Enable priority handling" IsChecked="{Binding PriorityEnabled}"/>
                                 <StackPanel Spacing="6" IsVisible="{Binding PriorityEnabled}">
                                     <TextBlock Text="Every generated patient receives one priority (1 is highest) and carries it throughout the clinic. Choose how each stage serves waiting patients below." TextWrapping="Wrap" Classes="Caption"/>
-                                    <CheckBox Content="Use uploaded CSV priority frequencies" IsChecked="{Binding ImportPriorityWeights}"/>
+                                    <CheckBox Content="Use uploaded CSV priority frequencies" IsVisible="{Binding IsDataSourceStripVisible}" IsChecked="{Binding ImportPriorityWeights}"/>
                                     <TextBlock Text="Relative priority probabilities (comma-separated)" TextWrapping="Wrap" Classes="Caption"/>
                                     <TextBox Text="{Binding PriorityWeights}" IsEnabled="{Binding !ImportPriorityWeights}" Watermark="0.2,0.3,0.5"/>
                                 </StackPanel>

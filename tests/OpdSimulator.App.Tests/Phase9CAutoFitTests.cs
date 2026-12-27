@@ -16,6 +16,52 @@ public class Phase9CAutoFitTests
     private const int Seed = 42;
     private const int SampleCount = 5_000;
 
+    [Avalonia.Headless.XUnit.AvaloniaFact]
+    public void ManualEntryClearsInputAndPendingFitsAndReuploadUsesFreshRates()
+    {
+        var main = new MainViewModel();
+        var config = main.Config;
+        var path = Path.Combine(FindRepoRoot(AppContext.BaseDirectory), "tests", "Fixtures", "sample_3stage_gof.csv");
+        config.ApplyLoadedFile(path);
+        config.ApplyAutoFit(AutoFitService.Fit(config.Binding!, FitsService.DefaultAlpha));
+        config.ParametersIsOptionalEnabled = true;
+        config.ManualLambda.Value = "110";
+        config.StageRows[0].MuValue = "120";
+        config.ImportPriorityWeights = true;
+        main.Results.StartRun();
+        config.SourceMode = DataSourceMode.EnterManually;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.False(main.Results.HasRun);
+        Assert.False(main.InputTab.HasFile);
+        Assert.False(config.IsAutoFitting);
+        Assert.False(config.ImportPriorityWeights);
+        Assert.Null(config.Binding);
+        Assert.False(config.HasArrivalDataFit);
+        Assert.Null(config.ArrivalFitDisclosure);
+        Assert.Equal("0.4", config.PExit.Value);
+        Assert.All(config.StageRows, row =>
+        {
+            Assert.Null(row.BestFitSpec);
+            Assert.Null(row.FittedMuPerMinute);
+            Assert.Null(row.FitDisclosure);
+            Assert.Null(row.MuOverrideWarning);
+        });
+        config.ManualLambda.Value = "110";
+        config.InterArrivalDistribution = "Gamma";
+        config.ApplyLoadedFile(path);
+        Assert.True(SpinWait.SpinUntil(() =>
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            return !config.IsAutoFitting;
+        }, TimeSpan.FromSeconds(10)));
+        Assert.Equal(DataSourceMode.FitFromData, config.SourceMode);
+        Assert.True(main.InputTab.HasFile);
+        Assert.Empty(config.ManualLambda.Value);
+        Assert.True(config.HasArrivalDataFit);
+        Assert.Null(config.ArrivalOverrideWarning);
+        Assert.All(config.StageRows, row => Assert.Empty(row.MuValue));
+    }
+
     [Fact]
     public void AutoFit_Reload_RetiresOldSelections()
     {
@@ -40,6 +86,21 @@ public class Phase9CAutoFitTests
         Assert.False(config.HasArrivalDataFit);
         Assert.Null(config.StageRows[1].AutoFitBadge);
         Assert.Contains("chi-square", config.ArrivalFitDisclosure);
+    }
+
+    [Fact]
+    public void FittedServiceSpreadConvertsWithDisplayUnits()
+    {
+        var config = LoadedConfig("sample_3stage_variable.csv");
+        config.TimeUnit = TimeUnit.Hours;
+        var row = config.StageRows[0];
+        row.ApplyFittedShape(new DistributionSpec(DistributionFamily.Lognormal, 5, StdDev: 1.5));
+        row.FamilyProvenance = FieldProvenance.AutoFitted;
+        Assert.Equal("0.025", row.ServiceStdDev);
+        config.TimeUnit = TimeUnit.Seconds;
+        Assert.Equal(90, double.Parse(row.ServiceStdDev!), 9);
+        config.TimeUnit = TimeUnit.Minutes;
+        Assert.Equal(1.5, double.Parse(row.ServiceStdDev!), 9);
     }
 
     [Fact]
@@ -267,7 +328,7 @@ public class Phase9CAutoFitTests
     }
 
     [Fact]
-    public void RoutingOverride_WarnsNamesTheFit_AndSurvivesTheNextLoad()
+    public void RoutingOverride_WarnsAndResetsEvenForTheSameFile()
     {
         var config = new ConfigPanelViewModel();
         config.ApplyLoadedFile(Path.Combine(FindRepoRoot(AppContext.BaseDirectory),
@@ -284,14 +345,13 @@ public class Phase9CAutoFitTests
         config.ApplyLoadedFile(Path.Combine(FindRepoRoot(AppContext.BaseDirectory),
             "samples", "sample_3stage_variable.csv"));
 
-        Assert.Equal("0.9", config.PExit.Value);
-        Assert.NotNull(config.PExitOverrideWarning);
-        Assert.Contains("deviates", config.PExitOverrideWarning!);
+        Assert.Equal(fitted, double.Parse(config.PExit.Value!, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Null(config.PExitOverrideWarning);
     }
 
 
     [Fact]
-    public void NewLoad_DemotesPreviousFitProvenance_ButKeepsTheOwnerOverride()
+    public void NewLoad_RetiresFittedAndOverriddenServiceRates()
     {
         var config = LoadedConfig("sample_3stage_variable.csv");
         var fitted = config.StageRows[0];
@@ -304,9 +364,9 @@ public class Phase9CAutoFitTests
             "samples", "sample_3stage_clinic.csv"));
 
         Assert.Equal(MuProvenance.Default, fitted.MuProvenance);
-        Assert.Equal(MuProvenance.UserSet, user.MuProvenance);
-        Assert.NotNull(user.MuOverrideWarning);
-        Assert.Contains("deviates", user.MuOverrideWarning!);
+        Assert.Equal(MuProvenance.Default, user.MuProvenance);
+        Assert.Empty(user.MuValue);
+        Assert.Null(user.MuOverrideWarning);
     }
 
     [Fact]

@@ -72,6 +72,21 @@ public partial class StageRow : ObservableObject
     /// user fixing the field, so they must not hide an error the row still has.
     /// </summary>
     private bool _clearingShapeParameters;
+    private double _minutesPerUnit = 1;
+
+    internal void SetDisplayUnit(TimeUnit unit)
+    {
+        double next = TimeUnits.MinutesPerUnit(unit);
+        if (_minutesPerUnit == next) return;
+        double previous = _minutesPerUnit;
+        _minutesPerUnit = next;
+        if (FamilyProvenance != FieldProvenance.AutoFitted) return;
+        // Keep fitted duration parameters invariant when the display unit changes.
+        if (NeedsStdDev && double.TryParse(ServiceStdDev, CultureInfo.InvariantCulture, out var sd))
+            ServiceStdDev = FormatNumber(sd * previous / next);
+        if (NeedsSpread && double.TryParse(ServiceSpread, CultureInfo.InvariantCulture, out var width))
+            ServiceSpread = FormatNumber(width * previous / next);
+    }
 
     /// <summary>Wires the servers field into the model-notation sync (Phase 8F, D-143).</summary>
     public StageRow()
@@ -831,7 +846,7 @@ public partial class StageRow : ObservableObject
                     break;
                 case DistributionFamily.Normal:
                 case DistributionFamily.Lognormal:
-                    ServiceStdDev = FormatNumber(spec.StdDev);
+                    ServiceStdDev = FormatNumber(spec.StdDev / _minutesPerUnit);
                     break;
                 case DistributionFamily.Gamma:
                     // Scale is derived from Mean/k, so carrying the fitted θ across
@@ -842,7 +857,7 @@ public partial class StageRow : ObservableObject
                     // The fitted bounds are turned back into the half-width the user
                     // sees, because the bounds are derived from μ at build time.
                     ServiceSpread = spec.Min is { } lo && spec.Max is { } hi
-                        ? FormatNumber((hi - lo) / 2.0)
+                        ? FormatNumber((hi - lo) / (2.0 * _minutesPerUnit))
                         : null;
                     break;
                 default:
@@ -888,7 +903,7 @@ public partial class StageRow : ObservableObject
 
         if (string.IsNullOrWhiteSpace(MuValue) && spec.Mean > 0)
         {
-            double value = mode == ParameterMode.MeanWise ? spec.Mean : 1.0 / spec.Mean;
+            double value = mode == ParameterMode.MeanWise ? spec.Mean / _minutesPerUnit : _minutesPerUnit / spec.Mean;
             MuValue = value.ToString("R", CultureInfo.InvariantCulture);
             // Written after the assignment: the change handler marks a non-blank edit
             // as the user's, and this write is the fitter's, so provenance is set last

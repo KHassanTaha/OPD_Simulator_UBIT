@@ -249,11 +249,12 @@ public partial class MainViewModel : ObservableObject
         // A new file (or a cleared one) is a new configuration; the previous
         // run's refusal no longer applies to it.
         Results.ClearRunError();
-        SyncInputAnalysis();
-
         if (Config.Binding is { } binding)
         {
+            // Retire charts immediately, before the replacement fit finishes.
+            InputAnalysis.ApplyPrepared(Array.Empty<IInputChartData>());
             InputTab.SetLoadedFile(binding);
+            SyncInputAnalysis();
         }
         else
         {
@@ -440,7 +441,7 @@ public partial class MainViewModel : ObservableObject
 
     private void ClearRunOutput()
     {
-        if (Results.HasRun)
+        if (Results.HasRun || Results.IsBusy)
         {
             ResetRunOutput();
         }
@@ -466,7 +467,7 @@ public partial class MainViewModel : ObservableObject
             ? "no data file loaded"
             : $"fitted from {file}";
         return Config.SourceMode == DataSourceMode.EnterManually
-            ? "entered manually (with fitted values shown where a field was left blank)"
+            ? "entered manually"
             : filePart;
     }
 

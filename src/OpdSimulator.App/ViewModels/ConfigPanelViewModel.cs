@@ -265,10 +265,13 @@ public partial class ConfigPanelViewModel : ObservableObject
             SourceModeSelection = label;
         }
 
+        if (value == DataSourceMode.EnterManually && Binding is not null)
+            ClearLoadedFile();
+
         if (value == DataSourceMode.EnterManually && string.IsNullOrWhiteSpace(PExit.Value))
         {
             // A manual run has no fitted p_exit to fall back on, so seed the
-            // documented default (7C.5). Switching back never clears it.
+            // documented default (7C.5).
             PExit.Value = "0.4";
         }
 
@@ -571,6 +574,7 @@ public partial class ConfigPanelViewModel : ObservableObject
     partial void OnTimeUnitChanged(TimeUnit value)
     {
         RaiseUnitDependents();
+        RecomputeOverrideWarnings();
         // The unit changes what the entered numbers mean, including whether a
         // Uniform arrival spread is still smaller than the mean.
         OnSimulationInputChanged();
@@ -586,6 +590,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         IsRateWise = value == ParameterMode.RateWise;
         IsMeanWise = value == ParameterMode.MeanWise;
         RaiseUnitDependents();
+        RecomputeOverrideWarnings();
         OnSimulationInputChanged();
     }
 
@@ -984,12 +989,17 @@ public partial class ConfigPanelViewModel : ObservableObject
     public void ClearLoadedFile()
     {
         ClearStalePresetError();
+        bool hadFile = Binding is not null;
         Binding = null;
+        if (hadFile) ResetSourceParameters();
         LoadedFileName = null;
         LoadedFilePath = null;
         DataStatus = "No file loaded";
         IsStageMismatchWarningVisible = false;
         StageMismatchMessage = "";
+        RefreshStageSourceLabels();
+        RecomputeRoutingWarnings();
+        RecomputeRho();
         RecomputeBlockingState();
         RaiseDataBindingChanged();
     }
@@ -1286,6 +1296,45 @@ public partial class ConfigPanelViewModel : ObservableObject
     /// <param name="filePath">Absolute path to an .xlsx or .csv patient file.</param>
     public void ApplyLoadedFile(string filePath)
     {
+        SourceMode = DataSourceMode.FitFromData;
+        Binding = null;
+        ResetSourceParameters();
+        LoadFileWithCurrentParameters(filePath);
+    }
+
+    // An explicit upload starts a new fit. Presets restore their own saved settings.
+    private void ResetSourceParameters()
+    {
+        ImportPriorityWeights = false;
+        ManualLambda.Value = ManualMuPerStage.Value = PExit.Value = ArrivalSpread.Value = "";
+        foreach (var field in new[] { ManualLambda, ManualMuPerStage, PExit, ArrivalSpread })
+            field.ClearError();
+        _pExitProvenance = FieldProvenance.Default;
+        _arrivalBestFitSpec = null;
+        _arrivalDataFitCaption = null;
+        ArrivalFitDisclosure = ArrivalOverrideWarning = null;
+        OnPropertyChanged(nameof(HasArrivalDataFit));
+        InterArrivalDistribution = "Exponential";
+        _arrivalFamilyProvenance = FieldProvenance.Default;
+        foreach (var row in StageRows)
+        {
+            row.DataCoverageWarning = null;
+            row.BestFitSpec = null;
+            row.BestFitFamily = null;
+            row.FittedMuPerMinute = null;
+            row.AutoFitBadge = row.FitDisclosure = row.FitOverrideWarning = row.MuOverrideWarning = null;
+            row.MuValue = "";
+            row.MuProvenance = MuProvenance.Default;
+            row.ServiceFamily = DistributionFamily.Exponential;
+            row.ServiceStdDev = row.ServiceShape = row.ServiceSpread = null;
+            row.FamilyProvenance = FieldProvenance.Default;
+            row.InlineError = null;
+            row.RefreshShortcut();
+        }
+    }
+
+    internal void LoadFileWithCurrentParameters(string filePath)
+    {
         ClearStalePresetError();
         Binding = DataAnalyzer.Analyze(filePath);
         LoadedFileName = Path.GetFileName(filePath);
@@ -1329,6 +1378,7 @@ public partial class ConfigPanelViewModel : ObservableObject
         RefreshStageSourceLabels();
         RecomputeStagesMismatch();
         RecomputeOverrideWarnings();
+        RecomputeRho();
         // A usable file can complete fit mode, so the gate must re-evaluate
         // immediately (7C.6); an unusable one keeps Start blocked.
         RecomputeBlockingState();
@@ -1864,8 +1914,22 @@ public partial class ConfigPanelViewModel : ObservableObject
         NetworkPreview = new(nodes, routing);
     }
 
+    public string ArrivalPreview
+    {
+        get
+        {
+            if (EffectiveLambda() is not double rate || !double.IsFinite(rate) || rate <= 0)
+                return "Enter an arrival rate or mean gap in the selected unit.";
+            string source = SourceMode == DataSourceMode.EnterManually ? "Manual"
+                : ParametersSupplied && !string.IsNullOrWhiteSpace(ManualLambda.Value) ? "Override" : "File";
+            string gap = rate > 1 ? $"{60 / rate:G4} sec" : $"{1 / rate:G4} min";
+            return $"{source} · {rate:G5} patients/min · mean gap {gap}";
+        }
+    }
+
     private void RecomputeRho()
     {
+        OnPropertyChanged(nameof(ArrivalPreview));
         // Phase 9P (D-243): one topology, two consumers. The preview asks the same
         // NetworkTopology the run builds, so the number beside "Utilisation ρ" cannot
         // disagree with the number in the results table. Before 9P this method
@@ -2262,21 +2326,13 @@ public partial class ConfigPanelViewModel : ObservableObject
             row.MuOverrideWarning =
                 row.MuProvenance == MuProvenance.UserSet
                 && row.FittedMuPerMinute is > 0
-                && ParsePositive(row.MuValue) is { } typed
+                && ParseTypedMu(row) is { } typed
                 && System.Math.Abs(typed - row.FittedMuPerMinute.Value) > 1e-9
-                    ? $"⚠ This μ ({row.MuValue}) deviates from the uploaded data's fit " +
+                    ? $"⚠ This μ ({typed:G4}/min) deviates from the uploaded data's fit " +
                       $"({row.FittedMuPerMinute.Value:G4}/min). The run will use this value; “Use the data fit” clears it."
                     : null;
         }
     }
-
-    /// <summary>Parses a typed μ as a positive value, or null when blank/invalid.</summary>
-    /// <param name="text">The field's raw text.</param>
-    private static double? ParsePositive(string? text) =>
-        double.TryParse(text, System.Globalization.NumberStyles.Float,
-            System.Globalization.CultureInfo.InvariantCulture, out var value) && value > 0
-            ? value
-            : null;
 
     /// <summary>
     /// Restores the arrival family and spread the data chose, and retires its
@@ -2291,6 +2347,8 @@ public partial class ConfigPanelViewModel : ObservableObject
             return;
         }
 
+        ManualLambda.Value = "";
+        ManualLambda.ClearError();
         InterArrivalDistribution = spec.Family.ToString();
         ArrivalSpread.Value = FittedSpreadText(spec) ?? string.Empty;
         _arrivalFamilyProvenance = FieldProvenance.AutoFitted;
@@ -2301,21 +2359,17 @@ public partial class ConfigPanelViewModel : ObservableObject
 
     /// <summary>The fitted spread in the shape the arrival spread field expects, or null when the family has none.</summary>
     /// <param name="spec">Winning fit from which only the spread is read.</param>
-    private string? FittedSpreadText(DistributionSpec spec)
+    // Arrival spread fields are explicitly labelled in minutes, independent of rate units.
+    private static string? FittedSpreadText(DistributionSpec spec)
     {
-        var fitting = TimeUnits.ToFitting(TimeUnit);
-        return spec.Family switch
+        double? spread = spec.Family switch
         {
-            DistributionFamily.Gamma => spec.Shape?.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
-            DistributionFamily.Normal or DistributionFamily.Lognormal => spec.StdDev is { } sd
-                ? FittingTimeUnits.FromMinutes(sd, fitting).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
-                : null,
-            DistributionFamily.Uniform => spec.Min is { } lo && spec.Max is { } hi
-                ? FittingTimeUnits.FromMinutes((hi - lo) / 2.0, fitting)
-                    .ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
-                : null,
+            DistributionFamily.Gamma => spec.Shape,
+            DistributionFamily.Normal or DistributionFamily.Lognormal => spec.StdDev,
+            DistributionFamily.Uniform => (spec.Max - spec.Min) / 2,
             _ => null,
         };
+        return spread?.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     /// <summary>Uses the fitter's own first rejection reason, never a second hard-coded threshold.</summary>
@@ -2446,6 +2500,7 @@ public partial class ConfigPanelViewModel : ObservableObject
             var spreadName = row.NeedsStdDev
                 ? "Standard deviation σ"
                 : row.NeedsSpread ? "Half-width w" : "Spread";
+            row.SetDisplayUnit(TimeUnit);
             row.SpreadLabel = $"{spreadName} ({FittingTimeUnits.Label(fitting)})";
             row.SpreadUnit = FittingTimeUnits.RateUnit(fitting);
         }

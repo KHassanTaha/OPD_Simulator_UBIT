@@ -348,7 +348,7 @@ public sealed class Engine
                     : stageWaitMinutes.Sum()) / completed
                 : 0,
             AverageSystemTimeMinutes = completed > 0 ? totalSystemMinutes / completed : 0,
-            AverageQueueLength = stageMetrics.Length > 0 ? stageMetrics.Average(m => m.AverageQueueLength) : 0,
+            AverageQueueLength = stageMetrics.Sum(m => m.AverageQueueLength),
             StageUtilisation = stageMetrics.Length > 0 ? stageMetrics.Average(m => m.StageUtilisation) : 0,
             PerServerUtilisation = perServerUtilisation,
             ThroughputPerMinute = operatingTime > 0 ? completed / operatingTime : 0,
