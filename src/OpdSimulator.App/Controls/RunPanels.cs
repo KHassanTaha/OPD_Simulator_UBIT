@@ -73,7 +73,7 @@ internal static class RunPanels
             return new Border { Child = panel, Background = heading ? Brushes.Honeydew : Brushes.White,
                 BorderBrush = Brushes.Gainsboro, BorderThickness = new Thickness(0, 0, 0, 1) };
         }
-        var records = data.Patients(wholeMinutes: true).ToArray();
+        var records = data.Patients().ToArray();
         int page = 0;
         const int size = 25;
         var back = new Button { Content = "Previous" };

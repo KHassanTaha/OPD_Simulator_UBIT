@@ -520,13 +520,8 @@ public class Phase8OTests
 
 
 
-    /// <summary>
-    /// Ruling 3/4/7: the panel must show both estimates, offer the window
-    /// choice, and disable it with a stated reason when there is no window λ —
-    /// a silently-disabled control violates FR-UI-7.
-    /// </summary>
     [AvaloniaFact]
-    public void InputTab_ShowsBothEstimatesAndTheChoice()
+    public void InputTab_UsesMleAndAutomaticSessionDetection()
     {
         var window = new Window { Content = new Views.InputTab() };
         window.DataContext = new MainViewModel();
@@ -538,17 +533,13 @@ public class Phase8OTests
                 .Select(t => t.Text ?? "")
                 .ToList();
 
-            Assert.Contains(text, t => t.Contains("Observation window", StringComparison.Ordinal));
-            Assert.Contains(text, t => t.Contains("Arrival rate (λ)", StringComparison.Ordinal));
-            Assert.Contains(text, t => t.Contains("MLE (1 ÷ mean inter-arrival gap)", StringComparison.Ordinal));
-            Assert.Contains(text, t => t.Contains("Window (arrivals ÷ operating minutes)", StringComparison.Ordinal));
-
-            var radios = window.GetVisualDescendants().OfType<RadioButton>().ToList();
-            Assert.Equal(2, radios.Count);
-            Assert.All(radios, r => Assert.True(
-                r.IsEnabled,
-                "both λ radios must be enabled when nothing is loaded yet; the "
-                + "disabling is driven by the file, not by the empty state"));
+            Assert.DoesNotContain("Observation window", text);
+            Assert.Contains("Arrival rate (λ)", text);
+            Assert.Contains("Gap method (MLE)", text);
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<RadioButton>(), r => r.GroupName == "LambdaSource");
+            var main = Assert.IsType<MainViewModel>(window.DataContext);
+            Assert.True(main.InputTab.IsMleSelected);
+            Assert.Equal(ObservationWindowSelection.Auto, main.InputTab.SelectedObservationWindow);
         }
         finally
         {

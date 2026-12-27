@@ -62,7 +62,7 @@ public class Phase8OScreenshots
             // about the file: a window λ that matches 165 minutes exactly, and
             // both radios offered.
             var text = RenderedText(window);
-            Assert.Contains("Observation window", text);
+            Assert.DoesNotContain("Observation window", text);
             Assert.Contains("Arrival rate (λ)", text);
             Assert.Contains("1 operating day (165 operating minutes)",
                 main.InputTab.WindowLambdaText);
@@ -96,8 +96,8 @@ public class Phase8OScreenshots
             // with the divergence between them stated in words.
             var text = RenderedText(window);
             Assert.Contains("Arrival rate (λ)", text);
-            Assert.Contains("MLE (1 ÷ mean inter-arrival gap)", text);
-            Assert.Contains("Window (arrivals ÷ operating minutes)", text);
+            Assert.Contains("Gap method (MLE)", text);
+            Assert.DoesNotContain("Window (arrivals ÷ operating minutes)", text);
             Assert.Contains("6 operating days (990 operating minutes)",
                 main.InputTab.WindowLambdaText, StringComparison.Ordinal);
             Assert.NotNull(main.InputTab.LambdaDivergenceText);
@@ -157,8 +157,8 @@ public class Phase8OScreenshots
             // And the λ block survived the narrower layout — this is the claim
             // the taller frames cannot make.
             var text = RenderedText(window);
-            Assert.Contains("MLE (1 ÷ mean inter-arrival gap)", text);
-            Assert.Contains("Window (arrivals ÷ operating minutes)", text);
+            Assert.Contains("Gap method (MLE)", text);
+            Assert.DoesNotContain("Window (arrivals ÷ operating minutes)", text);
 
             Save(window, "phase-8o-input-multiday-default-size.png");
         }

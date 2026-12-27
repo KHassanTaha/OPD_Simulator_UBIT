@@ -59,7 +59,7 @@ Exponential allows variable gaps or service times. Deterministic uses a fixed ti
 
 For uploaded data, MLE uses the reciprocal of the average gap within sessions. Add the gaps and divide by their count. For gaps of 1, 2 and 3 minutes, the mean is 2 and λ is 0.5 per minute.
 
-Window divides arrivals by observed operating minutes. Check the observation window when the file includes several dates. It affects the estimate only.
+The app reads session dates from the file automatically. Overnight gaps are excluded from the arrival rate. Choose minutes, seconds or hours for manual entry.
 
 Chi-square compares observed counts with expected counts. A p-value below 0.05 rejects the fit at the 5% level. A larger value does not prove a perfect match. If no family passes, check the data, time precision and sample size before choosing a model manually.
 
@@ -106,7 +106,7 @@ Save a preset to reuse your settings. Select it in Data to load it. Check that a
 
 ## Calculations and reports
 
-Open View Calculations for the formulas and substituted values. Choose Export PDF Report and a destination. Include the full appendix when you need individual patient records and event rows. Choose a writable folder and close any previous copy before replacing it.
+Open View Calculations for the formulas and substituted values. Choose Export PDF Report and a destination. Keep the checkbox selected for patient records, timelines, random draws and event details. Clear it for summary results, calculations and the CP table. Choose a writable folder and close any previous copy before replacing it.
 
 ## Troubleshooting
 

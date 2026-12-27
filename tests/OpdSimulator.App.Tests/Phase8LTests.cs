@@ -29,40 +29,13 @@ namespace OpdSimulator.App.Tests;
 public class Phase8LTests
 {
     [Fact]
-    public void ModelDropdown_DrivesDefaultStageServiceFamily()
+    public void StageDefaultsAreInternalAndPerStageSettingsRemainAvailable()
     {
-        // WHY: the old Model-section dropdown was the visible symptom — a control
-        // that a user would reasonably believe governed service times, bound to a
-        // property the run ignored. Two halves to this assertion, because either
-        // alone is satisfiable by accident:
-        //   1. the XAML must have exactly one service-family dropdown, and it must
-        //      be bound to DefaultStageServiceFamily (the property 8K made
-        //      authoritative), not to a global string;
-        //   2. the property must not have simply been renamed into another
-        //      dead binding — writing it must be observable in the row state the
-        //      run reads.
         var axaml = File.ReadAllText(ConfigPanelXamlPath());
-
-        var serviceFamilyBindings = axaml
-            .Split('\n')
-            .Where(line => line.Contains("DefaultStageServiceFamily", StringComparison.Ordinal))
-            .ToList();
-
-        Assert.Single(serviceFamilyBindings);
-        Assert.Contains("SelectedItem=\"{Binding DefaultStageServiceFamily, Mode=TwoWay}\"",
-            serviceFamilyBindings[0]);
-
-        // The one dropdown must still tell the user what it is for. The Label sits
-        // on the element's opening line, not on the SelectedItem line, so it is
-        // asserted against the document.
-        Assert.Contains("Label=\"Default service family", axaml, StringComparison.Ordinal);
-
-        // No control anywhere in the panel may bind the deleted global string.
-        Assert.DoesNotContain("Config.ServiceDistribution", axaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("ConfigPanelViewModel.ServiceDistribution", axaml, StringComparison.Ordinal);
-
-        // And the surviving dropdown is live: the property it writes is the one
-        // Apply-to-all pushes onto the rows the engine reads.
+        Assert.DoesNotContain("DefaultStageServiceFamily", axaml);
+        Assert.DoesNotContain("ApplyDefaultsToAllStagesCommand", axaml);
+        Assert.Contains("StageRows", axaml);
+        Assert.DoesNotContain("Config.ServiceDistribution", axaml);
         var config = new ConfigPanelViewModel();
         config.DefaultStageServiceFamily = DistributionFamily.Gamma;
         config.ApplyDefaultsToAllStagesCommand.Execute(null);
