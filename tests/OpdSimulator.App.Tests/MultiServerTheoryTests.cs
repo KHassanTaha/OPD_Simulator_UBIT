@@ -37,12 +37,13 @@ public class MultiServerTheoryTests
         var vm = new TheoryTabViewModel { Family = "M/G" };
         Assert.False(vm.MultipleServers);
         vm.MultipleServers = true;
-        vm.MultipleCount = "4";
-        Assert.Equal("M/G/4", vm.SelectedModel);
+        vm.MultipleCount = 3;
+        vm.MultipleCount = 4;
+        Assert.Equal("M/G/3", vm.SelectedModel);
         vm.MultipleServers = false;
         Assert.Equal("M/G/1", vm.SelectedModel);
         vm.MultipleServers = true;
-        Assert.Equal(4, vm.ServerCount);
+        Assert.Equal(3, vm.ServerCount);
     }
 
     [AvaloniaFact]
@@ -65,6 +66,10 @@ public class MultiServerTheoryTests
                 }
                 vm.MuInput = "1";
                 window.UpdateLayout();
+                var dropdown = window.GetVisualDescendants().OfType<ComboBox>().First();
+                Assert.Equal(model, Assert.IsType<TheoryModelChoice>(dropdown.SelectedItem).Label);
+                Assert.Contains(dropdown.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == model);
+                Assert.Equal(new[] { $"M/M/{vm.ServerCount}", $"M/G/{vm.ServerCount}", $"G/G/{vm.ServerCount}" }, dropdown.Items.Cast<TheoryModelChoice>().Select(choice => choice.Label));
                 Assert.Equal(.5 / vm.ServerCount, vm.Solution!.Result.Rho, 10);
             }
         }

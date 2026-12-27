@@ -10,6 +10,14 @@ using OpdSimulator.App.Services;
 using OpdSimulator.Data.Fitting;
 using OpdSimulator.Data.Parameters;
 
+public partial class TheoryModelChoice(string family) : ObservableObject
+{
+    public string Family { get; } = family;
+
+    [ObservableProperty]
+    private string _label = $"{family}/1";
+}
+
 public partial class TheoryTabViewModel : ObservableObject
 {
     private bool _lambdaValid;
@@ -28,31 +36,37 @@ public partial class TheoryTabViewModel : ObservableObject
 
     public IReadOnlyList<string> ModelOptions { get; } = new[]
     {
-        "M/M/1", "M/M/2", "M/M/3", "M/M/4", "M/M/5",
-        "M/G/1", "M/G/2", "M/G/3", "M/G/4", "M/G/5",
-        "G/G/1", "G/G/2", "G/G/3", "G/G/4", "G/G/5"
+        "M/M/1", "M/M/2", "M/M/3",
+        "M/G/1", "M/G/2", "M/G/3",
+        "G/G/1", "G/G/2", "G/G/3"
     };
 
-    public IReadOnlyList<string> Families { get; } = new[] { "M/M", "M/G", "G/G" };
-    public IReadOnlyList<string> ServerChoices { get; } = new[] { "2", "3", "4", "5" };
-    private string _lastMultiple = "2";
+    public IReadOnlyList<TheoryModelChoice> VisibleModels { get; } =
+        new TheoryModelChoice[] { new("M/M"), new("M/G"), new("G/G") };
+
+    public TheoryModelChoice DisplayModel
+    {
+        get => VisibleModels.FirstOrDefault(choice => choice.Family == Family) ?? VisibleModels[0];
+        set { if (value != null) Family = value.Family; }
+    }
+    private int _lastMultiple = 2;
 
     public string Family
     {
         get => SelectedModel is { Length: 5 } m ? m[..3] : "M/M";
-        set { if (Families.Contains(value)) SelectedModel = $"{value}/{ServerCount}"; }
+        set { if (VisibleModels.Any(choice => choice.Family == value)) SelectedModel = $"{value}/{ServerCount}"; }
     }
 
     public bool MultipleServers
     {
         get => ServerCount > 1;
-        set => SelectedModel = Family + "/" + (value ? _lastMultiple : "1");
+        set => SelectedModel = Family + "/" + (value ? _lastMultiple : 1);
     }
 
-    public string MultipleCount
+    public decimal? MultipleCount
     {
         get => _lastMultiple;
-        set { if (MultipleServers && ServerChoices.Contains(value)) SelectedModel = $"{Family}/{value}"; }
+        set { if (MultipleServers && value is 2 or 3) SelectedModel = $"{Family}/{value}"; }
     }
 
     public int ServerCount => SelectedModel is { Length: 5 } model ? model[4] - '0' : 0;
@@ -346,7 +360,9 @@ public partial class TheoryTabViewModel : ObservableObject
     partial void OnSelectedModelChanged(string value)
     {
         OnPropertyChanged(nameof(CurrentModel));
-        if (MultipleServers) _lastMultiple = ServerCount.ToString(CultureInfo.InvariantCulture);
+        if (ServerCount is 2 or 3) _lastMultiple = ServerCount;
+        foreach (var choice in VisibleModels) choice.Label = $"{choice.Family}/{ServerCount}";
+        OnPropertyChanged(nameof(DisplayModel));
         OnPropertyChanged(nameof(Family));
         OnPropertyChanged(nameof(MultipleServers));
         OnPropertyChanged(nameof(MultipleCount));

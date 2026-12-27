@@ -107,50 +107,19 @@ public class BusyStatusChartTests
     }
 
 
-    [Fact]
-    public void ResultsPanel_OperatingTime_IsFormattedAsHoursMinutesSeconds()
+    [Theory]
+    [InlineData(180, "180")]
+    [InlineData(125.5, "126")]
+    [InlineData(1563.0667, "1563")]
+    [InlineData(46264.0833, "46264")]
+    public void ResultsPanel_OperatingTime_ShowsTotalMinutes(double minutes, string expected)
     {
         var panel = new ResultsPanelViewModel();
-        panel.CompleteRun(new RunOutcome(
-            new SimulationResult { OperatingTimeMinutes = 125.5 },
-            Array.Empty<FitReport>(),
-            Array.Empty<string>(),
-            0.0,
-            null));
-
+        var result = new SimulationResult { OperatingTimeMinutes = minutes };
+        panel.CompleteRun(new RunOutcome(result, Array.Empty<FitReport>(), Array.Empty<string>(), 0.0, null));
         var row = Assert.Single(panel.SystemMetrics, r => r.Label.StartsWith("Operating time"));
-        Assert.Contains("HH:MM:SS", row.Label);
-        Assert.Equal("02:05:30", row.Value);
-    }
-
-    [Fact]
-    public void ResultsPanel_OperatingTime_HandlesDaysAndMonths()
-    {
-        var days = new ResultsPanelViewModel();
-        days.CompleteRun(new RunOutcome(
-            new SimulationResult { OperatingTimeMinutes = (24 * 3600 + 2 * 3600 + 3 * 60 + 4) / 60.0 },
-            Array.Empty<FitReport>(),
-            Array.Empty<string>(),
-            0.0,
-            null));
-
-        var dayRow = Assert.Single(days.SystemMetrics, r => r.Label.StartsWith("Operating time"));
-        Assert.Contains("DD:HH:MM:SS", dayRow.Label);
-        Assert.Equal("01:02:03:04", dayRow.Value);
-
-        var months = new ResultsPanelViewModel();
-        months.CompleteRun(new RunOutcome(
-            new SimulationResult
-            {
-                OperatingTimeMinutes = (32 * 24 * 3600 + 3 * 3600 + 4 * 60 + 5) / 60.0,
-            },
-            Array.Empty<FitReport>(),
-            Array.Empty<string>(),
-            0.0,
-            null));
-
-        var monthRow = Assert.Single(months.SystemMetrics, r => r.Label.StartsWith("Operating time"));
-        Assert.Contains("MM:DD:HH:MM:SS", monthRow.Label);
-        Assert.Equal("01:02:03:04:05", monthRow.Value);
+        Assert.Equal("Operating time T (min)", row.Label);
+        Assert.Equal(expected, row.Value);
+        Assert.Equal(minutes, result.OperatingTimeMinutes);
     }
 }

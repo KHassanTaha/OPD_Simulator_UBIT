@@ -31,7 +31,7 @@ public static class SimulationPdfReport
         report.Columns(new[] { "Generated", "Completed", "Blocked", "Unfinished" },
             new[] { new[] { $"{result.Patients.Count}", $"{result.TotalPatientsServed}", $"{result.NotAdmittedArrivals}", $"{result.Patients.Count(p => !p.Blocked && p.Exit is null)}" } });
         report.Columns(new[] { "Wait (min)", "System (min)", "Patients/min", "Duration (min)" },
-            new[] { new[] { Minutes(result.AverageWaitMinutes), Minutes(result.AverageSystemTimeMinutes), $"{result.ThroughputPerMinute:F3}", Minutes(result.OperatingTimeMinutes) } });
+            new[] { new[] { Minutes(result.AverageWaitMinutes), Minutes(result.AverageSystemTimeMinutes), $"{result.ThroughputPerMinute:F3}", MinuteDisplay.OperatingMinutes(result.OperatingTimeMinutes) } });
         var details = result.Cp is null ? null : new CpReport(result);
         if (details is not null)
         {
