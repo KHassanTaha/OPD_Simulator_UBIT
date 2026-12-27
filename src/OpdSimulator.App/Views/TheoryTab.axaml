@@ -34,12 +34,22 @@
                             <controls:DropdownField Label="Model"
                                                     Placeholder="Choose a model…"
                                                     Tooltip="M/M/c uses Erlang C. M/G/1 is exact. Other general models use approximations."
-                                                    Items="{Binding Families}"
-                                                    SelectedItem="{Binding Family, Mode=TwoWay}"/>
+                                                    Items="{Binding VisibleModels}"
+                                                    SelectedItem="{Binding DisplayModel, Mode=TwoWay}">
+                                <controls:DropdownField.DataTemplates>
+                                    <DataTemplate DataType="viewModels:TheoryModelChoice">
+                                        <TextBlock Text="{Binding Label}"/>
+                                    </DataTemplate>
+                                </controls:DropdownField.DataTemplates>
+                            </controls:DropdownField>
                             <CheckBox Content="Use multiple servers" IsChecked="{Binding MultipleServers, Mode=TwoWay}"/>
-                            <controls:DropdownField Label="Number of servers" IsVisible="{Binding MultipleServers}"
-                                Items="{Binding ServerChoices}" SelectedItem="{Binding MultipleCount, Mode=TwoWay}"
-                                Tooltip="Identical servers serving one shared queue."/>
+                            <StackPanel IsVisible="{Binding MultipleServers}" Spacing="4">
+                                <TextBlock Text="Number of servers (2 or 3)" Classes="FieldLabel"/>
+                                <NumericUpDown Minimum="2" Maximum="3" Increment="1" FormatString="0"
+                                               ParsingNumberStyle="Integer" ClipValueToMinMax="True"
+                                               AutomationProperties.Name="Number of servers"
+                                               Value="{Binding MultipleCount, Mode=TwoWay}"/>
+                            </StackPanel>
                             <controls:DropdownField Label="Parameter entry"
                                                     Placeholder="Rate-wise or mean-wise…"
                                                     Tooltip="Rate-wise enters λ and μ; mean-wise enters their reciprocals, 1/λ and 1/μ. The unit applies to the number you type."

@@ -85,6 +85,26 @@ public class Phase3ShellTests
 
     /// <summary>Compact navigation must release horizontal space without changing tabs.</summary>
     [AvaloniaFact]
+    public void StartingRunCollapsesNavigationAndAllowsReopening()
+    {
+        var window = new MainWindow { Width = 1366, Height = 768 };
+        window.Show();
+        try
+        {
+            var toggle = window.FindControl<Avalonia.Controls.Primitives.ToggleButton>("CompactRail")!;
+            toggle.IsChecked = false;
+            var vm = Assert.IsType<OpdSimulator.App.ViewModels.MainViewModel>(window.DataContext);
+            vm.Results.StartRun();
+            window.UpdateLayout();
+            Assert.True(toggle.IsChecked);
+            toggle.IsChecked = false;
+            window.UpdateLayout();
+            Assert.False(toggle.IsChecked);
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
     public void CompactRailWidensResults()
     {
         var window = new MainWindow();

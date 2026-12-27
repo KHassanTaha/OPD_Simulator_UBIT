@@ -462,8 +462,8 @@ public partial class ResultsPanelViewModel : ObservableObject
         SystemMetrics.Add(new MetricRow("Average system time W (min)", MinuteDisplay.Precise(result.AverageSystemTimeMinutes)));
         SystemMetrics.Add(new MetricRow("Throughput X (per min)", N0(result.ThroughputPerMinute)));
         SystemMetrics.Add(new MetricRow(
-            $"Operating time T ({MinuteDisplay.DurationFormat(result.OperatingTimeMinutes)})",
-            MinuteDisplay.HoursMinutesSeconds(result.OperatingTimeMinutes)));
+            "Operating time T (min)",
+            MinuteDisplay.OperatingMinutes(result.OperatingTimeMinutes)));
 
         StabilityRows.Clear();
         BottleneckText = string.Empty;

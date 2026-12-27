@@ -307,7 +307,7 @@ public static class CalculationsTextBuilder
 
         Section(text, "UTILISATION");
         Field(text, "Rule", "utilisation = busy time ÷ operating time, measured over the whole run");
-        Field(text, "Operating time T", $"{Num(result.OperatingTimeMinutes, 2)} min");
+        Field(text, "Operating time T", $"{MinuteDisplay.OperatingMinutes(result.OperatingTimeMinutes)} min");
 
         // D-171: two different numbers get called "utilisation", and the
         // distinction is the whole point of the per-server block.

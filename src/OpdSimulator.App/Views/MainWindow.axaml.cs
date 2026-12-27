@@ -53,7 +53,11 @@ public partial class MainWindow : Window
             vm.Results.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(vm.Results.IsBusy) && vm.Results.IsBusy)
+                {
+                    CompactRail.IsChecked = true;
+                    _autoCompact = false;
                     SelectPane(true);
+                }
                 if (e.PropertyName == nameof(vm.Results.HasRun) && !vm.Results.HasRun)
                     SelectPane(false);
             };
